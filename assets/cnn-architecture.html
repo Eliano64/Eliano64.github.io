@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>卷积神经网络整体架构</title>
+<style>
+:root{
+  --bg:#ffffff;--fg:#1f2937;--muted:#5f6b7c;--line:#c7d2e1;--panel:#f8fafc;
+  --accent:#3b5bdb;--warm:#c2410c;--warmf:#ffe3cf;
+  --rgbR:#ffdede;--rgbG:#ddf3dd;--rgbB:#dbe6ff;
+  --s1f:#e9efff;--s1t:#f4f8ff;--s1s:#d4e0fb;
+  --s2f:#dee8ff;--s2t:#eff4ff;--s2s:#c8d7f8;
+  --s3f:#d0ddff;--s3t:#eaf0ff;--s3s:#b7c9f2;
+  --vecf:#eaf2ff;--vecs:#d6e2fb;
+  --hf:#eef2f9;--hs:#dbe2ee;
+  --dot:#5c7cfa;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#1f2633;--fg:#f5f8fd;--muted:#c4cfdd;--line:#5d6d86;--panel:#2b3547;
+    --accent:#a8bcff;--warm:#ffa94d;--warmf:#5a4029;
+    --rgbR:#4b343c;--rgbG:#2f4a3a;--rgbB:#2f3d55;
+    --s1f:#2b3a52;--s1t:#354765;--s1s:#23314a;
+    --s2f:#2f4059;--s2t:#3b4f6d;--s2s:#27364e;
+    --s3f:#354a6a;--s3t:#42597c;--s3s:#2c3d58;
+    --vecf:#32405b;--vecs:#26334a;
+    --hf:#2e3a4e;--hs:#222c3d;
+    --dot:#9db4ff;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg)}
+body{padding:12px;max-width:960px;color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Noto Sans SC","Microsoft YaHei",sans-serif}
+h1{font-size:20px;margin:0 0 2px}
+p{margin:4px 0}
+.sub{color:var(--muted);font-size:13.5px;margin:0 0 6px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+button{font:inherit;font-size:14px;padding:5px 12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+label{font-size:13.5px;color:var(--muted);display:inline-flex;align-items:center}
+select{font:inherit;font-size:14px;padding:4px 8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px}
+select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#stepLabel{font-size:14px;color:var(--muted);min-width:44px;text-align:center}
+.seg{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}
+svg{display:block;width:100%;height:auto}
+.lbl{font-size:13px;fill:var(--fg)}
+.tag{font-size:13px;fill:var(--fg)}
+.tag.strong{font-weight:600}
+.tag.muted{fill:var(--muted)}
+.node{cursor:pointer;outline:none}
+.node:hover .face,.node:focus-visible .face{stroke:var(--accent);stroke-width:2}
+.hot{stroke:var(--warm)}
+.node:hover .hot,.node:focus-visible .hot{stroke-width:2.4}
+svg[data-focus="1"] [data-step="1"] .face,
+svg[data-focus="2"] [data-step="2"] .face,
+svg[data-focus="3"] [data-step="3"] .face,
+svg[data-focus="4"] [data-step="4"] .face,
+svg[data-focus="5"] [data-step="5"] .face{stroke:var(--accent);stroke-width:1.6}
+[data-step]{opacity:1;transition:opacity .15s}
+svg[data-focus="1"] [data-step]:not([data-step="1"]),
+svg[data-focus="2"] [data-step]:not([data-step="2"]),
+svg[data-focus="3"] [data-step]:not([data-step="3"]),
+svg[data-focus="4"] [data-step]:not([data-step="4"]),
+svg[data-focus="5"] [data-step]:not([data-step="5"]){opacity:.45}
+.flow{stroke:var(--muted);stroke-width:1.3;fill:none;marker-end:url(#ah)}
+.ray{stroke:var(--warm);stroke-width:1;fill:none;opacity:.5;stroke-dasharray:4 4}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0 0}
+.card{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:8px 10px;min-width:0}
+.card .k{font-size:12.5px;color:var(--muted)}
+.card .v{font-size:17px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.card .h{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.tip{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:8px 10px;margin-top:10px;min-height:44px;font-size:13.5px}
+.tip b{color:var(--accent)}
+.status{color:var(--muted);font-size:12px;margin-top:4px;min-height:16px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<h1>卷积神经网络整体架构</h1>
+<p class="sub">体积块从左到右走过主干与分类头。悬停任意体积块看说明，点击跳到对应笔记；方向键切换步骤，参数控件会同时改写图形与下方读数。</p>
+
+<div class="controls" role="group" aria-label="步骤控制">
+  <button id="prev" type="button">上一步</button>
+  <span id="stepLabel" aria-live="polite">1 / 5</span>
+  <button id="next" type="button">下一步</button>
+</div>
+
+<div class="controls" role="group" aria-label="模型参数">
+  <label for="inputSize">输入分辨率</label>
+  <select id="inputSize">
+    <option value="32">32×32</option>
+    <option value="64">64×64</option>
+  </select>
+  <span class="seg" role="group" aria-label="分类头模式">
+    <button id="modeGap" type="button" aria-pressed="true">全局平均池化 GAP</button>
+    <button id="modeFlat" type="button" aria-pressed="false">展平 Flatten</button>
+  </span>
+  <span class="seg" style="align-items:center">
+    <label for="numClasses">类别数</label>
+    <select id="numClasses">
+      <option value="10">10</option>
+      <option value="100">100</option>
+    </select>
+  </span>
+</div>
+
+<svg id="arch" viewBox="0 0 820 360" role="img" aria-label="卷积神经网络张量形状与分类头结构">
+  <defs>
+    <marker id="ah" viewBox="0 0 8 8" refX="7.2" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="var(--muted)"/>
+    </marker>
+  </defs>
+  <g id="scene"></g>
+</svg>
+
+<div class="stats" id="stats" aria-live="polite">
+  <div class="card"><span class="k">主干张量形状</span><strong class="v" id="vShape"></strong><span class="h" id="hShape"></span></div>
+  <div class="card"><span class="k">末层感受野</span><strong class="v" id="vRF"></strong><span class="h" id="hRF"></span></div>
+  <div class="card"><span class="k">分类头输入维数</span><strong class="v" id="vDim"></strong><span class="h" id="hDim"></span></div>
+  <div class="card"><span class="k">分类头线性层参数</span><strong class="v" id="vParam"></strong><span class="h" id="hParam"></span></div>
+</div>
+
+<div class="tip" id="tip"><b>提示</b> 悬停体积块查看说明；点击跳到对应笔记。左右方向键切换步骤。</div>
+<div class="status" id="status"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- geometry: one baseline, seven columns ---------- */
+  var BASE = 290;                        /* 所有体积块的底边都落在这条基线上 */
+  var GEO = {
+    input:{x:20,  size:72, cells:8},     /* 3 × H × W，正面 8×8 格 */
+    s1:   {x:120, size:72, cells:8},     /* 32 × H × W，卷积后尺寸不变 */
+    s1p:  {x:232, size:52, cells:4},     /* 32 × H/2 × W/2 */
+    s2:   {x:322, size:38, cells:2},     /* 64 × H/4 × W/4 */
+    s3:   {x:402, size:38, cells:2},     /* 128 × H/4 × W/4 */
+    vec:  {x:490, w:104},
+    head: {x:650, w:150}
+  };
+
+  var DESC = {
+    input: "输入是 3 × 高 × 宽 的三维张量。卷积核在一个位置只读取 3×3 的一小块，加权求和得到一个数；同一个卷积核扫过整张图，物体平移几个像素，响应也平移几个像素。",
+    conv1: "32 个卷积核各输出一张特征图，叠成 32 通道的体积块。ReLU 把负值清零，只保留正向响应。",
+    pool: "2×2 窗口取最大值，步长 2，宽高各减半；每个输出单元因此由更大的图像区域决定。",
+    gap: "全局平均池化：128 个通道片各自求平均，得到 128 个数，位置信息被压掉，分类头参数与输入分辨率无关。",
+    flat: "展平：每个通道里的每个格子依次展开成一个数，位置信息全部保留，向量长度随分辨率一起变大。"
+  };
+  function descRF(n){ return "层数叠加后，一个深层单元能看到的原图范围变大；本例末层覆盖 " + n + " × " + n + " 个输入像素。"; }
+  function descHead(K){ return "Linear 把向量映射到 " + K + " 个类别分数，Softmax 归一化成概率，最大的一项即预测类别。"; }
+
+  var STEP_TEXT = [
+    "输入是通道 × 高 × 宽 的三维张量。3×3 卷积核在某一位置取一小块做加权求和；同一个卷积核扫过整张图，物体平移后响应随之平移。",
+    "Conv 3×3 + ReLU 输出 32 个通道片，MaxPool 2×2 步长 2 把宽高各减半；一个输出单元从此汇总更大的图像区域。",
+    "Conv 3×3 把通道数依次加到 64 和 128，池化继续把宽高减半；空间变小、通道变厚，深层单元覆盖更宽的图像区域。",
+    "体积块要变成 1 维向量。GAP 对每个通道片求平均，得到 128 个数；Flatten 把每个格子依次展开，得到 128 乘格子总数那么多个数。",
+    "Linear 把向量投影到 K 个类别分数，Softmax 归一化成概率，最大的一项即预测类别。"
+  ];
+
+  /* ---------- the single live model ---------- */
+  function receptiveField(){
+    var ops = [
+      {label:"3×3", k:3, s:1},
+      {label:"Pool 2×2", k:2, s:2},
+      {label:"3×3", k:3, s:1},
+      {label:"Pool 2×2", k:2, s:2},
+      {label:"3×3", k:3, s:1}
+    ];
+    var r = 1, jump = 1, seen = [1];
+    ops.forEach(function(op){
+      r = r + (op.k - 1) * jump;
+      jump = jump * op.s;
+      seen.push(r);
+    });
+    /* seen: 输入 1, 卷积1 3, 池化1 4, 卷积2 8, 池化2 10, 卷积3 18 */
+    return {
+      size: r,
+      per: [seen[0], seen[1], seen[2], seen[4], seen[5]],
+      chain: ops.map(function(op){ return op.label + " (s=" + op.s + ")"; }).join(" → ")
+    };
+  }
+
+  function compute(st){
+    var S = st.inputSize;
+    var g1 = Math.floor(S / 2);           /* 第一次池化后的宽高 */
+    var g2 = Math.floor(S / 4);           /* 第二次池化后的宽高 */
+    var trunk = [
+      {c:3,   h:S,  w:S},
+      {c:32,  h:g1, w:g1},
+      {c:64,  h:g2, w:g2},
+      {c:128, h:g2, w:g2}
+    ];
+    var cells = g2 * g2;
+    var vecDim = st.headMode === "gap" ? 128 : 128 * cells;
+    var K = st.numClasses;
+    return {
+      S: S, g1: g1, g2: g2, cells: cells,
+      trunk: trunk,
+      vecDim: vecDim,
+      headParams: vecDim * K + K,
+      K: K,
+      headMode: st.headMode,
+      rf: receptiveField()
+    };
+  }
+
+  /* ---------- small svg helpers ---------- */
+  function r1(n){ return Math.round(n * 10) / 10; }
+  function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function fmt(n){ return Number(n).toLocaleString("en-US"); }
+
+  function grid(x, y, w, h, n, stroke, opacity){
+    var out = "";
+    for (var i = 1; i < n; i++){
+      var gx = r1(x + w * i / n), gy = r1(y + h * i / n);
+      out += '<line x1="' + gx + '" y1="' + r1(y) + '" x2="' + gx + '" y2="' + r1(y + h) + '"/>';
+      out += '<line x1="' + r1(x) + '" y1="' + gy + '" x2="' + r1(x + w) + '" y2="' + gy + '"/>';
+    }
+    if (!out) return "";
+    return '<g stroke="' + stroke + '" stroke-width=".8" opacity="' + opacity + '" fill="none">' + out + '</g>';
+  }
+
+  function depth(c){
+    var dx = Math.max(6, Math.round(4 + 2.2 * Math.log2(Math.max(c, 3))));
+    var rows = Math.max(2, Math.min(6, Math.round(Math.log2(Math.max(c, 3))) + 1));
+    return {dx: dx, dy: Math.round(dx * 0.78), rows: rows};
+  }
+
+  function palette(c){
+    if (c >= 128) return ["var(--s3f)", "var(--s3t)", "var(--s3s)"];
+    if (c >= 64)  return ["var(--s2f)", "var(--s2t)", "var(--s2s)"];
+    return ["var(--s1f)", "var(--s1t)", "var(--s1s)"];
+  }
+
+  /* 一个 2.5D 体积块：正面上带网格，右上方厚度由通道数决定 */
+  function volume(x, size, c, cells){
+    var pal = palette(c), f = pal[0], t = pal[1], s = pal[2];
+    var y = BASE - size;
+    var d = depth(c), dx = d.dx, dy = d.dy, rows = d.rows;
+    var out = "";
+    out += '<polygon points="' + x + ',' + y + ' ' + (x + dx) + ',' + (y - dy) + ' ' +
+           (x + size + dx) + ',' + (y - dy) + ' ' + (x + size) + ',' + y +
+           '" fill="' + t + '" stroke="var(--line)" stroke-width="1"/>';
+    out += '<polygon points="' + (x + size) + ',' + y + ' ' + (x + size + dx) + ',' + (y - dy) + ' ' +
+           (x + size + dx) + ',' + (y + size - dy) + ' ' + (x + size) + ',' + (y + size) +
+           '" fill="' + s + '" stroke="var(--line)" stroke-width="1"/>';
+    for (var i = 1; i < rows; i++){
+      var fr = i / rows, oy = y - dy * fr, ox = dx * fr;
+      out += '<line x1="' + r1(x + ox) + '" y1="' + r1(oy) + '" x2="' + r1(x + size + ox) + '" y2="' + r1(oy) +
+             '" stroke="var(--line)" stroke-width=".7" opacity=".55"/>';
+      out += '<line x1="' + r1(x + size + ox) + '" y1="' + r1(oy) + '" x2="' + r1(x + size + ox) + '" y2="' + r1(oy + size) +
+             '" stroke="var(--line)" stroke-width=".7" opacity=".55"/>';
+    }
+    out += '<rect class="face" x="' + x + '" y="' + y + '" width="' + size + '" height="' + size +
+           '" fill="' + f + '" stroke="var(--line)" stroke-width="1.2"/>';
+    out += grid(x, y, size, size, cells, "var(--line)", ".45");
+    return out;
+  }
+
+  /* ---------- probability model for the head bars ---------- */
+  function probs(K){
+    var logits = [], i;
+    for (i = 0; i < K; i++){
+      logits.push(2.4 * Math.cos(i * 0.9) * Math.exp(-i * 0.06) + 1.5 * Math.sin(i * 0.35 + 1));
+    }
+    var mx = Math.max.apply(null, logits);
+    var ex = logits.map(function(v){ return Math.exp(v - mx); });
+    var sum = ex.reduce(function(a, b){ return a + b; }, 0);
+    return ex.map(function(v){ return v / sum; });
+  }
+
+  /* ---------- the scene builder ---------- */
+  function buildScene(m){
+    var o = "";
+    var P = GEO;
+
+    /* baseline */
+    o += '<line x1="14" y1="' + (BASE + 1) + '" x2="806" y2="' + (BASE + 1) +
+         '" stroke="var(--line)" stroke-width="1" opacity=".55"/>';
+
+    /* legend */
+    o += '<text class="tag muted" x="16" y="40">厚度 = 通道数　·　正面格数 = 空间尺寸　·　橙色框 = 卷积核与池化窗口</text>';
+
+    /* receptive field strip, aligned with the columns below */
+    var rfX = [56, 156, 258, 341, 421];
+    o += '<text class="tag muted" x="16" y="98">感受野（覆盖的输入像素）</text>';
+    o += '<line x1="16" y1="136" x2="800" y2="136" stroke="var(--line)" stroke-width="1" opacity=".45"/>';
+    m.rf.per.forEach(function(v, i){
+      var bh = 3 + v * 2.2;
+      o += '<rect x="' + (rfX[i] - 7) + '" y="' + r1(136 - bh) + '" width="14" height="' + r1(bh) +
+           '" rx="1.5" fill="var(--accent)" opacity=".5"/>';
+      o += '<text class="tag" x="' + rfX[i] + '" y="' + r1(130 - bh) +
+           '" text-anchor="middle" fill="var(--accent)">' + v + '</text>';
+    });
+
+    /* column headers */
+    o += '<text class="tag muted" x="56" y="176" text-anchor="middle">输入</text>';
+    o += '<text class="tag muted" x="202" y="176" text-anchor="middle">阶段 1</text>';
+    o += '<text class="tag muted" x="341" y="176" text-anchor="middle">阶段 2</text>';
+    o += '<text class="tag muted" x="421" y="176" text-anchor="middle">阶段 3</text>';
+    o += '<text class="tag muted" x="542" y="176" text-anchor="middle">空间压缩</text>';
+    o += '<text class="tag muted" x="725" y="176" text-anchor="middle">分类头</text>';
+
+    /* ---- step 1: input volume, three tinted planes ---- */
+    var ix = P.input.x, isz = P.input.size, iy = BASE - isz;
+    o += '<g class="node" data-step="1" data-note="CNN" data-heading="局部连接" role="button" tabindex="0" ' +
+         'aria-label="输入图像与 3×3 卷积核" data-desc="' + esc(DESC.input) + '">';
+    o += '<rect x="' + (ix + 16) + '" y="' + (iy - 14) + '" width="' + isz + '" height="' + isz +
+         '" fill="var(--rgbB)" stroke="var(--line)" stroke-width="1"/>';
+    o += '<rect x="' + (ix + 8) + '" y="' + (iy - 7) + '" width="' + isz + '" height="' + isz +
+         '" fill="var(--rgbG)" stroke="var(--line)" stroke-width="1"/>';
+    o += '<rect class="face" x="' + ix + '" y="' + iy + '" width="' + isz + '" height="' + isz +
+         '" fill="var(--rgbR)" stroke="var(--line)" stroke-width="1.2"/>';
+    o += grid(ix, iy, isz, isz, P.input.cells, "var(--line)", ".5");
+    var cs = isz / P.input.cells;                       /* 一格 9 像素宽 */
+    var kx = ix + cs, ky = iy + cs, kw = cs * 3;        /* 3×3 卷积核 */
+    o += '<rect class="hot" x="' + r1(kx) + '" y="' + r1(ky) + '" width="' + r1(kw) + '" height="' + r1(kw) +
+         '" fill="var(--warmf)" stroke="var(--warm)" stroke-width="1.8"/>';
+    o += grid(kx, ky, kw, kw, 3, "var(--warm)", ".85");
+    o += '<text class="tag" x="' + r1(kx + kw) + '" y="' + r1(iy - 18) +
+         '" text-anchor="end" fill="var(--warm)">3×3</text>';
+    o += '</g>';
+
+    /* ---- step 2: conv 3×3 producing 32 channel slabs ---- */
+    var s1x = P.s1.x, s1sz = P.s1.size, s1y = BASE - s1sz;
+    o += '<g class="node" data-step="2" data-note="CNN" data-heading="多通道扩展" role="button" tabindex="0" ' +
+         'aria-label="32 通道卷积层" data-desc="' + esc(DESC.conv1) + '">';
+    o += volume(s1x, s1sz, 32, P.s1.cells);
+    o += '</g>';
+
+    /* pool window sits on the stage 1 face, clickable on its own */
+    var px = s1x + cs * 4, py = s1y + cs * 4, pw = cs * 2;
+    o += '<g class="node" data-step="2" data-note="CNN" data-heading="池化层" role="button" tabindex="0" ' +
+         'aria-label="2×2 最大池化窗口" data-desc="' + esc(DESC.pool) + '">';
+    o += '<rect class="hot" x="' + r1(px) + '" y="' + r1(py) + '" width="' + r1(pw) + '" height="' + r1(pw) +
+         '" fill="var(--warmf)" stroke="var(--warm)" stroke-width="1.6"/>';
+    o += grid(px, py, pw, pw, 2, "var(--warm)", ".85");
+    o += '</g>';
+
+    /* rays: the 3×3 patch feeds exactly one cell of stage 1 */
+    var cx = s1x + cs, cy = s1y + cs, csz = cs;
+    var rays = [
+      [kx, ky, cx, cy],
+      [kx + kw, ky, cx + csz, cy],
+      [kx, ky + kw, cx, cy + csz],
+      [kx + kw, ky + kw, cx + csz, cy + csz]
+    ];
+    o += '<g class="node" data-step="1" data-note="CNN" data-heading="局部连接" role="button" tabindex="0" ' +
+         'aria-label="卷积核映射到一个输出格" data-desc="' + esc(DESC.input) + '">';
+    o += '<rect class="hot" x="' + r1(cx) + '" y="' + r1(cy) + '" width="' + r1(csz) + '" height="' + r1(csz) +
+         '" fill="var(--warmf)" stroke="var(--warm)" stroke-width="1.6"/>';
+    rays.forEach(function(rr){
+      o += '<line class="ray" x1="' + r1(rr[0]) + '" y1="' + r1(rr[1]) + '" x2="' + r1(rr[2]) + '" y2="' + r1(rr[3]) + '"/>';
+    });
+    o += '</g>';
+
+    /* pooled stage 1 volume */
+    var p1x = P.s1p.x, p1sz = P.s1p.size;
+    o += '<g class="node" data-step="2" data-note="CNN" data-heading="池化层" role="button" tabindex="0" ' +
+         'aria-label="32 通道池化后体积块" data-desc="' + esc(DESC.pool) + '">';
+    o += volume(p1x, p1sz, 32, P.s1p.cells);
+    o += '</g>';
+
+    /* ---- step 3: deeper stages, thinner space, thicker channels ---- */
+    var s2x = P.s2.x, s2sz = P.s2.size;
+    o += '<g class="node" data-step="3" data-note="CNN" data-heading="感受野" role="button" tabindex="0" ' +
+         'aria-label="64 通道卷积层" data-desc="' + esc(descRF(m.rf.size)) + '">';
+    o += volume(s2x, s2sz, 64, P.s2.cells);
+    o += '</g>';
+
+    var s3x = P.s3.x, s3sz = P.s3.size;
+    o += '<g class="node" data-step="3" data-note="CNN" data-heading="感受野" role="button" tabindex="0" ' +
+         'aria-label="128 通道卷积层" data-desc="' + esc(descRF(m.rf.size)) + '">';
+    o += volume(s3x, s3sz, 128, P.s3.cells);
+    o += '</g>';
+
+    /* ---- step 4: volume to 1D vector ---- */
+    var vx = P.vec.x, vw = P.vec.w;
+    var head = m.headMode === "gap" ? "全局平均池化" : "展平";
+    var vDesc = m.headMode === "gap" ? DESC.gap : DESC.flat;
+    o += '<g class="node" data-step="4" data-note="CNN" data-heading="' + head + '" role="button" tabindex="0" ' +
+         'aria-label="' + head + '" data-desc="' + esc(vDesc) + '">';
+    o += '<rect class="face" x="' + vx + '" y="232" width="' + vw + '" height="56" rx="6" fill="var(--panel)" stroke="var(--line)"/>';
+    /* 128 个通道片坐在面板上沿，片数与向量一一对应 */
+    for (var si = 2; si >= 0; si--){
+      o += '<rect x="' + (vx + 2 + si * 5) + '" y="' + (223 - si * 4) + '" width="30" height="9" rx="2" ' +
+           'fill="var(--s3f)" stroke="var(--line)" stroke-width=".9"/>';
+    }
+    o += '<text class="tag muted" x="' + (vx + 46) + '" y="226">×128 片</text>';
+    if (m.headMode === "gap"){
+      for (var row = 0; row < 8; row++){
+        for (var col = 0; col < 16; col++){
+          o += '<circle cx="' + r1(vx + 8 + col * 6) + '" cy="' + r1(238 + row * 6) + '" r="2" fill="var(--dot)" ' +
+               'opacity="' + (0.3 + 0.6 * col / 15).toFixed(2) + '"/>';
+        }
+      }
+    } else {
+      [240, 262].forEach(function(ry){
+        var rx = vx + 8, rw = vw - 16;
+        o += '<rect x="' + rx + '" y="' + ry + '" width="' + rw + '" height="16" rx="2" fill="var(--vecf)" ' +
+             'stroke="var(--line)" stroke-width=".9"/>';
+        for (var t = 1; t < 22; t++){
+          var tx2 = r1(rx + rw * t / 22);
+          o += '<line x1="' + tx2 + '" y1="' + ry + '" x2="' + tx2 + '" y2="' + (ry + 16) +
+               '" stroke="var(--line)" stroke-width=".7" opacity=".75"/>';
+        }
+      });
+      o += '<path d="M' + (vx + vw - 16) + ' 256 C ' + (vx + vw - 10) + ' 257 ' + (vx + vw - 10) + ' 261 ' +
+           (vx + vw - 16) + ' 262" fill="none" stroke="var(--line)" stroke-width="1"/>';
+    }
+    o += '</g>';
+
+    /* ---- step 5: linear funnel plus softmax bars ---- */
+    var hx = P.head.x, hw = P.head.w;
+    var bx0 = hx + 56, bwd = hw - 56;
+    o += '<g class="node" data-step="5" data-note="CNN" data-heading="分类头" role="button" tabindex="0" ' +
+         'aria-label="线性层与 Softmax" data-desc="' + esc(descHead(m.K)) + '">';
+    o += '<polygon class="face" points="' + hx + ',222 ' + (hx + 50) + ',244 ' + (hx + 50) + ',260 ' + hx + ',290' +
+         '" fill="var(--hf)" stroke="var(--line)" stroke-width="1.2"/>';
+    o += '<line x1="' + (hx + 2) + '" y1="232" x2="' + (hx + 48) + '" y2="247" stroke="var(--line)" stroke-width=".8" opacity=".7"/>';
+    o += '<line x1="' + (hx + 2) + '" y1="252" x2="' + (hx + 48) + '" y2="252" stroke="var(--line)" stroke-width=".8" opacity=".7"/>';
+    o += '<line x1="' + (hx + 2) + '" y1="272" x2="' + (hx + 48) + '" y2="257" stroke="var(--line)" stroke-width=".8" opacity=".7"/>';
+    o += '<text class="tag strong" x="' + (hx + 25) + '" y="214" text-anchor="middle">Linear</text>';
+    o += '<text class="tag strong" x="' + (bx0 + bwd / 2) + '" y="214" text-anchor="middle">Softmax</text>';
+    o += '<text class="tag muted" x="' + (bx0 + bwd / 2) + '" y="232" text-anchor="middle">类 0 … ' + (m.K - 1) + '</text>';
+    var pr = probs(m.K), pmax = Math.max.apply(null, pr);
+    var slot = bwd / m.K;
+    var barW = Math.max(1, slot - (m.K > 20 ? 0.15 : 1.4));
+    for (var bi = 0; bi < m.K; bi++){
+      var bh2 = 6 + (pr[bi] / pmax) * 40;
+      o += '<rect x="' + r1(bx0 + bi * slot) + '" y="' + r1(BASE - bh2) + '" width="' + r1(barW) +
+           '" height="' + r1(bh2) + '" rx="1" fill="var(--accent)" opacity="' +
+           (0.35 + 0.6 * pr[bi] / pmax).toFixed(2) + '"/>';
+    }
+    o += '</g>';
+
+    /* ---- flow arrows: every tip touches the next slab edge ---- */
+    var arrows = [
+      [100, 270, 120, 2],
+      [207, 270, 232, 2],
+      [299, 270, 322, 2],
+      [377, 270, 402, 3],
+      [459, 270, 490, 4],
+      [594, 260, 650, 5]
+    ];
+    arrows.forEach(function(a){
+      o += '<line class="flow" data-step="' + a[3] + '" x1="' + a[0] + '" y1="' + a[1] +
+           '" x2="' + a[2] + '" y2="' + a[1] + '"/>';
+    });
+
+    /* ---- bottom rows: exact shapes and role of each column ---- */
+    var cols = [
+      {cx: 56,  shape: "3×" + m.S + "×" + m.S,            tag: "原始像素"},
+      {cx: 156, shape: "32×" + m.S + "×" + m.S,           tag: "卷积 32 片"},
+      {cx: 258, shape: "32×" + m.g1 + "×" + m.g1,         tag: "池化 s=2"},
+      {cx: 341, shape: "64×" + m.g2 + "×" + m.g2,         tag: "卷积 64 片"},
+      {cx: 421, shape: "128×" + m.g2 + "×" + m.g2,        tag: "卷积 128 片"},
+      {cx: 542, shape: "向量 " + fmt(m.vecDim) + " 维",     tag: m.headMode === "gap" ? "逐片平均" : "逐格展开"},
+      {cx: 725, shape: m.K + " 类 logits",                tag: "Softmax 概率"}
+    ];
+    cols.forEach(function(c){
+      o += '<text class="tag" x="' + c.cx + '" y="308" text-anchor="middle">' + esc(c.shape) + '</text>';
+      o += '<text class="tag muted" x="' + c.cx + '" y="324" text-anchor="middle">' + esc(c.tag) + '</text>';
+    });
+    o += '<text class="tag muted" x="16" y="346">体积块底边对齐同一基线；池化让正面格数减半，深度方向叠加更多通道。</text>';
+
+    return o;
+  }
+
+  /* ---------- page wiring ---------- */
+  var svg = document.getElementById("arch");
+  var scene = document.getElementById("scene");
+  var tip = document.getElementById("tip");
+  var statusEl = document.getElementById("status");
+  var stepLabel = document.getElementById("stepLabel");
+  var gapBtn = document.getElementById("modeGap");
+  var flatBtn = document.getElementById("modeFlat");
+  var sizeSel = document.getElementById("inputSize");
+  var classSel = document.getElementById("numClasses");
+
+  var params = new URLSearchParams(location.search);
+  function pickInt(v, allowed, fallback){
+    var n = Number(v);
+    return allowed.indexOf(n) >= 0 ? n : fallback;
+  }
+  var state = {
+    step: Math.min(5, Math.max(1, Number(params.get("step")) || 1)),
+    inputSize: pickInt(params.get("inputSize"), [32, 64], 32),
+    headMode: params.get("headMode") === "flatten" ? "flatten" : "gap",
+    numClasses: pickInt(params.get("numClasses"), [10, 100], 10)
+  };
+
+  function showStepTip(){ tip.innerHTML = "<b>第 " + state.step + " 步</b> " + esc(STEP_TEXT[state.step - 1]); }
+  function showNodeTip(node){
+    var t = node.getAttribute("data-heading") || node.getAttribute("data-note") || "";
+    tip.innerHTML = "<b>" + esc(t) + "</b> " + esc(node.getAttribute("data-desc") || "");
+  }
+
+  function openNote(file, heading){
+    window.parent.postMessage({type: "local-html-card-open", file: file, heading: heading || ""}, "*");
+    statusEl.textContent = "已请求打开：" + file + (heading ? " # " + heading : "");
+  }
+
+  function renderCards(m){
+    document.getElementById("vShape").textContent = m.trunk.map(function(t){
+      return t.c + "×" + t.h + "×" + t.w;
+    }).join(" → ");
+    document.getElementById("hShape").textContent = "3×3 卷积保持尺寸，2×2 池化把宽高减半";
+
+    document.getElementById("vRF").textContent = m.rf.size + " × " + m.rf.size;
+    document.getElementById("hRF").textContent = m.rf.chain;
+
+    document.getElementById("vDim").textContent = fmt(m.vecDim);
+    document.getElementById("hDim").textContent = m.headMode === "gap"
+      ? "128 个通道片各取平均"
+      : "128 × " + fmt(m.cells) + " 个格子";
+
+    document.getElementById("vParam").textContent = fmt(m.headParams);
+    document.getElementById("hParam").textContent = fmt(m.vecDim) + " × " + m.K + " + " + m.K;
+  }
+
+  function syncControls(){
+    sizeSel.value = String(state.inputSize);
+    classSel.value = String(state.numClasses);
+    gapBtn.setAttribute("aria-pressed", String(state.headMode === "gap"));
+    flatBtn.setAttribute("aria-pressed", String(state.headMode === "flatten"));
+    stepLabel.textContent = state.step + " / 5";
+  }
+
+  function render(){
+    var m = compute(state);
+    scene.innerHTML = buildScene(m);
+    svg.setAttribute("data-focus", String(state.step));
+    syncControls();
+    renderCards(m);
+    showStepTip();
+  }
+
+  function setStep(n){
+    var next = Math.min(5, Math.max(1, n));
+    if (next === state.step) return;
+    state.step = next;
+    svg.setAttribute("data-focus", String(state.step));
+    stepLabel.textContent = state.step + " / 5";
+    showStepTip();
+  }
+
+  /* events on the scene (delegated, so re-renders keep working) */
+  function nodeFrom(ev){
+    var el = ev.target;
+    if (!el || !el.closest) return null;
+    return el.closest("[data-note]");
+  }
+  scene.addEventListener("mouseover", function(ev){
+    var n = nodeFrom(ev);
+    if (n) showNodeTip(n);
+  });
+  scene.addEventListener("focusin", function(ev){
+    var n = nodeFrom(ev);
+    if (n) showNodeTip(n);
+  });
+  scene.addEventListener("mouseout", function(ev){
+    var n = nodeFrom(ev);
+    if (n && !n.contains(ev.relatedTarget)) showStepTip();
+  });
+  scene.addEventListener("focusout", function(ev){
+    if (nodeFrom(ev)) showStepTip();
+  });
+  scene.addEventListener("click", function(ev){
+    var n = nodeFrom(ev);
+    if (n) openNote(n.getAttribute("data-note"), n.getAttribute("data-heading"));
+  });
+  scene.addEventListener("keydown", function(ev){
+    if (ev.key !== "Enter" && ev.key !== " " && ev.key !== "Spacebar") return;
+    var n = nodeFrom(ev);
+    if (!n) return;
+    ev.preventDefault();
+    openNote(n.getAttribute("data-note"), n.getAttribute("data-heading"));
+  });
+
+  document.getElementById("prev").addEventListener("click", function(){ setStep(state.step - 1); });
+  document.getElementById("next").addEventListener("click", function(){ setStep(state.step + 1); });
+
+  sizeSel.addEventListener("change", function(){
+    state.inputSize = Number(sizeSel.value) === 64 ? 64 : 32;
+    render();
+  });
+  classSel.addEventListener("change", function(){
+    state.numClasses = Number(classSel.value) === 100 ? 100 : 10;
+    render();
+  });
+  gapBtn.addEventListener("click", function(){
+    if (state.headMode === "gap") return;
+    state.headMode = "gap";
+    render();
+  });
+  flatBtn.addEventListener("click", function(){
+    if (state.headMode === "flatten") return;
+    state.headMode = "flatten";
+    render();
+  });
+
+  document.addEventListener("keydown", function(ev){
+    if (ev.target && ev.target.closest && ev.target.closest("select,input,textarea")) return;
+    if (ev.key === "ArrowLeft"){ setStep(state.step - 1); }
+    else if (ev.key === "ArrowRight"){ setStep(state.step + 1); }
+  });
+
+  window.__modelTest = { state: state, compute: compute };
+  render();
+})();
+</script>
+</body>
+</html>

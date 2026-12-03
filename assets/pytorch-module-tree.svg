@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 310" role="img" aria-labelledby="t d">
+  <title id="t">nn.Module 状态树注册边界</title>
+  <desc id="d">以 CausalBlock 实例为例：__setattr__ 把属性分流进 _parameters、_modules、_buffers 三个有序字典，未注册的普通属性脱离框架递归管理；右侧矩阵列出 parameters()、to(device)、state_dict() 三类遍历各自覆盖的行。</desc>
+  <style>
+    :root{
+      --bg:#ffffff;--fg:#1b2330;--muted:#5b6572;--line:#cbd4e1;--panel:#f5f7fb;
+      --b1:#2f5bb7;--b1bg:#e8f0ff;
+      --b2:#1f7a55;--b2bg:#e4f5ec;
+      --hi:#9a5b13;--hibg:#fef3e2;
+    }
+    @media (prefers-color-scheme:dark){
+      :root{
+        --bg:#161a22;--fg:#e8ecf3;--muted:#9aa4b2;--line:#384254;--panel:#1f2531;
+        --b1:#8fb0ef;--b1bg:#1d2b48;
+        --b2:#6fd3a8;--b2bg:#183328;
+        --hi:#f0b26b;--hibg:#3a2b18;
+      }
+    }
+    text{font-family:system-ui,-apple-system,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--fg)}
+    .mono{font-family:ui-monospace,Consolas,monospace}
+    .ttl{font-size:13.5px;font-weight:700}
+    .sub{font-size:11.5px;fill:var(--muted)}
+    .lbl{font-size:10.5px;fill:var(--muted)}
+    .inst{font-size:11px;font-weight:700;font-family:ui-monospace,Consolas,monospace}
+    .tag{font-size:10px;font-family:ui-monospace,Consolas,monospace}
+    .mem{font-size:10px;font-family:ui-monospace,Consolas,monospace}
+    .note{font-size:10px;fill:var(--muted)}
+    .ch{font-size:10px;font-family:ui-monospace,Consolas,monospace;fill:var(--muted);font-weight:700}
+    .panel{fill:var(--panel);stroke:var(--line);stroke-width:1.1}
+    .r1{fill:var(--b1bg);stroke:var(--b1);stroke-width:1.1}
+    .r2{fill:var(--b2bg);stroke:var(--b2);stroke-width:1.1}
+    .rh{fill:var(--hibg);stroke:var(--hi);stroke-width:1.2;stroke-dasharray:5 4}
+    .pill{fill:var(--bg);stroke-width:1.1}
+    .ok{fill:var(--b2bg);stroke:var(--b2);stroke-width:1.1}
+    .no{fill:var(--bg);stroke:var(--muted);stroke-width:1.1}
+    .noh{fill:var(--hibg);stroke:var(--hi);stroke-width:1.1}
+    .mark{font-size:13px;font-weight:700}
+    .sep{stroke:var(--line);stroke-width:1;opacity:.55}
+  </style>
+
+  <rect width="780" height="310" fill="var(--bg)"/>
+
+  <text class="ttl" x="24" y="30">nn.Module 状态树注册边界（以 CausalBlock 实例为例）</text>
+  <text class="sub" x="24" y="48">super().__init__() 初始化三类有序字典，__setattr__ 按类型分流；未注册属性脱离框架递归管理</text>
+
+  <!-- Left panel: concrete instance anatomy -->
+  <rect class="panel" x="14" y="60" width="476" height="202" rx="8"/>
+  <text class="inst" x="28" y="80">block = CausalBlock()</text>
+  <text class="lbl" x="478" y="80" text-anchor="end">__init__() 执行之后</text>
+
+  <!-- Row 1: _parameters -->
+  <g>
+    <rect class="r1" x="22" y="88" width="460" height="36" rx="6"/>
+    <rect class="pill" x="26" y="95" width="106" height="22" rx="5" stroke="var(--b1)"/>
+    <text class="tag" x="79" y="110" text-anchor="middle" style="fill:var(--b1)">_parameters</text>
+    <text class="mem" x="140" y="103">self.scale = nn.Parameter(randn(D))</text>
+    <text class="mem" x="478" y="103" text-anchor="end" style="fill:var(--muted)">requires_grad=True</text>
+  </g>
+
+  <!-- Row 2: _modules -->
+  <g>
+    <rect class="r1" x="22" y="130" width="460" height="36" rx="6"/>
+    <rect class="pill" x="26" y="137" width="106" height="22" rx="5" stroke="var(--b1)"/>
+    <text class="tag" x="79" y="152" text-anchor="middle" style="fill:var(--b1)">_modules</text>
+    <text class="mem" x="140" y="145">self.qkv = nn.Linear(...)</text>
+    <text class="mem" x="140" y="158">self.layers = nn.ModuleList([...])</text>
+    <text class="note" x="478" y="145" text-anchor="end">递归子树的</text>
+    <text class="note" x="478" y="158" text-anchor="end">_parameters · _buffers</text>
+  </g>
+
+  <!-- Row 3: _buffers -->
+  <g>
+    <rect class="r2" x="22" y="172" width="460" height="36" rx="6"/>
+    <rect class="pill" x="26" y="179" width="106" height="22" rx="5" stroke="var(--b2)"/>
+    <text class="tag" x="79" y="194" text-anchor="middle" style="fill:var(--b2)">_buffers</text>
+    <text class="mem" x="140" y="187">self.register_buffer(</text>
+    <text class="mem" x="152" y="200">"causal_mask", tril)</text>
+    <text class="note" x="478" y="187" text-anchor="end">持久非训练张量</text>
+    <text class="note" x="478" y="200" text-anchor="end">（无梯度）</text>
+  </g>
+
+  <!-- Row 4: unregistered plain attributes -->
+  <g>
+    <rect class="rh" x="22" y="214" width="460" height="36" rx="6"/>
+    <rect class="pill" x="26" y="221" width="106" height="22" rx="5" stroke="var(--hi)"/>
+    <text class="tag" x="79" y="236" text-anchor="middle" style="fill:var(--hi)">普通属性（漏注册）</text>
+    <text class="mem" x="140" y="229" style="fill:var(--hi)">self.tmp = torch.ones(L)</text>
+    <text class="mem" x="140" y="242" style="fill:var(--hi)">self.bad = [nn.Linear(...)]</text>
+    <text class="note" x="478" y="229" text-anchor="end" style="fill:var(--hi)">滞留原设备</text>
+    <text class="note" x="478" y="242" text-anchor="end" style="fill:var(--hi)">/ 存档丢失</text>
+  </g>
+
+  <!-- Right panel: coverage matrix -->
+  <rect class="panel" x="504" y="60" width="262" height="202" rx="8"/>
+  <text class="ch" x="555" y="80" text-anchor="middle">parameters()</text>
+  <text class="ch" x="635" y="80" text-anchor="middle">.to(device)</text>
+  <text class="ch" x="714" y="80" text-anchor="middle">state_dict()</text>
+
+  <line class="sep" x1="514" y1="86" x2="756" y2="86"/>
+  <line class="sep" x1="514" y1="127" x2="756" y2="127"/>
+  <line class="sep" x1="514" y1="169" x2="756" y2="169"/>
+  <line class="sep" x1="514" y1="211" x2="756" y2="211"/>
+
+  <!-- Row 1 badges: _parameters -->
+  <rect class="ok" x="534" y="95" width="42" height="22" rx="11"/>
+  <text class="mark" x="555" y="111" text-anchor="middle" style="fill:var(--b2)">✓</text>
+  <rect class="ok" x="614" y="95" width="42" height="22" rx="11"/>
+  <text class="mark" x="635" y="111" text-anchor="middle" style="fill:var(--b2)">✓</text>
+  <rect class="ok" x="693" y="95" width="42" height="22" rx="11"/>
+  <text class="mark" x="714" y="111" text-anchor="middle" style="fill:var(--b2)">✓</text>
+
+  <!-- Row 2 badges: _modules -->
+  <rect class="ok" x="534" y="137" width="42" height="22" rx="11"/>
+  <text class="mark" x="555" y="153" text-anchor="middle" style="fill:var(--b2)">✓</text>
+  <rect class="ok" x="614" y="137" width="42" height="22" rx="11"/>
+  <text class="mark" x="635" y="153" text-anchor="middle" style="fill:var(--b2)">✓</text>
+  <rect class="ok" x="693" y="137" width="42" height="22" rx="11"/>
+  <text class="mark" x="714" y="153" text-anchor="middle" style="fill:var(--b2)">✓</text>
+
+  <!-- Row 3 badges: _buffers -->
+  <rect class="no" x="534" y="179" width="42" height="22" rx="11"/>
+  <text class="mark" x="555" y="195" text-anchor="middle" style="fill:var(--muted)">✗</text>
+  <rect class="ok" x="614" y="179" width="42" height="22" rx="11"/>
+  <text class="mark" x="635" y="195" text-anchor="middle" style="fill:var(--b2)">✓</text>
+  <rect class="ok" x="693" y="179" width="42" height="22" rx="11"/>
+  <text class="mark" x="714" y="195" text-anchor="middle" style="fill:var(--b2)">✓</text>
+
+  <!-- Row 4 badges: plain attributes -->
+  <rect class="noh" x="534" y="221" width="42" height="22" rx="11"/>
+  <text class="mark" x="555" y="237" text-anchor="middle" style="fill:var(--hi)">✗</text>
+  <rect class="noh" x="614" y="221" width="42" height="22" rx="11"/>
+  <text class="mark" x="635" y="237" text-anchor="middle" style="fill:var(--hi)">✗</text>
+  <rect class="noh" x="693" y="221" width="42" height="22" rx="11"/>
+  <text class="mark" x="714" y="237" text-anchor="middle" style="fill:var(--hi)">✗</text>
+
+  <text class="lbl" x="24" y="286">注：<tspan class="mono">model.to(device)</tspan> 原地递归迁移整棵树；<tspan class="mono">Tensor.to(device)</tspan> 返回新张量。</text>
+</svg>

@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>感受野计算</title>
+<style>
+  :root{
+    --bg:#ffffff; --ink:#1b1f24; --muted:#4d5865; --line:#b9c3ce; --cell:#f4f7fa; --panel:#f7f9fc;
+    --accent:#3b5bdb; --mark:#b45309;
+    --core:#dbe6ff; --coreLine:#3b5bdb;
+    --shared:#ffdcc8; --sharedLine:#bf4c15;
+    --margin:#d9f2e2; --marginLine:#2f7d5a;
+    --link1:#b7791f; --link2:#3b5bdb;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#14171c; --ink:#e8ebf0; --muted:#a7b1be; --line:#3b434e; --cell:#1d222a; --panel:#191e26;
+      --accent:#8fa6ff; --mark:#fbbf24;
+      --core:#2c3e66; --coreLine:#8fa6ff;
+      --shared:#523222; --sharedLine:#f0a37a;
+      --margin:#22422f; --marginLine:#7fce9e;
+      --link1:#c39a55; --link2:#8fa6ff;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{background:var(--bg)}
+  body{
+    margin:0; color:var(--ink);
+    font:13px/1.45 system-ui,-apple-system,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  main{max-width:820px; margin:0 auto; padding:8px 10px 12px}
+  .title{font-size:16px; font-weight:600; margin:0 0 2px}
+  .sub{color:var(--muted); font-size:12px; margin:0 0 7px}
+
+  .controls{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:7px 12px;
+    padding:8px 9px; border:1px solid var(--line); border-radius:8px; background:var(--panel);
+  }
+  .ctrl{display:flex; flex-direction:column; gap:4px; min-width:0}
+  .ctrl .name{font-size:11px; color:var(--muted)}
+  .pills{display:flex; gap:4px; flex-wrap:wrap; min-width:0}
+  .pill{
+    font:inherit; font-size:11.5px; padding:4px 9px; border:1px solid var(--line);
+    border-radius:6px; background:var(--cell); color:var(--ink); cursor:pointer;
+  }
+  .pill[aria-pressed="true"]{background:var(--core); border-color:var(--accent); font-weight:600}
+  .pill:focus-visible, .step:focus-visible{outline:2px solid var(--mark); outline-offset:1px}
+
+  .stepper{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:8px}
+  .step{
+    font:inherit; font-size:11.5px; padding:5px 10px; border:1px solid var(--line);
+    border-radius:6px; background:var(--cell); color:var(--ink); cursor:pointer;
+  }
+  .step:disabled{opacity:.45; cursor:default}
+  .badge{font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums}
+
+  .view{border:1px solid var(--line); border-radius:8px; padding:8px; margin-top:7px; background:var(--panel)}
+  .viewhead{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:5px}
+  .viewhead h3{font-size:13px; margin:0}
+
+  .legend{display:flex; flex-wrap:wrap; gap:3px 10px; margin:0 0 5px}
+  .lg{display:inline-flex; align-items:center; gap:4px; font-size:10.5px; color:var(--muted)}
+  .sw{width:10px; height:10px; border-radius:2px; border:1px solid var(--line); display:inline-block}
+  .sw.core{background:var(--core); border-color:var(--coreLine)}
+  .sw.shared{background:var(--shared); border-color:var(--sharedLine)}
+  .sw.margin{background:var(--margin); border-color:var(--marginLine)}
+  .sw.hole{background:transparent; border-style:dashed}
+  .sw.plain{background:var(--cell)}
+
+  #fig{display:block; width:100%; height:auto; overflow:hidden}
+  #fig .box{fill:var(--cell); stroke:var(--line); stroke-width:1}
+  #fig .c-core .box{fill:var(--core); stroke:var(--coreLine)}
+  #fig .c-shared .box{fill:var(--shared); stroke:var(--sharedLine)}
+  #fig .c-margin .box{fill:var(--margin); stroke:var(--marginLine)}
+  #fig .c-hole .box{fill:transparent; stroke:var(--line); stroke-dasharray:3 3}
+  #fig .idx{fill:var(--muted); font-size:17px; font-variant-numeric:tabular-nums}
+  #fig .rowTag{fill:var(--ink); font-size:21px; font-weight:700}
+  #fig .rowSub{fill:var(--muted); font-size:13.5px}
+  #fig .msg{fill:var(--muted); font-size:16px}
+  #fig .link1{fill:var(--link1); fill-opacity:.11; stroke:var(--link1); stroke-opacity:.3; stroke-width:1}
+  #fig .link2{fill:var(--link2); fill-opacity:.1; stroke:none}
+  #fig .beam2{fill:none; stroke:var(--link2); stroke-opacity:.6; stroke-width:1.1}
+  #fig .bracket{fill:none; stroke:var(--accent); stroke-opacity:.75; stroke-width:1.6; stroke-linejoin:round}
+  #fig .bracketText{fill:var(--accent); font-size:16px; font-weight:600}
+  #fig .cellBtn{cursor:pointer}
+  #fig .cellBtn .halo{fill:none; stroke:transparent; stroke-width:1.6}
+  #fig .cellBtn.sampled .box{stroke:var(--accent); stroke-width:2}
+  #fig .cellBtn.sel .box{stroke:var(--mark); stroke-width:2.6}
+  #fig .cellBtn:focus{outline:none}
+  #fig .cellBtn:focus-visible .halo{stroke:var(--accent); stroke-dasharray:4 3}
+
+  .readouts{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+    gap:4px 12px; margin-top:7px; font-size:11.5px; color:var(--muted); overflow-wrap:break-word;
+  }
+  .readouts b{color:var(--ink); font-weight:600; font-variant-numeric:tabular-nums}
+  .takeaway{
+    margin:8px 0 0; font-size:11.5px; line-height:1.55; color:var(--ink);
+    background:var(--bg); border-left:3px solid var(--accent); padding:6px 9px; border-radius:0 6px 6px 0;
+  }
+  .paramnote{margin:6px 0 0; font-size:11px; line-height:1.5; color:var(--muted)}
+  .note{font-size:10.5px; color:var(--muted); margin:7px 0 0}
+</style>
+</head>
+<body>
+<main id="card">
+  <p class="title">感受野计算</p>
+  <p class="sub">一维演示。一格能看到的输入范围，由第 1 层窗口宽度、窗口之间的间隔、第 2 层的采样距离共同决定。</p>
+
+  <section class="controls" aria-label="模型参数">
+    <div class="ctrl">
+      <span class="name">第 1 层核宽 k1</span>
+      <div class="pills" role="group" aria-label="第 1 层核宽">
+        <button type="button" class="pill" data-key="k1" data-value="3" aria-pressed="true">3</button>
+        <button type="button" class="pill" data-key="k1" data-value="5" aria-pressed="false">5</button>
+      </div>
+    </div>
+    <div class="ctrl">
+      <span class="name">第 1 层步幅 s1</span>
+      <div class="pills" role="group" aria-label="第 1 层步幅">
+        <button type="button" class="pill" data-key="s1" data-value="1" aria-pressed="true">1（无下采样）</button>
+        <button type="button" class="pill" data-key="s1" data-value="2" aria-pressed="false">2（2 倍下采样）</button>
+      </div>
+    </div>
+    <div class="ctrl">
+      <span class="name">第 2 层核宽 k2</span>
+      <div class="pills" role="group" aria-label="第 2 层核宽">
+        <button type="button" class="pill" data-key="k2" data-value="3" aria-pressed="true">3</button>
+        <button type="button" class="pill" data-key="k2" data-value="5" aria-pressed="false">5</button>
+      </div>
+    </div>
+    <div class="ctrl">
+      <span class="name">第 2 层膨胀率 d2</span>
+      <div class="pills" role="group" aria-label="第 2 层膨胀率">
+        <button type="button" class="pill" data-key="d2" data-value="1" aria-pressed="true">1（普通卷积）</button>
+        <button type="button" class="pill" data-key="d2" data-value="2" aria-pressed="false">2（空洞卷积）</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="stepper">
+    <button type="button" class="step" id="prevBtn">上一步</button>
+    <button type="button" class="step" id="nextBtn">下一步</button>
+    <span class="badge" id="targetBadge" aria-live="polite"></span>
+    <span class="badge">方向键 ← → 也能切换</span>
+  </div>
+
+  <section class="view">
+    <div class="viewhead">
+      <h3>三层窗口追踪</h3>
+      <span class="badge" id="traceBadge"></span>
+    </div>
+    <div class="legend" id="legend" aria-label="输入格配色"></div>
+    <svg id="fig" viewBox="0 0 760 270" role="group"
+         aria-label="第 2 层输出格、第 1 层特征格与输入格之间的覆盖关系"></svg>
+    <div class="readouts" id="countReadout"></div>
+    <p class="takeaway" id="takeaway"></p>
+    <p class="paramnote" id="paramNote"></p>
+  </section>
+
+  <p class="note">所有窗口都要求完整落在边界内，所以最右边几格可能一次都没被用到，也没有补零。</p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var NS = 'http://www.w3.org/2000/svg';
+  var N0 = 13;          // number of input cells
+  var TX = 72;          // left origin of the input track, in viewBox units
+  var U = 48;           // pitch of the input track
+  var CW = 42;          // visual cell width, identical on all three rows
+  var ROWS = {
+    L2: { y: 30, h: 34 },
+    L1: { y: 104, h: 34 },
+    L0: { y: 172, h: 38 }
+  };
+  var DEFAULTS = { k1: 3, s1: 1, k2: 3, d2: 1, targetIdx: 0 };
+  var state = Object.assign({}, DEFAULTS);
+  var refocusIdx = null;
+
+  function round(v) { return Math.round(v * 100) / 100; }
+
+  // Single model: every number on screen comes from here.
+  function compute(m) {
+    var k1 = m.k1 === 5 ? 5 : 3;
+    var s1 = m.s1 === 2 ? 2 : 1;
+    var k2 = m.k2 === 5 ? 5 : 3;
+    var d2 = m.d2 === 2 ? 2 : 1;
+
+    var l1Count = 0;
+    while (l1Count * s1 + k1 - 1 < N0) l1Count += 1;
+
+    var k2eff = d2 * (k2 - 1) + 1;
+    var l2Count = Math.max(0, l1Count - (k2eff - 1));
+    var valid = l2Count > 0;
+
+    var targetIdx = Math.trunc(Number(m.targetIdx));
+    if (!Number.isFinite(targetIdx) || targetIdx < 0) targetIdx = 0;
+    targetIdx = valid ? Math.min(targetIdx, l2Count - 1) : 0;
+
+    var sampled = [];
+    if (valid) {
+      for (var t = 0; t < k2; t += 1) sampled.push(targetIdx + t * d2);
+    }
+
+    var minL0 = valid ? sampled[0] * s1 : 0;
+    var maxL0 = valid ? sampled[sampled.length - 1] * s1 + k1 - 1 : 0;
+    var rf = valid ? maxL0 - minL0 + 1 : 0;
+    var margin = (k2eff - 1) * s1;
+    var coveredSum = k2 * k1;
+
+    var cover = new Array(N0).fill(0);
+    if (valid) {
+      for (var s = 0; s < sampled.length; s += 1) {
+        var base = sampled[s] * s1;
+        for (var q = base; q < base + k1; q += 1) cover[q] += 1;
+      }
+    }
+    var uniqueCovered = 0;
+    for (var i = 0; i < N0; i += 1) if (cover[i] > 0) uniqueCovered += 1;
+    var duplicates = valid ? coveredSum - uniqueCovered : 0;
+    var holes = valid ? rf - uniqueCovered : 0;
+
+    var cells = [];
+    for (var c0 = 0; c0 < N0; c0 += 1) {
+      var kind = 'plain';
+      if (valid && c0 >= minL0 && c0 <= maxL0) {
+        if (cover[c0] >= 2) kind = 'shared';
+        else if (cover[c0] === 1) kind = (c0 >= minL0 + k1) ? 'margin' : 'core';
+        else kind = 'hole';
+      }
+      cells.push({ i: c0, kind: kind, cover: cover[c0] });
+    }
+
+    var l1x = [];
+    for (var j = 0; j < l1Count; j += 1) {
+      l1x.push(TX + (j * s1 + (k1 - 1) / 2 + 0.5) * U);
+    }
+    var l2x = [];
+    for (var m2 = 0; m2 < l2Count; m2 += 1) {
+      l2x.push(TX + ((m2 + (k2 - 1) * d2 / 2) * s1 + (k1 - 1) / 2 + 0.5) * U);
+    }
+    var l0x = [];
+    for (var i0 = 0; i0 < N0; i0 += 1) l0x.push(TX + i0 * U + (U - CW) / 2);
+
+    return {
+      k1: k1, s1: s1, k2: k2, d2: d2,
+      k2eff: k2eff, l1Count: l1Count, l2Count: l2Count, valid: valid,
+      targetIdx: targetIdx, sampled: sampled,
+      minL0: minL0, maxL0: maxL0, rf: rf, margin: margin,
+      coveredSum: coveredSum, duplicates: duplicates, holes: holes,
+      uniqueCovered: uniqueCovered, cells: cells,
+      l0x: l0x, l1x: l1x, l2x: l2x, cw: CW
+    };
+  }
+
+  function svgEl(name, attrs, text) {
+    var node = document.createElementNS(NS, name);
+    if (attrs) Object.keys(attrs).forEach(function (key) { node.setAttribute(key, String(attrs[key])); });
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function trapezoid(ax1, ax2, ay, bx1, bx2, by, cls) {
+    var d = 'M' + round(ax1) + ' ' + round(ay) + ' L' + round(ax2) + ' ' + round(ay) +
+            ' L' + round(bx2) + ' ' + round(by) + ' L' + round(bx1) + ' ' + round(by) + ' Z';
+    return svgEl('path', { d: d, class: cls });
+  }
+
+  function addRead(box, name, value) {
+    var span = document.createElement('span');
+    span.textContent = name + '：';
+    var b = document.createElement('b');
+    b.textContent = value;
+    span.appendChild(b);
+    box.appendChild(span);
+  }
+
+  function moveTarget(delta, keepFocus) {
+    var c = compute(state);
+    if (!c.valid) return;
+    var next = Math.min(Math.max(0, c.targetIdx + delta), c.l2Count - 1);
+    if (next === c.targetIdx) return;
+    state.targetIdx = next;
+    refocusIdx = keepFocus ? next : null;
+    render();
+  }
+
+  function bindCell(g, m) {
+    function pick() {
+      if (state.targetIdx === m) return;
+      state.targetIdx = m;
+      refocusIdx = m;
+      render();
+    }
+    g.addEventListener('focus', pick);
+    g.addEventListener('click', pick);
+    g.addEventListener('keydown', function (event) {
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        event.stopPropagation();
+        moveTarget(-1, true);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        event.stopPropagation();
+        moveTarget(1, true);
+      } else if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+      }
+    });
+  }
+
+  function rowLabel(layer, tag, count) {
+    var row = ROWS[layer];
+    var cy = row.y + row.h / 2;
+    var g = svgEl('g');
+    g.appendChild(svgEl('text', {
+      x: 14, y: cy - 6, class: 'rowTag', 'dominant-baseline': 'central'
+    }, tag));
+    g.appendChild(svgEl('text', {
+      x: 14, y: cy + 12, class: 'rowSub', 'dominant-baseline': 'central'
+    }, count));
+    return g;
+  }
+
+  function drawFigure(c) {
+    var svg = document.getElementById('fig');
+    svg.textContent = '';
+    var connLayer = svgEl('g');
+    var cellLayer = svgEl('g');
+    svg.appendChild(connLayer);
+    svg.appendChild(cellLayer);
+
+    var y2 = ROWS.L2.y, h2 = ROWS.L2.h;
+    var y1 = ROWS.L1.y, h1 = ROWS.L1.h;
+    var y0 = ROWS.L0.y, h0 = ROWS.L0.h;
+
+    if (c.valid) {
+      var sx2 = c.l2x[c.targetIdx];
+      c.sampled.forEach(function (j) {
+        connLayer.appendChild(trapezoid(
+          sx2 - CW / 2, sx2 + CW / 2, y2 + h2,
+          c.l1x[j] - CW / 2, c.l1x[j] + CW / 2, y1, 'link2'
+        ));
+      });
+      // one beam per sampled cell, all from the same bottom midpoint, so no lines cross
+      c.sampled.forEach(function (j) {
+        connLayer.appendChild(svgEl('path', {
+          d: 'M' + round(sx2) + ' ' + round(y2 + h2) + ' L' + round(c.l1x[j]) + ' ' + round(y1),
+          class: 'beam2'
+        }));
+      });
+      c.sampled.forEach(function (j) {
+        var a = j * c.s1;
+        var b = a + c.k1 - 1;
+        connLayer.appendChild(trapezoid(
+          c.l1x[j] - CW / 2, c.l1x[j] + CW / 2, y1 + h1,
+          c.l0x[a], c.l0x[b] + CW, y0, 'link1'
+        ));
+      });
+    }
+
+    cellLayer.appendChild(rowLabel('L2', 'L2', (c.valid ? c.l2Count : 0) + ' 格'));
+    cellLayer.appendChild(rowLabel('L1', 'L1', c.l1Count + ' 格'));
+    cellLayer.appendChild(rowLabel('L0', 'L0', N0 + ' 格'));
+
+    for (var i = 0; i < N0; i += 1) {
+      var cell = c.cells[i];
+      var g0 = svgEl('g', { class: 'c-' + cell.kind });
+      g0.appendChild(svgEl('rect', {
+        x: round(c.l0x[i]), y: y0, width: CW, height: h0, rx: 5, class: 'box'
+      }));
+      g0.appendChild(svgEl('text', {
+        x: round(c.l0x[i] + CW / 2), y: y0 + h0 / 2, class: 'idx',
+        'text-anchor': 'middle', 'dominant-baseline': 'central'
+      }, i));
+      cellLayer.appendChild(g0);
+    }
+
+    for (var j = 0; j < c.l1Count; j += 1) {
+      var hit = c.valid && c.sampled.indexOf(j) >= 0;
+      var g1 = svgEl('g', { class: 'cellBtn' + (hit ? ' sampled' : '') });
+      g1.appendChild(svgEl('rect', {
+        x: round(c.l1x[j] - CW / 2), y: y1, width: CW, height: h1, rx: 5, class: 'box'
+      }));
+      g1.appendChild(svgEl('text', {
+        x: round(c.l1x[j]), y: y1 + h1 / 2, class: 'idx',
+        'text-anchor': 'middle', 'dominant-baseline': 'central'
+      }, j));
+      cellLayer.appendChild(g1);
+    }
+
+    if (c.valid) {
+      for (var m = 0; m < c.l2Count; m += 1) {
+        var sel = m === c.targetIdx;
+        var x2 = c.l2x[m];
+        var g2 = svgEl('g', {
+          class: 'cellBtn' + (sel ? ' sel' : ''),
+          tabindex: '0', role: 'button',
+          'data-cell': String(m),
+          'aria-pressed': String(sel),
+          'aria-label': '第 2 层第 ' + m + ' 格'
+        });
+        g2.appendChild(svgEl('rect', {
+          x: round(x2 - CW / 2 - 3), y: y2 - 3, width: CW + 6, height: h2 + 6, rx: 8, class: 'halo'
+        }));
+        g2.appendChild(svgEl('rect', {
+          x: round(x2 - CW / 2), y: y2, width: CW, height: h2, rx: 5, class: 'box'
+        }));
+        g2.appendChild(svgEl('text', {
+          x: round(x2), y: y2 + h2 / 2, class: 'idx',
+          'text-anchor': 'middle', 'dominant-baseline': 'central'
+        }, m));
+        bindCell(g2, m);
+        cellLayer.appendChild(g2);
+      }
+    } else {
+      cellLayer.appendChild(svgEl('text', {
+        x: 380, y: y2 + h2 / 2, class: 'msg',
+        'text-anchor': 'middle', 'dominant-baseline': 'central'
+      }, '第 2 层放不下一个完整窗口'));
+    }
+
+    // bracket under the input row marking the exact receptive field span
+    if (c.valid) {
+      var bx1 = c.l0x[c.minL0];
+      var bx2 = c.l0x[c.maxL0] + CW;
+      connLayer.appendChild(svgEl('path', {
+        d: 'M' + round(bx1) + ' ' + (y0 + h0 + 8) + ' L' + round(bx1) + ' ' + (y0 + h0 + 22) +
+           ' L' + round(bx2) + ' ' + (y0 + h0 + 22) + ' L' + round(bx2) + ' ' + (y0 + h0 + 8),
+        class: 'bracket'
+      }));
+      cellLayer.appendChild(svgEl('text', {
+        x: round((bx1 + bx2) / 2), y: y0 + h0 + 38, class: 'bracketText',
+        'text-anchor': 'middle', 'dominant-baseline': 'central'
+      }, '感受野 ' + c.rf + ' 格'));
+    }
+
+    if (refocusIdx !== null) {
+      var idx = refocusIdx;
+      refocusIdx = null;
+      var node = cellLayer.querySelector('[data-cell="' + idx + '"]');
+      if (node && node.focus) node.focus({ preventScroll: true });
+    }
+  }
+
+  function drawLegend(c) {
+    var box = document.getElementById('legend');
+    box.textContent = '';
+    var items = [
+      ['core', '起始窗口独占'],
+      ['shared', '两窗口重叠'],
+      ['margin', '向外新增']
+    ];
+    if (c.holes > 0) items.push(['hole', '没被看到']);
+    items.push(['plain', '不在视野内']);
+    items.forEach(function (pair) {
+      var chip = document.createElement('span');
+      chip.className = 'lg';
+      var sw = document.createElement('i');
+      sw.className = 'sw ' + pair[0];
+      chip.appendChild(sw);
+      chip.appendChild(document.createTextNode(pair[1]));
+      box.appendChild(chip);
+    });
+  }
+
+  function drawReadout(c) {
+    var box = document.getElementById('countReadout');
+    var takeaway = document.getElementById('takeaway');
+    var note = document.getElementById('paramNote');
+    box.textContent = '';
+
+    if (!c.valid) {
+      addRead(box, '第 1 层格数', c.l1Count + ' 格');
+      addRead(box, '第 2 层单格需要跨度', c.k2eff + ' 格（' + c.k2 + ' 个采样点，间隔 ' + c.d2 + '）');
+      addRead(box, '结果', '没有输出格');
+      takeaway.textContent = '第 1 层只剩 ' + c.l1Count + ' 格，而第 2 层一次要跨 ' + c.k2eff +
+        ' 格，装不下一个完整窗口，所以第 2 层没有任何输出。把第 1 层步幅改成 1，或者把第 2 层的核宽、膨胀率改小。';
+      note.textContent = '';
+      return;
+    }
+
+    addRead(box, '第 1 层单格视野', c.k1 + ' 格（输入 ' + c.minL0 + ' 至 ' + (c.minL0 + c.k1 - 1) + '）');
+    addRead(box, '相邻间隔缩放', c.s1 === 1
+      ? 'L1 相邻两格在原图相隔 s1 = 1 格'
+      : 'L1 相邻两格在原图相隔 s1 = 2 格（下采样后跨度翻倍）');
+    addRead(box, '第 2 层向外多扩', '(' + c.k2 + ' − 1) × ' + c.d2 + ' × ' + c.s1 + ' = ' + c.margin + ' 格');
+    addRead(box, '第 2 层最终感受野', c.k1 + ' + ' + c.margin + ' = ' + c.rf + '（覆盖 ' + c.rf + '×' + c.rf + ' 像素）');
+    addRead(box, '窗口相加与去重', c.duplicates > 0
+      ? c.k2 + ' × ' + c.k1 + ' = ' + c.coveredSum + ' 格，其中 ' + c.duplicates + ' 格重复计入，去重后 ' + c.uniqueCovered + ' 格'
+      : (c.holes > 0
+        ? c.k2 + ' × ' + c.k1 + ' = ' + c.coveredSum + ' 格，窗口之间空出 ' + c.holes + ' 格，覆盖范围 ' + c.rf + ' 格'
+        : c.k2 + ' × ' + c.k1 + ' = ' + c.coveredSum + ' 格，既不重叠也不留缝'));
+    addRead(box, '本格采样位置', 'L2[' + c.targetIdx + '] 读到 L1 第 ' + c.sampled.join('、') + ' 格');
+
+    var joinText;
+    if (c.duplicates > 0 && c.holes > 0) {
+      joinText = c.k2 + ' 个宽 ' + c.k1 + ' 的窗口相加是 ' + c.coveredSum + ' 格：重叠处有 ' +
+        c.duplicates + ' 格被重复计入，拉得太开的地方又空出 ' + c.holes + ' 格，连成一片的范围是 ' + c.rf + ' 格';
+    } else if (c.duplicates > 0) {
+      joinText = c.k2 + ' 个宽 ' + c.k1 + ' 的窗口相加是 ' + c.coveredSum + ' 格，但彼此压在一起，有 ' +
+        c.duplicates + ' 格被重复计入，连成一片的只有 ' + c.rf + ' 格';
+    } else if (c.holes > 0) {
+      joinText = c.k2 + ' 个宽 ' + c.k1 + ' 的窗口相加是 ' + c.coveredSum + ' 格，可是相邻窗口拉得太开，中间空出 ' +
+        c.holes + ' 格，覆盖的范围是 ' + c.rf + ' 格宽';
+    } else {
+      joinText = c.k2 + ' 个宽 ' + c.k1 + ' 的窗口正好接成 ' + c.rf + ' 格宽的一片';
+    }
+    takeaway.textContent = '第 2 层第 ' + c.targetIdx + ' 格并不直接看输入：它按间隔 ' + c.d2 +
+      ' 取第 1 层的 ' + c.k2 + ' 格，每格自己盖住 ' + c.k1 + ' 个输入格；' + joinText + '。';
+
+    if (c.k1 === 3 && c.s1 === 1 && c.k2 === 3 && c.d2 === 1) {
+      note.textContent = '参数对照：两个 3×3 层叠起来，权重是 2 × 9C² = 18C²；同样看到 5×5 的范围，直接用一个 5×5 卷积要 25C²。参数更少，还多一次激活（C 是每层通道数）。';
+    } else {
+      var direct = c.rf * c.rf;
+      var stacked = c.k1 * c.k1 + c.k2 * c.k2;
+      note.textContent = '参数对照：这两层看到的输入宽度是 ' + c.rf + ' 格；若直接用一个 ' + c.rf + '×' + c.rf +
+        ' 卷积看同样范围，权重是 ' + direct + 'C²，两层堆叠只需 (' + c.k1 + '² + ' + c.k2 + '²)C² = ' +
+        stacked + 'C²（C 是每层通道数）' + (c.s1 === 2 ? '，代价是第 1 层步幅为 2，后面的层分辨率更低。' : '。');
+    }
+  }
+
+  function render() {
+    var c = compute(state);
+    state.targetIdx = c.targetIdx;
+
+    document.querySelectorAll('.pill').forEach(function (btn) {
+      var on = Number(btn.dataset.value) === state[btn.dataset.key];
+      btn.setAttribute('aria-pressed', String(on));
+    });
+
+    document.getElementById('targetBadge').textContent = c.valid
+      ? '当前第 2 层第 ' + c.targetIdx + ' 格（共 ' + c.l2Count + ' 格）'
+      : '第 2 层没有输出格';
+    document.getElementById('traceBadge').textContent = c.valid
+      ? 'L2[' + c.targetIdx + '] 读 L1[' + c.sampled.join(',') + ']'
+      : 'L1 只有 ' + c.l1Count + ' 格';
+    document.getElementById('prevBtn').disabled = !c.valid || c.targetIdx <= 0;
+    document.getElementById('nextBtn').disabled = !c.valid || c.targetIdx >= c.l2Count - 1;
+
+    drawFigure(c);
+    drawLegend(c);
+    drawReadout(c);
+  }
+
+  document.querySelectorAll('.pill').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var key = btn.dataset.key;
+      var value = Number(btn.dataset.value);
+      if (state[key] === value) return;
+      state[key] = value;
+      state.targetIdx = 0;
+      refocusIdx = null;
+      render();
+    });
+  });
+
+  document.getElementById('prevBtn').addEventListener('click', function () { moveTarget(-1, false); });
+  document.getElementById('nextBtn').addEventListener('click', function () { moveTarget(1, false); });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    var target = event.target;
+    if (target && target.closest && target.closest('[data-cell]')) return;
+    event.preventDefault();
+    moveTarget(event.key === 'ArrowLeft' ? -1 : 1, false);
+  });
+
+  window.__modelTest = { state: state, compute: compute };
+  render();
+})();
+</script>
+</body>
+</html>

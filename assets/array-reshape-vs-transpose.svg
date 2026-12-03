@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 338" role="img" aria-labelledby="t d">
+  <title id="t">reshape 与 transpose 的底层差异</title>
+  <desc id="d">对比同一段行优先一维内存中 reshape(3, 2) 按顺序分段与 transpose 交换行列坐标的区别。</desc>
+  <style>
+    :root{
+      --bg:#ffffff;--fg:#1b2330;--muted:#5b6572;--line:#cbd4e1;--panel:#f5f7fb;
+      --r0:#2f5bb7;--r0bg:#e8f0ff;
+      --r1:#1f7a55;--r1bg:#e4f5ec;
+      --warn:#9a5b13;--warnbg:#fef3e2;
+    }
+    @media (prefers-color-scheme:dark){
+      :root{
+        --bg:#161a22;--fg:#e8ecf3;--muted:#9aa4b2;--line:#384254;--panel:#1f2531;
+        --r0:#8fb0ef;--r0bg:#1d2b48;
+        --r1:#6fd3a8;--r1bg:#183328;
+        --warn:#f0b26b;--warnbg:#3a2b18;
+      }
+    }
+    text{font-family:system-ui,-apple-system,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--fg)}
+    .mono{font-family:ui-monospace,Consolas,monospace}
+    .ttl{font-size:13.5px;font-weight:700}
+    .sub{font-size:11.5px;fill:var(--muted)}
+    .cell0{fill:var(--r0bg);stroke:var(--r0);stroke-width:1.2}
+    .cell1{fill:var(--r1bg);stroke:var(--r1);stroke-width:1.2}
+    .box{fill:var(--panel);stroke:var(--line);stroke-width:1.1}
+    .arrow{fill:none;stroke:var(--muted);stroke-width:1.6;marker-end:url(#ah)}
+    .a0{fill:none;stroke:var(--r0);stroke-width:1.5;marker-end:url(#ah0)}
+    .a1{fill:none;stroke:var(--r1);stroke-width:1.5;marker-end:url(#ah1)}
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L7,4 L0,7 Z" fill="var(--muted)"/></marker>
+    <marker id="ah0" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M0,1 L7,4 L0,7 Z" fill="var(--r0)"/></marker>
+    <marker id="ah1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M0,1 L7,4 L0,7 Z" fill="var(--r1)"/></marker>
+  </defs>
+  <rect width="760" height="338" fill="var(--bg)"/>
+
+  <!-- Top Left: Original 2x3 Matrix -->
+  <text class="ttl" x="28" y="28">原 2×3 矩阵</text>
+  <rect class="box" x="28" y="38" width="168" height="72" rx="6"/>
+  <g transform="translate(36,46)">
+    <rect class="cell0" x="0" y="0" width="48" height="26" rx="3"/><text class="mono" x="24" y="17" text-anchor="middle">1</text>
+    <rect class="cell0" x="52" y="0" width="48" height="26" rx="3"/><text class="mono" x="76" y="17" text-anchor="middle">2</text>
+    <rect class="cell0" x="104" y="0" width="48" height="26" rx="3"/><text class="mono" x="128" y="17" text-anchor="middle">3</text>
+    <rect class="cell1" x="0" y="30" width="48" height="26" rx="3"/><text class="mono" x="24" y="47" text-anchor="middle">4</text>
+    <rect class="cell1" x="52" y="30" width="48" height="26" rx="3"/><text class="mono" x="76" y="47" text-anchor="middle">5</text>
+    <rect class="cell1" x="104" y="30" width="48" height="26" rx="3"/><text class="mono" x="128" y="47" text-anchor="middle">6</text>
+  </g>
+
+  <line class="arrow" x1="196" y1="74" x2="278" y2="74"/>
+  <text class="sub" x="237" y="64" text-anchor="middle">行优先展开</text>
+
+  <!-- Top Right: 1D Physical Memory -->
+  <text class="ttl" x="284" y="28">一维连续物理内存</text>
+  <rect class="box" x="284" y="46" width="444" height="54" rx="6"/>
+  <g transform="translate(294,58)">
+    <rect class="cell0" x="0" y="0" width="66" height="30" rx="4"/><text class="mono" x="33" y="20" text-anchor="middle">1</text>
+    <rect class="cell0" x="71" y="0" width="66" height="30" rx="4"/><text class="mono" x="104" y="20" text-anchor="middle">2</text>
+    <rect class="cell0" x="142" y="0" width="66" height="30" rx="4"/><text class="mono" x="175" y="20" text-anchor="middle">3</text>
+    <rect class="cell1" x="216" y="0" width="66" height="30" rx="4"/><text class="mono" x="249" y="20" text-anchor="middle">4</text>
+    <rect class="cell1" x="287" y="0" width="66" height="30" rx="4"/><text class="mono" x="320" y="20" text-anchor="middle">5</text>
+    <rect class="cell1" x="358" y="0" width="66" height="30" rx="4"/><text class="mono" x="391" y="20" text-anchor="middle">6</text>
+  </g>
+
+  <!-- Bottom Left: reshape(3, 2) -->
+  <rect class="box" x="28" y="156" width="336" height="164" rx="8"/>
+  <path class="a0" d="M 327 100 C 327 128, 108 122, 108 172"/>
+  <path class="a1" d="M 543 100 C 543 130, 176 128, 176 172"/>
+
+  <g transform="translate(76,172)">
+    <rect class="cell0" x="0" y="0" width="64" height="28" rx="4"/><text class="mono" x="32" y="19" text-anchor="middle">1</text>
+    <rect class="cell0" x="68" y="0" width="64" height="28" rx="4"/><text class="mono" x="100" y="19" text-anchor="middle">2</text>
+    <rect class="cell0" x="0" y="34" width="64" height="28" rx="4"/><text class="mono" x="32" y="53" text-anchor="middle">3</text>
+    <rect class="cell1" x="68" y="34" width="64" height="28" rx="4"/><text class="mono" x="100" y="53" text-anchor="middle">4</text>
+    <rect class="cell1" x="0" y="68" width="64" height="28" rx="4"/><text class="mono" x="32" y="87" text-anchor="middle">5</text>
+    <rect class="cell1" x="68" y="68" width="64" height="28" rx="4"/><text class="mono" x="100" y="87" text-anchor="middle">6</text>
+  </g>
+  <rect x="220" y="204" width="130" height="34" rx="5" fill="var(--warnbg)" stroke="var(--warn)" stroke-width="1"/>
+  <text class="sub" x="285" y="218" text-anchor="middle" style="fill:var(--warn)">第 1 行混入了</text>
+  <text class="sub" x="285" y="232" text-anchor="middle" style="fill:var(--warn)">蓝 3 与绿 4</text>
+  <text class="ttl" x="44" y="290">reshape(3, 2)：按原顺序每 2 个切一行</text>
+  <text class="sub" x="44" y="308">不改变物理排列，只调整每行断句长度</text>
+
+  <!-- Bottom Right: transpose (3, 2) -->
+  <rect class="box" x="396" y="156" width="336" height="164" rx="8"/>
+  <path class="a0" d="M 398 100 C 398 124, 476 124, 476 172"/>
+  <path class="a1" d="M 614 100 C 614 124, 544 124, 544 172"/>
+
+  <g transform="translate(444,172)">
+    <rect class="cell0" x="0" y="0" width="64" height="28" rx="4"/><text class="mono" x="32" y="19" text-anchor="middle">1</text>
+    <rect class="cell1" x="68" y="0" width="64" height="28" rx="4"/><text class="mono" x="100" y="19" text-anchor="middle">4</text>
+    <rect class="cell0" x="0" y="34" width="64" height="28" rx="4"/><text class="mono" x="32" y="53" text-anchor="middle">2</text>
+    <rect class="cell1" x="68" y="34" width="64" height="28" rx="4"/><text class="mono" x="100" y="53" text-anchor="middle">5</text>
+    <rect class="cell0" x="0" y="68" width="64" height="28" rx="4"/><text class="mono" x="32" y="87" text-anchor="middle">3</text>
+    <rect class="cell1" x="68" y="68" width="64" height="28" rx="4"/><text class="mono" x="100" y="87" text-anchor="middle">6</text>
+  </g>
+  <rect x="590" y="204" width="128" height="34" rx="5" fill="var(--r0bg)" stroke="var(--r0)" stroke-width="1"/>
+  <text class="sub" x="654" y="218" text-anchor="middle" style="fill:var(--r0)">原行完整保持</text>
+  <text class="sub" x="654" y="232" text-anchor="middle" style="fill:var(--r0)">在各自新列中</text>
+  <text class="ttl" x="412" y="290">transpose：交换行列坐标轴</text>
+  <text class="sub" x="412" y="308">原第 0 行完整变为第 0 列，物理读取跨 3 格</text>
+</svg>

@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 285" role="img" aria-labelledby="t d">
+  <title id="t">collate_fn 按本批最长样本动态补齐</title>
+  <desc id="d">左侧是 Dataset 返回的三个变长样本，长度分别为 5、2、4；中间经过 collate_fn 对齐到本批最长长度 5；右侧得到 input_ids、mask 与 labels 三个彼此对齐的批次张量，PAD 位置填 0 并在 mask 中标记为 F。</desc>
+  <style>
+    :root{
+      --bg:#ffffff;--fg:#1b2330;--muted:#5b6572;--line:#cbd4e1;--panel:#f5f7fb;
+      --b1:#2f5bb7;--b1bg:#e8f0ff;
+      --b2:#1f7a55;--b2bg:#e4f5ec;
+      --hi:#9a5b13;--hibg:#fef3e2;
+    }
+    @media (prefers-color-scheme:dark){
+      :root{
+        --bg:#161a22;--fg:#e8ecf3;--muted:#9aa4b2;--line:#384254;--panel:#1f2531;
+        --b1:#8fb0ef;--b1bg:#1d2b48;
+        --b2:#6fd3a8;--b2bg:#183328;
+        --hi:#f0b26b;--hibg:#3a2b18;
+      }
+    }
+    text{font-family:system-ui,-apple-system,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--fg)}
+    .mono{font-family:ui-monospace,Consolas,monospace}
+    .ttl{font-size:13.5px;font-weight:700}
+    .sub{font-size:11.5px;fill:var(--muted)}
+    .lbl{font-size:10.5px;fill:var(--muted)}
+    .idx{font-size:9.5px;fill:var(--muted);font-family:ui-monospace,Consolas,monospace}
+    .m12{font-size:12px;font-family:ui-monospace,Consolas,monospace}
+    .m11{font-size:11px;font-family:ui-monospace,Consolas,monospace}
+    .m95{font-size:9.5px;font-family:ui-monospace,Consolas,monospace}
+    .panel{fill:var(--panel);stroke:var(--line);stroke-width:1.1}
+    .cell0{fill:var(--b1bg);stroke:var(--b1);stroke-width:1.2}
+    .cell1{fill:var(--b2bg);stroke:var(--b2);stroke-width:1.2}
+    .cellp{fill:var(--hibg);stroke:var(--hi);stroke-width:1.1;stroke-dasharray:3 2}
+    .celln{fill:var(--bg);stroke:var(--line);stroke-width:1.1}
+    .arrow{fill:none;stroke:var(--muted);stroke-width:1.4;marker-end:url(#ah)}
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L7,4 L0,7 Z" fill="var(--muted)"/></marker>
+  </defs>
+  <rect width="780" height="285" fill="var(--bg)"/>
+
+  <!-- Left panel: ragged samples -->
+  <rect class="panel" x="14" y="14" width="295" height="257" rx="8"/>
+  <text class="ttl" x="30" y="42">Dataset.__getitem__ 返回散装样本</text>
+  <text class="sub" x="30" y="60">各样本长度不一，无法直接 torch.stack</text>
+
+  <text class="lbl" x="252" y="76" text-anchor="middle">y</text>
+
+  <!-- sample 0, len 5 -->
+  <g>
+    <rect class="cell0" x="30" y="84" width="34" height="24" rx="4"/><text class="m12" x="47" y="100" text-anchor="middle">12</text>
+    <rect class="cell0" x="68" y="84" width="34" height="24" rx="4"/><text class="m12" x="85" y="100" text-anchor="middle">45</text>
+    <rect class="cell0" x="106" y="84" width="34" height="24" rx="4"/><text class="m12" x="123" y="100" text-anchor="middle">8</text>
+    <rect class="cell0" x="144" y="84" width="34" height="24" rx="4"/><text class="m12" x="161" y="100" text-anchor="middle">91</text>
+    <rect class="cell0" x="182" y="84" width="34" height="24" rx="4"/><text class="m12" x="199" y="100" text-anchor="middle">3</text>
+  </g>
+  <rect class="cell1" x="232" y="84" width="40" height="24" rx="12"/>
+  <text class="m11" x="252" y="100" text-anchor="middle" style="fill:var(--b2)">y=1</text>
+
+  <!-- sample 1, len 2 -->
+  <g>
+    <rect class="cell0" x="30" y="118" width="34" height="24" rx="4"/><text class="m12" x="47" y="134" text-anchor="middle">27</text>
+    <rect class="cell0" x="68" y="118" width="34" height="24" rx="4"/><text class="m12" x="85" y="134" text-anchor="middle">64</text>
+  </g>
+  <rect class="cell1" x="232" y="118" width="40" height="24" rx="12"/>
+  <text class="m11" x="252" y="134" text-anchor="middle" style="fill:var(--b2)">y=0</text>
+
+  <!-- sample 2, len 4 -->
+  <g>
+    <rect class="cell0" x="30" y="152" width="34" height="24" rx="4"/><text class="m12" x="47" y="168" text-anchor="middle">19</text>
+    <rect class="cell0" x="68" y="152" width="34" height="24" rx="4"/><text class="m12" x="85" y="168" text-anchor="middle">5</text>
+    <rect class="cell0" x="106" y="152" width="34" height="24" rx="4"/><text class="m12" x="123" y="168" text-anchor="middle">73</text>
+    <rect class="cell0" x="144" y="152" width="34" height="24" rx="4"/><text class="m12" x="161" y="168" text-anchor="middle">41</text>
+  </g>
+  <rect class="cell1" x="232" y="152" width="40" height="24" rx="12"/>
+  <text class="m11" x="252" y="168" text-anchor="middle" style="fill:var(--b2)">y=1</text>
+
+  <text class="sub" x="30" y="208">各样本长度 5 / 2 / 4，形状不齐</text>
+  <text class="sub" x="30" y="228">torch.stack 要求完全相同的形状</text>
+  <text class="sub" x="30" y="250">按本批最长样本补齐更省显存</text>
+
+  <!-- center transition -->
+  <path class="arrow" d="M312 142 L366 142"/>
+  <text class="m95" x="339" y="126" text-anchor="middle" style="fill:var(--fg)">collate_fn</text>
+  <text class="lbl" x="339" y="162" text-anchor="middle">补齐到</text>
+  <text class="m95" x="339" y="175" text-anchor="middle" style="fill:var(--muted)">L_max=5</text>
+
+  <!-- Right panel: dense batch tensors -->
+  <rect class="panel" x="368" y="14" width="398" height="257" rx="8"/>
+  <text class="ttl" x="384" y="42">批次张量：按本批最长样本动态补齐</text>
+
+  <!-- input_ids block -->
+  <text class="m11" x="384" y="101" style="fill:var(--b1)">input_ids (3, 5)</text>
+  <text class="m95" x="384" y="115" style="fill:var(--muted)">int64</text>
+
+  <text class="idx" x="517" y="62" text-anchor="middle">0</text>
+  <text class="idx" x="555" y="62" text-anchor="middle">1</text>
+  <text class="idx" x="593" y="62" text-anchor="middle">2</text>
+  <text class="idx" x="631" y="62" text-anchor="middle">3</text>
+  <text class="idx" x="669" y="62" text-anchor="middle">4</text>
+
+  <text class="idx" x="492" y="83" text-anchor="end">0</text>
+  <text class="idx" x="492" y="109" text-anchor="end">1</text>
+  <text class="idx" x="492" y="135" text-anchor="end">2</text>
+
+  <g>
+    <rect class="cell0" x="500" y="68" width="34" height="22" rx="4"/><text class="m12" x="517" y="83" text-anchor="middle">12</text>
+    <rect class="cell0" x="538" y="68" width="34" height="22" rx="4"/><text class="m12" x="555" y="83" text-anchor="middle">45</text>
+    <rect class="cell0" x="576" y="68" width="34" height="22" rx="4"/><text class="m12" x="593" y="83" text-anchor="middle">8</text>
+    <rect class="cell0" x="614" y="68" width="34" height="22" rx="4"/><text class="m12" x="631" y="83" text-anchor="middle">91</text>
+    <rect class="cell0" x="652" y="68" width="34" height="22" rx="4"/><text class="m12" x="669" y="83" text-anchor="middle">3</text>
+  </g>
+
+  <g>
+    <rect class="cell0" x="500" y="94" width="34" height="22" rx="4"/><text class="m12" x="517" y="109" text-anchor="middle">27</text>
+    <rect class="cell0" x="538" y="94" width="34" height="22" rx="4"/><text class="m12" x="555" y="109" text-anchor="middle">64</text>
+    <rect class="cellp" x="576" y="94" width="34" height="22" rx="4"/><text class="m12" x="593" y="109" text-anchor="middle" style="fill:var(--hi)">0</text>
+    <rect class="cellp" x="614" y="94" width="34" height="22" rx="4"/><text class="m12" x="631" y="109" text-anchor="middle" style="fill:var(--hi)">0</text>
+    <rect class="cellp" x="652" y="94" width="34" height="22" rx="4"/><text class="m12" x="669" y="109" text-anchor="middle" style="fill:var(--hi)">0</text>
+  </g>
+
+  <g>
+    <rect class="cell0" x="500" y="120" width="34" height="22" rx="4"/><text class="m12" x="517" y="135" text-anchor="middle">19</text>
+    <rect class="cell0" x="538" y="120" width="34" height="22" rx="4"/><text class="m12" x="555" y="135" text-anchor="middle">5</text>
+    <rect class="cell0" x="576" y="120" width="34" height="22" rx="4"/><text class="m12" x="593" y="135" text-anchor="middle">73</text>
+    <rect class="cell0" x="614" y="120" width="34" height="22" rx="4"/><text class="m12" x="631" y="135" text-anchor="middle">41</text>
+    <rect class="cellp" x="652" y="120" width="34" height="22" rx="4"/><text class="m12" x="669" y="135" text-anchor="middle" style="fill:var(--hi)">0</text>
+  </g>
+
+  <!-- labels block, aligned with input_ids rows -->
+  <text class="idx" x="700" y="62">labels (3,)</text>
+  <rect class="cell1" x="706" y="68" width="40" height="22" rx="11"/>
+  <text class="m11" x="726" y="83" text-anchor="middle" style="fill:var(--b2)">1</text>
+  <rect class="cell1" x="706" y="94" width="40" height="22" rx="11"/>
+  <text class="m11" x="726" y="109" text-anchor="middle" style="fill:var(--b2)">0</text>
+  <rect class="cell1" x="706" y="120" width="40" height="22" rx="11"/>
+  <text class="m11" x="726" y="135" text-anchor="middle" style="fill:var(--b2)">1</text>
+
+  <!-- mask block -->
+  <text class="m11" x="384" y="203" style="fill:var(--b2)">mask (3, 5)</text>
+  <text class="m95" x="384" y="217" style="fill:var(--muted)">bool</text>
+
+  <text class="idx" x="517" y="164" text-anchor="middle">0</text>
+  <text class="idx" x="555" y="164" text-anchor="middle">1</text>
+  <text class="idx" x="593" y="164" text-anchor="middle">2</text>
+  <text class="idx" x="631" y="164" text-anchor="middle">3</text>
+  <text class="idx" x="669" y="164" text-anchor="middle">4</text>
+
+  <text class="idx" x="492" y="185" text-anchor="end">0</text>
+  <text class="idx" x="492" y="211" text-anchor="end">1</text>
+  <text class="idx" x="492" y="237" text-anchor="end">2</text>
+
+  <g>
+    <rect class="cell1" x="500" y="170" width="34" height="22" rx="4"/><text class="m12" x="517" y="185" text-anchor="middle">T</text>
+    <rect class="cell1" x="538" y="170" width="34" height="22" rx="4"/><text class="m12" x="555" y="185" text-anchor="middle">T</text>
+    <rect class="cell1" x="576" y="170" width="34" height="22" rx="4"/><text class="m12" x="593" y="185" text-anchor="middle">T</text>
+    <rect class="cell1" x="614" y="170" width="34" height="22" rx="4"/><text class="m12" x="631" y="185" text-anchor="middle">T</text>
+    <rect class="cell1" x="652" y="170" width="34" height="22" rx="4"/><text class="m12" x="669" y="185" text-anchor="middle">T</text>
+  </g>
+
+  <g>
+    <rect class="cell1" x="500" y="196" width="34" height="22" rx="4"/><text class="m12" x="517" y="211" text-anchor="middle">T</text>
+    <rect class="cell1" x="538" y="196" width="34" height="22" rx="4"/><text class="m12" x="555" y="211" text-anchor="middle">T</text>
+    <rect class="celln" x="576" y="196" width="34" height="22" rx="4"/><text class="m12" x="593" y="211" text-anchor="middle" style="fill:var(--muted)">F</text>
+    <rect class="celln" x="614" y="196" width="34" height="22" rx="4"/><text class="m12" x="631" y="211" text-anchor="middle" style="fill:var(--muted)">F</text>
+    <rect class="celln" x="652" y="196" width="34" height="22" rx="4"/><text class="m12" x="669" y="211" text-anchor="middle" style="fill:var(--muted)">F</text>
+  </g>
+
+  <g>
+    <rect class="cell1" x="500" y="222" width="34" height="22" rx="4"/><text class="m12" x="517" y="237" text-anchor="middle">T</text>
+    <rect class="cell1" x="538" y="222" width="34" height="22" rx="4"/><text class="m12" x="555" y="237" text-anchor="middle">T</text>
+    <rect class="cell1" x="576" y="222" width="34" height="22" rx="4"/><text class="m12" x="593" y="237" text-anchor="middle">T</text>
+    <rect class="cell1" x="614" y="222" width="34" height="22" rx="4"/><text class="m12" x="631" y="237" text-anchor="middle">T</text>
+    <rect class="celln" x="652" y="222" width="34" height="22" rx="4"/><text class="m12" x="669" y="237" text-anchor="middle" style="fill:var(--muted)">F</text>
+  </g>
+
+  <text class="sub" x="384" y="260">PAD 只补到本批最长样本 L_max=5</text>
+</svg>

@@ -1,0 +1,355 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Model Memory Estimation | Elian's blog page</title><meta name="author" content="Eliano"><meta name="copyright" content="Eliano"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="e963a3"><meta name="description" content="参数量计算记 \text{fan\_in}^{(l)} 与 \text{fan\_out}^{(l)} 分别为第 l 层单输出单元接收的输入个数与该层输出单元个数，网络总参数量 \Phi 为： \Phi &#x3D; \sum_{l} \left( \text{fan\_in}^{(l)} \times \text{fan\_out}^{(l)} + \text{fan\_out}^{(l)} \right">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Model Memory Estimation">
+<meta property="og:url" content="https://eliano64.github.io/2026/10/30/Model-Memory-Estimation/index.html">
+<meta property="og:site_name" content="Elian&#39;s blog page">
+<meta property="og:description" content="参数量计算记 \text{fan\_in}^{(l)} 与 \text{fan\_out}^{(l)} 分别为第 l 层单输出单元接收的输入个数与该层输出单元个数，网络总参数量 \Phi 为： \Phi &#x3D; \sum_{l} \left( \text{fan\_in}^{(l)} \times \text{fan\_out}^{(l)} + \text{fan\_out}^{(l)} \right">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://avatars.githubusercontent.com/u/149126004?v=4">
+<meta property="article:published_time" content="2026-10-30T01:50:00.000Z">
+<meta property="article:modified_time" content="2026-12-01T06:38:45.514Z">
+<meta property="article:author" content="Eliano">
+<meta property="article:tag" content="DeepLearning">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://avatars.githubusercontent.com/u/149126004?v=4"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Model Memory Estimation",
+  "url": "https://eliano64.github.io/2026/10/30/Model-Memory-Estimation/",
+  "image": "https://avatars.githubusercontent.com/u/149126004?v=4",
+  "datePublished": "2026-10-30T01:50:00.000Z",
+  "dateModified": "2026-12-01T06:38:45.514Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Eliano",
+      "url": "https://eliano64.github.io/"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.ico"><link rel="canonical" href="https://eliano64.github.io/2026/10/30/Model-Memory-Estimation/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><meta name="google-site-verification" content="eXUzAhZq-zLrX7wVr1rs6ok3OCK-u8L6UqZ-ZTpDito"/><meta name="msvalidate.01" content="eXUzAhZq-zLrX7wVr1rs6ok3OCK-u8L6UqZ-ZTpDito"/><link rel="stylesheet" href="/css/index.css?v=5.3.5"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', 'undefined')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', 'e963a3')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)')
+          const mediaQueryLight = window.matchMedia('(prefers-color-scheme: light)')
+
+          if (theme === undefined) {
+            if (mediaQueryLight.matches) activateLightMode()
+            else if (mediaQueryDark.matches) activateDarkMode()
+            else {
+              const hour = new Date().getHours()
+              const isNight = hour <= 6 || hour >= 18
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            mediaQueryDark.addEventListener('change', () => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else {
+            theme === 'light' ? activateLightMode() : activateDarkMode()
+          }
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.12.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'Model Memory Estimation',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/obsidian-callout.css"><link rel="stylesheet" href="/css/obsidian-footnotes.css"><link rel="stylesheet" href="/css/obsidian-htmlcard.css"><meta name="generator" content="Hexo 7.3.0"><link rel="alternate" href="/atom.xml" title="Elian's blog page" type="application/atom+xml">
+</head><body><script>window.paceOptions = {
+  restartOnPushState: false
+}
+
+btf.addGlobalFn('pjaxSend', () => {
+  Pace.restart()
+}, 'pace_restart')
+
+</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/themes/blue/pace-theme-minimal.min.css"/><script src="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/pace.min.js"></script><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="https://avatars.githubusercontent.com/u/149126004?v=4" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">332</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">12</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> home</span></a></div><div class="menus_item"><a class="site-page" href="/archives"><i class="fa-fw fas fa-archive"></i><span> archives</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> categories</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> tags</span></a></div><div class="menus_item"><a class="site-page" href="/graph/"><i class="fa-fw fas fa-project-diagram"></i><span> graph</span></a></div><div class="menus_item"><a class="site-page" href="/about"><i class="fa-fw fas fa-user"></i><span> about</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(/img/bg.jpg);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">Elian's blog page</span></a><a class="nav-page-title" href="/"><span class="site-name">Model Memory Estimation</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> home</span></a></div><div class="menus_item"><a class="site-page" href="/archives"><i class="fa-fw fas fa-archive"></i><span> archives</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> categories</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> tags</span></a></div><div class="menus_item"><a class="site-page" href="/graph/"><i class="fa-fw fas fa-project-diagram"></i><span> graph</span></a></div><div class="menus_item"><a class="site-page" href="/about"><i class="fa-fw fas fa-user"></i><span> about</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">Model Memory Estimation</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-10-30T01:50:00.000Z" title="发表于 2026-10-30 09:50:00">2026-10-30</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-01T06:38:45.514Z" title="更新于 2026-12-01 14:38:45">2026-12-01</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/Artificial-Intelligence/">Artificial Intelligence</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">总字数:</span><span class="word-count">1.5k</span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><h1 id="参数量计算"><a href="#参数量计算" class="headerlink" title="参数量计算"></a>参数量计算</h1><p>记 <script type="math/tex">\text{fan\_in}^{(l)}</script> 与 <script type="math/tex">\text{fan\_out}^{(l)}</script> 分别为第 <script type="math/tex">l</script> 层单输出单元接收的输入个数与该层输出单元个数，网络总参数量 <script type="math/tex">\Phi</script> 为：</p>
+<script type="math/tex; mode=display">\Phi = \sum_{l} \left( \text{fan\_in}^{(l)} \times \text{fan\_out}^{(l)} + \text{fan\_out}^{(l)} \right)</script>
+<p>以 <code>784 -&gt; 256 -&gt; 10</code> 两层全连接网络为例，第一层含权重 <script type="math/tex">784 \times 256 = 200{,}704</script> 与偏置 <script type="math/tex">256</script>，第二层含权重 <script type="math/tex">256 \times 10 = 2{,}560</script> 与偏置 <script type="math/tex">10</script>，共 <script type="math/tex">203{,}530</script> 个参数。</p>
+<p>卷积层在全部空间位置共享卷积核，设核高 <script type="math/tex">K_h</script>、核宽 <script type="math/tex">K_w</script>、输入通道数 <script type="math/tex">C_{\text{in}}</script>、输出通道数 <script type="math/tex">C_{\text{out}}</script>，则该层参数量为 <script type="math/tex">K_h K_w C_{\text{in}} C_{\text{out}} + C_{\text{out}}</script>，与输入图像宽高无关。对于层数为 <script type="math/tex">L</script>、隐藏维数为 <script type="math/tex">D</script> 的标准 Transformer，单层多头注意力约含 <script type="math/tex">4D^2</script> 个参数，前馈网络约含 <script type="math/tex">8D^2</script> 个参数，主干总参数量可速算为约 <script type="math/tex">12LD^2</script>（词表嵌入层另加 <script type="math/tex">D\lvert\mathcal{V}\rvert</script>，其中 <script type="math/tex">\lvert\mathcal{V}\rvert</script> 为词表大小）。</p>
+<h1 id="训练显存组成"><a href="#训练显存组成" class="headerlink" title="训练显存组成"></a>训练显存组成</h1><p>参数量 <script type="math/tex">\Phi</script> 不等于训练显存。训练总显存 <script type="math/tex">M_{\text{train}}</script> 由与输入规模无关的<strong>静态显存</strong> <script type="math/tex">M_{\text{static}}</script> 和随批大小 <script type="math/tex">B</script>、序列长度 <script type="math/tex">N</script> 变化的<strong>动态激活</strong> <script type="math/tex">M_{\text{act}}</script> 两部分组成：</p>
+<script type="math/tex; mode=display">M_{\text{train}} \approx M_{\text{static}} + M_{\text{act}}</script>
+<p>推理阶段无需保存反向状态，动态显存主要转为 <a href="&#x2F;2026&#x2F;11&#x2F;09&#x2F;Attention-In-Transformer&#x2F;#KV-Cache" class="wikilink">KV Cache</a>。</p>
+<h1 id="静态显存"><a href="#静态显存" class="headerlink" title="静态显存"></a>静态显存</h1><p>静态显存存放模型参数、参数梯度与优化器状态。以最常用的 AdamW 优化器为例，纯 <code>fp32</code> 训练与开启<strong>自动混合精度（AMP，采用 <code>bf16</code> 或 <code>fp16</code>）</strong>训练的静态开销均为每参数 <script type="math/tex">16</script> 字节：</p>
+<script type="math/tex; mode=display">M_{\text{static}} \approx 16\Phi\ \text{Bytes}</script>
+<p>下表对照两种精度下每项状态的字节开销（表中数值乘以总参数量 <script type="math/tex">\Phi</script> 即得对应字节数）：</p>
+<table>
+<thead>
+<tr>
+<th>存储项</th>
+<th>纯 <code>fp32</code></th>
+<th>AMP <code>bf16</code>&#x2F;<code>fp16</code></th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>模型参数</td>
+<td>4 字节</td>
+<td>2 字节</td>
+<td>权重与偏置本体，AMP 以 16 位参与前向与反向</td>
+</tr>
+<tr>
+<td>参数梯度</td>
+<td>4 字节</td>
+<td>2 字节</td>
+<td>存放反向传播计算得到的参数梯度</td>
+</tr>
+<tr>
+<td>优化器状态（AdamW）</td>
+<td>8 字节</td>
+<td>8 字节</td>
+<td>保存 <code>fp32</code> 一阶矩与二阶矩两份动量估计</td>
+</tr>
+<tr>
+<td>主权重副本</td>
+<td>0 字节</td>
+<td>4 字节</td>
+<td>AMP 专属，在 <code>fp32</code> 精度下执行更新后再回写 16 位副本</td>
+</tr>
+<tr>
+<td>静态总计</td>
+<td>16 字节</td>
+<td>16 字节</td>
+<td>每参数固定字节数，与 batch 和序列长度无关</td>
+</tr>
+</tbody></table>
+<p>两种 16 位格式在数值范围上存在区别。<code>bf16</code>（8 位指数、7 位尾数）保留了与 <code>fp32</code> 相同的指数位宽，动态范围一致，可直接稳定训练；<code>fp16</code>（5 位指数、10 位尾数）动态范围较窄且微弱梯度易下溢为零，须配合 <code>GradScaler</code> 在反向前放大损失、更新前再缩回梯度。</p>
+<h1 id="动态激活"><a href="#动态激活" class="headerlink" title="动态激活"></a>动态激活</h1><p>训练阶段<a href="&#x2F;2026&#x2F;10&#x2F;26&#x2F;Backpropagation-Chain-Rule&#x2F;#自动微分" class="wikilink">反向传播</a>计算各层梯度需复用前向输入张量，因此中间激活必须驻留显存直至反向求导退回该层。</p>
+<p>设标准 Transformer 的层数为 <script type="math/tex">L</script>、隐藏维数为 <script type="math/tex">D</script>、注意力头数为 <script type="math/tex">H</script>、批大小为 <script type="math/tex">B</script>、序列长度为 <script type="math/tex">N</script>、词表大小为 <script type="math/tex">|\mathcal{V}|</script>。在 AMP 16 位激活下（纯 <code>fp32</code> 时各线性与注意力激活项翻倍），默认启用 <a href="&#x2F;2026&#x2F;11&#x2F;09&#x2F;Attention-In-Transformer&#x2F;#FlashAttention" class="wikilink">FlashAttention</a> 不保存 <script type="math/tex">N\times N</script> 注意力矩阵，单层激活合计约 <script type="math/tex">34BND</script> 字节，加上输出层 <code>fp32</code> logits 与反向初始梯度的瞬时缓冲得：</p>
+<script type="math/tex; mode=display">M_{\text{act}} \approx 34 L B N D + 4 B N |\mathcal{V}|\ \text{Bytes}</script>
+<p>两类常见配置对动态激活的影响如下：</p>
+<ul>
+<li><strong>未启用 FlashAttention 的朴素注意力</strong>：须显式保存全部层的 <script type="math/tex">N\times N</script> 注意力矩阵与掩码，上式额外增加 <script type="math/tex">5 L B H N^2</script> 字节，长序列下平方膨胀会迅速占满显存。</li>
+<li>**开启<a href="&#x2F;2026&#x2F;10&#x2F;26&#x2F;Backpropagation-Chain-Rule&#x2F;#自动微分" class="wikilink">梯度检查点</a>**：只保留每层输入边界并在反向时逐层重算层内激活，可将主干激活从 <script type="math/tex">34LBND</script> 压降至约 <script type="math/tex">2LBND</script> 字节，代价是额外增加约三分之一的计算时间。</li>
+</ul>
+<h1 id="估算流程"><a href="#估算流程" class="headerlink" title="估算流程"></a>估算流程</h1><ol>
+<li><strong>计算静态显存</strong>：按 <script type="math/tex">M_{\text{static}} = 16\Phi</script> 字节算出模型参数、梯度与 AdamW 优化器状态的固定底座。</li>
+<li><strong>计算动态激活</strong>：代入 <script type="math/tex">L, B, N, D, |\mathcal{V}|</script> 与当前选用的注意力算子、检查点策略算出 <script type="math/tex">M_{\text{act}}</script>。</li>
+<li><strong>预留缓存余量并换算单位</strong>：框架缓存分配器按整块管理显存，实际保留峰值（<code>reserved</code>）通常比张量净占用（<code>allocated</code>）高出约 <script type="math/tex">10\%\sim 15\%</script>。将 <script type="math/tex">M_{\text{static}} + M_{\text{act}}</script> 乘以约 <script type="math/tex">1.1</script> 后除以 <script type="math/tex">2^{30}</script> 换算为 <script type="math/tex">\text{GiB}</script>，即可对照显卡物理显存判断是否越界。</li>
+</ol>
+<p>例如训练参数量 <script type="math/tex">\Phi = 1.5\times 10^9</script> 的模型（<script type="math/tex">L = 28, D = 1536, |\mathcal{V}| = 150{,}000</script>），取 <script type="math/tex">B = 4, N = 2048</script> 并开启 <code>bf16</code> 与 FlashAttention。静态显存为 <script type="math/tex">16 \times 1.5\times 10^9 = 24.0\ \text{GB}</script>（约 <script type="math/tex">22.4\ \text{GiB}</script>），动态激活为 <script type="math/tex">34 \times 28 \times 4 \times 2048 \times 1536 + 4 \times 4 \times 2048 \times 150{,}000 \approx 16.9\ \text{GB}</script>（约 <script type="math/tex">15.7\ \text{GiB}</script>），计入 <script type="math/tex">10\%</script> 分配器余量总需求约 <script type="math/tex">41.9\ \text{GiB}</script>。若改用梯度检查点将层内激活压至 <script type="math/tex">2LBND</script>（约 <script type="math/tex">0.66\ \text{GiB}</script>），激活总计降至约 <script type="math/tex">5.24\ \text{GiB}</script>，计入余量后约 <script type="math/tex">30.3\ \text{GiB}</script> 即可放入 <script type="math/tex">32\ \text{GiB}</script> 单卡。</p>
+<div class="callout callout-warning">
+<div class="callout-title"><i class="fa-solid fa-triangle-exclamation callout-icon"></i><span class="callout-title-text">单位换算与越界换页降速</span></div>
+<div class="callout-content"><p>模型参数规模标签（如 <code>1.5B</code>）按十进制 <script type="math/tex">10^9</script> 计数，而显卡物理容量按二进制 <script type="math/tex">1\ \text{GiB} = 2^{30}\ \text{Bytes} \approx 1.074\times 10^9\ \text{Bytes}</script> 标定。一旦峰值超过可用物理显存，Linux 默认直接抛出 OOM 中断，而启用共享内存回退的驱动（如 Windows WDDM）会将溢出页换出至主机内存经低带宽 PCIe 总线反复读写，引发类似<a href="&#x2F;2026&#x2F;07&#x2F;01&#x2F;Virtual-Memory-And-Demand-Paging&#x2F;" class="wikilink">虚拟内存缺页抖动</a>的跨总线开销，造成数倍至十余倍的断崖式降速。</p>
+</div>
+</div>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://eliano64.github.io">Eliano</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://eliano64.github.io/2026/10/30/Model-Memory-Estimation/">https://eliano64.github.io/2026/10/30/Model-Memory-Estimation/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://eliano64.github.io" target="_blank">Elian's blog page</a>！</span></div></div><div class="tag_share"><div class="post-share"><div class="social-share" data-image="https://avatars.githubusercontent.com/u/149126004?v=4" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related" href="/2026/10/27/Word-Embeddings/" title="Word Embeddings"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">Word Embeddings</div></div><div class="info-2"><div class="info-item-1">词的表示神经网络内部以数值张量运算，无法直接读取离散文本。自然语言进入模型前需依次经过三步变换：  分词：将文本切分为最小离散处理单元，称为词元（token）。一个词元不一定对应完整词语，生僻词常被拆分为多个子词。 文本编码：依据固定大小的词表（记词表长度为 V）将每个词元映射为唯一整数编号（token ID）。 嵌入：以编号作为行索引查嵌入矩阵 \mathbf{E} \in \mathbb{R}^{V \times d}（d 为嵌入向量维数），将整段长度为 n 的文本转换为形状为 n \times d 的张量（行数 n 为词元数、列数 d 为特征维数）。  子词分词按整词切分会导致词表膨胀和大量未登录词（&lt;unk&gt;），按单字符切分则会拉长序列并割裂局部语义。Transformer 与现代大模型普遍采用子词分词平衡词表规模与覆盖率，主流算法有三类：  BPE（Byte-Pair Encoding）：从基础字符或字节出发，反复合并语料中频次最高的相邻符号对直至达到目标词表大小（GPT、LLaMA、Qwen...</div></div></div></a><a class="pagination-related" href="/2026/11/09/Position-Encoding/" title="Position Encoding"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">Position Encoding</div></div><div class="info-2"><div class="info-item-1">为什么需要位置编码循环网络靠时间步递推隐含次序，而 Transformer 对整个序列并行计算，自注意力只比较内容相似度、不感知词元顺序，因此必须显式注入位置信息。 弃用方案早期方案均在模型输入端改变词嵌入。 记序列长度为 L_{\text{seq}}，两个词元的位置下标分别为 m 与 n，对应的词嵌入行向量为 \boldsymbol{e}_m, \boldsymbol{e}_n、输入端位置向量为 \boldsymbol{p}_m, \boldsymbol{p}_n，单头查询与键投影矩阵分别为 \mathbf{W}_Q 与 \mathbf{W}_K。各早期输入端方案的局限对比如下：    早期方案 做法 根本局限    拼接位置向量 在输入端将位置向量拼接到词嵌入行向量 \boldsymbol{e}_m 末尾 扩宽后续所有投影矩阵，且经首层线性变换后仍与语义混入同一空间   整数或 [0,1] 标量 直接传入位置整数 m 或归一化值 m / L_{\text{seq}} 整数随句长无限增长破坏嵌入尺度；除以 L_{\text{seq}}...</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/2026/10/26/Activation-Function-Comparison/" title="Activation Function Comparison"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-10-26</div><div class="info-item-2">Activation Function Comparison</div></div><div class="info-2"><div class="info-item-1">激活函数仿射层的线性输出称为预激活，激活函数把预激活映射为下一层的非线性输入。对单层神经元，设输入向量 \boldsymbol{x} 各分量为 x_i，权重向量 \boldsymbol{w} 对应分量为 w_i，偏置为 b，预激活 z 与输出激活 a 写为： z = \sum_i w_i x_i + b = \boldsymbol{w}^{\top}\boldsymbol{x} + b, \qquad a = \sigma(z) 若去掉 \sigma，任意多层仿射变换相乘展开后仍然等价于单次仿射映射，堆叠深度不增加任何非线性表达能力（推导见 为什么不能只堆线性变换）。 神经网络不直接把线性映射改成多项式（如 x \mapsto W x^2 + b），而是将矩阵乘与逐点非线性分开：一方面连续幂次映射会使激活尺度呈指数失控（如平方映射连叠 L 层得 x^{2^L}），另一方面矩阵乘法拥有成熟硬件内核、外积梯度形态极简单。反向传播沿路径连乘各层雅可比矩阵，其中既含权重缩放也含激活函数导数...</div></div></div></a><a class="pagination-related" href="/2026/10/26/Backpropagation-Chain-Rule/" title="Backpropagation Chain Rule"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-10-26</div><div class="info-item-2">Backpropagation Chain Rule</div></div><div class="info-2"><div class="info-item-1">计算复杂度反向传播（Backpropagation） 沿计算图从标量损失出发逆序遍历，利用链式法则一次前向加一次反向即可算出网络中全部参数的梯度。设模型总参数数为 P（例如 20 万），若用数值差分逐参数扰动求导，前向差分需 P+1 次前向、中心差分需 2P 次前向；反向传播复用共享中间结果，计算量不随参数量呈平方级膨胀。 符号约定设 L 为标量损失，l 为网络层序号，\mathbf{Z}^{(l)}、\mathbf{A}^{(l)} 分别为第 l 层的预激活矩阵与激活矩阵，\mathbf{W}^{(l)}、\boldsymbol{b}^{(l)} 分别为该层的权重矩阵与偏置列向量，\sigma 为逐元素激活函数。下文记梯度张量 \mathrm{d}\mathbf{A}^{(l)} := \partial L/\partial \mathbf{A}^{(l)}、\mathrm{d}\mathbf{Z}^{(l)} := \partial L/\partial \mathbf{Z}^{(l)}、\mathrm{d}\mathbf{W}^{(l)} := \partial...</div></div></div></a><a class="pagination-related" href="/2026/10/26/Deep-Learning-Study-Route/" title="Deep Learning Study Route"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-10-26</div><div class="info-item-2">Deep Learning Study Route</div></div><div class="info-2"><div class="info-item-1">核心定位深度学习仍是参数化的机器学习分支：核心主线同样是定义损失、计算梯度、沿负梯度迭代更新参数。区别在于函数形式，通过多层可微非线性变换复合，让模型同时从原始数据中学出有效特征表示与决策边界。 表示学习传统机器学习依赖人工构造特征，再交由模型完成分类或回归；深度学习则将「构造表示」纳入端到端优化，称为表示学习。以视觉模型为例，浅层往往自动习得边缘与局部纹理，中层组合出部件，高层组合出完整物体。   ↻ + −     表示学习并非对所有数据占优：在低维结构化表格数据上，人工特征配合中小规模树模型或线性模型往往更稳健；其优势主要出现在维度高、样本充足且具有明显层次结构的图像、语音与文本任务中。数据清洗、网络结构、损失函数与正则化策略仍需人工在训练前配置。 多层复合线性映射加偏置称为仿射变换（\mathbf{W}\boldsymbol{x} + \boldsymbol{b}，其中 \mathbf{W} 为权重矩阵、\boldsymbol{x} 为输入向量、\boldsymbol{b}...</div></div></div></a><a class="pagination-related" href="/2026/10/26/Deep-Learning-Training-Pipeline/" title="Deep Learning Training Pipeline"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-10-26</div><div class="info-item-2">Deep Learning Training Pipeline</div></div><div class="info-2"><div class="info-item-1">神经网络训练（以监督学习为例）由可微前向模型、可导损失函数、反向传播与优化器更新组成；强化学习与无监督预训练沿用同一骨架，差别仅在数据来源与目标函数。 前向矩阵表示输入形态决定网络入口结构：图像以像素张量进入线性层或卷积层，文本则先通过嵌入查表把离散词元编号映射为稠密向量，再进入后续矩阵运算。 以多层全连接网络为例，设 l 为层序号，\mathbf{A}^{(l-1)} \in \mathbb{R}^{n_{l-1} \times B} 为第 l-1 层的输出激活矩阵（n_{l-1} 为输入单元数，B 为一个 batch 内的样本数），\mathbf{W}^{(l)} \in \mathbb{R}^{n_l \times n_{l-1}} 与 \boldsymbol{b}^{(l)} \in \mathbb{R}^{n_l \times 1} 分别为第 l 层的权重矩阵与偏置列向量，n_l 为当前层单元数，\sigma 为逐元素激活函数，则前向传播写作（\boldsymbol{b}^{(l)} 在加法时沿 batch 维广播；本节采用列样本排布 [n_{l-1},...</div></div></div></a><a class="pagination-related" href="/2026/10/26/From-Perceptron-To-MLP/" title="From Perceptron To MLP"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-10-26</div><div class="info-item-2">From Perceptron To MLP</div></div><div class="info-2"><div class="info-item-1">感知机模型结构感知机（Perceptron） 是最基础的线性二分类单元：对输入特征做加权求和加偏置得到预激活 z，再经阶跃阈值函数输出 0 或 1。设输入维数为 n，输入特征向量为 \boldsymbol{x}=(x_1,\dots,x_n)^{\top}，权重向量为 \boldsymbol{w}=(w_1,\dots,w_n)^{\top}，偏置为 b，输出为 a： z = \sum_{i=1}^{n} w_i x_i + b = \boldsymbol{w}^{\top}\boldsymbol{x} + b, \qquad a = \operatorname{step}(z) = \begin{cases} 1, & z \ge 0 \\ 0, & z < 0 \end{cases} 方程 \boldsymbol{w}^{\top}\boldsymbol{x} + b = 0 在输入空间定义了一个超平面（二维平面下即一条直线），将空间切为 z \ge 0 与 z < 0...</div></div></div></a><a class="pagination-related" href="/2026/10/26/Norm/" title="Norm"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-10-26</div><div class="info-item-2">Norm</div></div><div class="info-2"><div class="info-item-1">分布漂移权重初始化只能约束训练第 0 步的前向信号尺度，训练开始后各层参数按梯度更新，后层接收到的特征分布持续漂移，初始尺度关系随之失效。 归一化（Normalization） 在前向传播中按固定维度统计均值、方差或均方根，将中间激活重新缩放至可控范围。 通用形式标准化 指减去统计均值再除以标准差，随后通常接一次逐通道或逐维仿射变换恢复网络表达能力。记输入样本矩阵为 [B, D]（行对应 B 个样本，列对应 D 个特征维），对当前统计集合内任一元素 x，设该集合的均值与方差分别为 \mu 与 \sigma^2，极小常数 \epsilon（如 10^{-5}）用于防止除零，可学习缩放与平移参数 \gamma,\beta 将标准化输出 \hat{x} 映射为 y： \hat{x} = \frac{x - \mu}{\sqrt{\sigma^2 + \epsilon}}, \qquad y = \gamma\,\hat{x} + \beta 注意 \gamma = 1、\beta = 0 时输出停留在标准化后的尺度，可学习的 \gamma,\beta...</div></div></div></a></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="https://avatars.githubusercontent.com/u/149126004?v=4" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Eliano</div><div class="author-info-description"></div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">332</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">12</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/Eliano64"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%8F%82%E6%95%B0%E9%87%8F%E8%AE%A1%E7%AE%97"><span class="toc-text">参数量计算</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AE%AD%E7%BB%83%E6%98%BE%E5%AD%98%E7%BB%84%E6%88%90"><span class="toc-text">训练显存组成</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E9%9D%99%E6%80%81%E6%98%BE%E5%AD%98"><span class="toc-text">静态显存</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%8A%A8%E6%80%81%E6%BF%80%E6%B4%BB"><span class="toc-text">动态激活</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BC%B0%E7%AE%97%E6%B5%81%E7%A8%8B"><span class="toc-text">估算流程</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/30/Array-Programming/" title="Array Programming">Array Programming</a><time datetime="2026-11-30T02:50:00.000Z" title="发表于 2026-11-30 10:50:00">2026-11-30</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/22/Regularization/" title="Regularization">Regularization</a><time datetime="2026-11-22T13:58:08.000Z" title="发表于 2026-11-22 21:58:08">2026-11-22</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/11/Transformer-Variants/" title="Transformer Variants">Transformer Variants</a><time datetime="2026-11-11T04:20:00.000Z" title="发表于 2026-11-11 12:20:00">2026-11-11</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/10/Transformer-Architecture/" title="Transformer Architecture">Transformer Architecture</a><time datetime="2026-11-10T05:35:00.000Z" title="发表于 2026-11-10 13:35:00">2026-11-10</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/10/Decoder-Workflow/" title="Decoder Workflow">Decoder Workflow</a><time datetime="2026-11-10T03:45:00.000Z" title="发表于 2026-11-10 11:45:00">2026-11-10</time></div></div></div></div><div class="card-widget card-recently-updated"><div class="item-headline"><i class="fas fa-pen"></i><span>最近修改</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/11/Transformer-Variants/" title="Transformer Variants">Transformer Variants</a><time datetime="2026-12-03T06:30:32.286Z" title="更新于 2026-12-03 14:30:32">2026-12-03</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/22/Regularization/" title="Regularization">Regularization</a><time datetime="2026-12-03T06:30:29.766Z" title="更新于 2026-12-03 14:30:29">2026-12-03</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/10/08/Gradient-Descent/" title="Gradient Descent">Gradient Descent</a><time datetime="2026-12-03T06:30:27.175Z" title="更新于 2026-12-03 14:30:27">2026-12-03</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/06/28/Graph-Subgraph/" title="Graph Subgraph">Graph Subgraph</a><time datetime="2026-12-03T05:23:00.908Z" title="更新于 2026-12-03 13:23:00">2026-12-03</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/09/Position-Encoding/" title="Position Encoding">Position Encoding</a><time datetime="2026-12-01T10:17:53.039Z" title="更新于 2026-12-01 18:17:53">2026-12-01</time></div></div></div></div></div></div></main><footer id="footer"><div id="footer-wrap"><div class="copyright">&copy;2025 - 2026 By Eliano</div><div class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.3.5</a></div><div class="footer_custom_text">All Rights Reserved.</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.3.5"></script><script src="/js/main.js?v=5.3.5"></script><div class="js-pjax"><script>(() => {
+  const loadMathjax = () => {
+    if (!window.MathJax) {
+      window.MathJax = {
+        tex: {
+          inlineMath: [['$', '$'], ['\\(', '\\)']],
+          tags: 'none',
+        },
+        chtml: {
+          scale: 1.1
+        },
+        options: {
+          enableMenu: true,
+          renderActions: {
+            findScript: [10, doc => {
+              for (const node of document.querySelectorAll('script[type^="math/tex"]')) {
+                const display = !!node.type.match(/; *mode=display/)
+                const math = new doc.options.MathItem(node.textContent, doc.inputJax[0], display)
+                const text = document.createTextNode('')
+                node.parentNode.replaceChild(text, node)
+                math.start = {node: text, delim: '', n: 0}
+                math.end = {node: text, delim: '', n: 0}
+                doc.math.push(math)
+              }
+            }, '']
+          }
+        }
+      }
+
+      const script = document.createElement('script')
+      script.src = 'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.min.js'
+      script.id = 'MathJax-script'
+      script.async = true
+      document.head.appendChild(script)
+    } else {
+      MathJax.startup.document.state(0)
+      MathJax.texReset()
+      MathJax.typesetPromise()
+    }
+  }
+
+  btf.addGlobalFn('encrypt', loadMathjax, 'mathjax')
+  window.pjax ? loadMathjax() : window.addEventListener('load', loadMathjax)
+})()</script><script>(() => {
+  const runMermaid = ele => {
+    window.loadMermaid = true
+    const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'default'
+
+    ele.forEach((item, index) => {
+      const mermaidSrc = item.firstElementChild
+      const mermaidThemeConfig = `%%{init:{ 'theme':'${theme}'}}%%\n`
+      const mermaidID = `mermaid-${index}`
+      const mermaidDefinition = mermaidThemeConfig + mermaidSrc.textContent
+
+      const renderFn = mermaid.render(mermaidID, mermaidDefinition)
+      const renderMermaid = svg => {
+        mermaidSrc.insertAdjacentHTML('afterend', svg)
+      }
+
+      // mermaid v9 and v10 compatibility
+      typeof renderFn === 'string' ? renderMermaid(renderFn) : renderFn.then(({ svg }) => renderMermaid(svg))
+    })
+  }
+
+  const codeToMermaid = () => {
+    const codeMermaidEle = document.querySelectorAll('pre > code.mermaid')
+    if (codeMermaidEle.length === 0) return
+
+    codeMermaidEle.forEach(ele => {
+      const preEle = document.createElement('pre')
+      preEle.className = 'mermaid-src'
+      preEle.hidden = true
+      preEle.textContent = ele.textContent
+      const newEle = document.createElement('div')
+      newEle.className = 'mermaid-wrap'
+      newEle.appendChild(preEle)
+      ele.parentNode.replaceWith(newEle)
+    })
+  }
+
+  const loadMermaid = () => {
+    if (false) codeToMermaid()
+    const $mermaid = document.querySelectorAll('#article-container .mermaid-wrap')
+    if ($mermaid.length === 0) return
+
+    const runMermaidFn = () => runMermaid($mermaid)
+    btf.addGlobalFn('themeChange', runMermaidFn, 'mermaid')
+    window.loadMermaid ? runMermaidFn() : btf.getScript('https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js').then(runMermaidFn)
+  }
+
+  btf.addGlobalFn('encrypt', loadMermaid, 'mermaid')
+  window.pjax ? loadMermaid() : document.addEventListener('DOMContentLoaded', loadMermaid)
+})()</script></div><script defer="defer" id="fluttering_ribbon" mobile="true" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/dist/canvas-fluttering-ribbon.min.js"></script><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/dist/activate-power-mode.min.js"></script><script>POWERMODE.colorful = true;
+POWERMODE.shake = true;
+POWERMODE.mobile = false;
+document.body.addEventListener('input', POWERMODE);
+</script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><span id="loading-status"></span><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="search-wrap"><div id="local-search-input"><div class="local-search-box"><input class="local-search-box--input" placeholder="搜索文章..." type="text"/></div></div><hr/><div id="local-search-results"></div><div id="local-search-stats-wrap"></div></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.3.5"></script></div></div></body></html>

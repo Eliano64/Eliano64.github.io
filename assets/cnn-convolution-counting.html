@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>卷积窗口计数与权重共享</title>
+<title>卷积窗口计数</title>
 <style>
   :root{
     --bg:#ffffff; --ink:#1b1f24; --muted:#4d5865; --line:#b9c3ce; --cell:#f4f7fa;
@@ -55,9 +55,38 @@
     font-size:clamp(10px,2.7vw,12.5px); font-variant-numeric:tabular-nums;
   }
   .cell.pad{border-style:dashed; color:var(--muted); background:transparent}
+  .cell.rem{
+    border-style:dotted; border-color:var(--mark); color:var(--muted);
+    background:var(--warm); opacity:.6;
+  }
   .cell.win{background:var(--warm); outline:2px solid var(--mark); outline-offset:-2px}
-  .cell.outcell{background:var(--hot); border-color:var(--accent); color:var(--ink)}
-  .cell.outcell.sel{outline:2px solid var(--mark); outline-offset:-2px}
+  .cell.outcell{
+    background:var(--hot); border-color:var(--accent); color:var(--ink);
+    font-family:inherit; padding:0; cursor:pointer;
+  }
+  .cell.outcell.sel{outline:2px solid var(--mark); outline-offset:-2px; font-weight:600}
+  .cell.outcell:hover{border-color:var(--mark)}
+  .cell.outcell:focus-visible{outline:2px solid var(--mark); outline-offset:1px}
+  #winSpans{
+    display:grid; grid-template-columns:repeat(var(--len,7),minmax(0,1fr)); gap:2px;
+    width:100%; margin-top:4px;
+  }
+  .spanbar{
+    min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    font-family:inherit; font-size:clamp(9px,2.2vw,11px); line-height:1.35;
+    font-variant-numeric:tabular-nums; padding:1px 3px; border-radius:3px;
+    border:1px dashed var(--mark); background:transparent; color:var(--muted);
+    text-align:left; cursor:pointer;
+  }
+  .spanbar:hover{border-style:solid; color:var(--ink)}
+  .spanbar.sel{
+    border-style:solid; border-color:var(--mark); background:var(--warm);
+    color:var(--ink); font-weight:600;
+  }
+  .spanbar:focus-visible{outline:2px solid var(--mark); outline-offset:1px}
+  .winctl{display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin:0 0 5px}
+  .winctl .step{padding:3px 8px; font-size:11px}
+  .winctl .step[disabled]{opacity:.45; cursor:default}
   .ghost{border:none}
   .empty{grid-column:1 / -1; color:var(--muted); font-size:11px; padding:4px 0}
   .readouts{
@@ -88,11 +117,14 @@
   .chip.sel{background:var(--hot); border-color:var(--accent); color:var(--ink)}
   .caption{font-size:10.5px; color:var(--muted); margin:3px 0 0}
   .note{font-size:10.5px; color:var(--muted); margin:7px 0 0}
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important; animation:none !important}
+  }
 </style>
 </head>
 <body>
 <main id="card">
-  <p class="title">卷积窗口计数与权重共享</p>
+  <p class="title">卷积窗口计数</p>
   <p class="sub">一维计数，高和宽分别套用。一个输出位置对应一个完整落在边界内的窗口。</p>
 
   <section class="controls" aria-label="模型参数">
@@ -114,8 +146,15 @@
       <h3 id="outTitle">输出位置</h3>
       <span class="badge" id="countBadge" aria-live="polite"></span>
     </div>
+    <div class="winctl">
+      <button type="button" class="step" id="winPrev">上一个窗口</button>
+      <span class="badge" id="winLabel" aria-live="polite">当前：y0（1 / 1）</span>
+      <button type="button" class="step" id="winNext">下一个窗口</button>
+    </div>
     <p class="label" id="padLabel">含补零的可用长度</p>
     <div class="gridrow" id="padGrid" aria-label="含补零的输入格子"></div>
+    <div id="winSpans" role="group" aria-label="各输出窗口覆盖的输入位置"></div>
+    <p class="caption">每个条带是一个输出窗口覆盖的输入区间，点击条带或下排 y 格可切换当前窗口。</p>
     <p class="label" id="outLabel">输出位置</p>
     <div class="gridrow" id="outGrid" aria-label="输出位置格子"></div>
     <div class="readouts" id="countReadout"></div>
@@ -143,6 +182,7 @@
 <script>
   const DEFAULTS = {n:7, k:3, p:0, s:2, cin:2, cout:3, window:0, filter:0};
   const state = {...DEFAULTS};
+  let pendingFocus = null;
 
   function clampInt(value, min, max) {
     const v = Math.trunc(Number(value));
@@ -166,9 +206,11 @@
     const weightPerFilter = cin * k * k;
     const weights = cout * weightPerFilter;
     const biases = cout;
+    const remainder = valid ? raw % s : 0;
+    const lastEnd = count > 0 ? starts[count - 1] + k - 1 : -1;
     return {
       n, k, p, s, cin, cout, effective, raw, valid, moves,
-      count, starts, validStarts: starts,
+      count, starts, validStarts: starts, remainder, lastEnd,
       weightPerFilter, weights, biases, total: weights + biases,
       outputPositions1d: count, outputPositions2d: count * count
     };
@@ -238,7 +280,33 @@
         cell.textContent = String(i - c.p);
       }
       if (start !== null && i >= start && i < start + c.k) cell.classList.add('win');
+      if (c.valid && c.remainder > 0 && i > c.lastEnd) cell.classList.add('rem');
       pad.appendChild(cell);
+    }
+
+    const spans = document.getElementById('winSpans');
+    spans.textContent = '';
+    setLen(spans, c.effective);
+    for (let i = 0; i < c.count; i++) {
+      const from = c.starts[i];
+      const to = from + c.k - 1;
+      const bar = document.createElement('button');
+      bar.type = 'button';
+      bar.className = 'spanbar' + (i === state.window ? ' sel' : '');
+      bar.dataset.win = String(i);
+      bar.dataset.kind = 'bar';
+      bar.setAttribute('aria-pressed', String(i === state.window));
+      bar.textContent = c.k >= 2 ? `y${i}: ${from}..${to}` : `y${i}:${from}`;
+      bar.title = `窗口 y${i}：覆盖位置 ${from} 到 ${to}`;
+      bar.setAttribute('style', `grid-column: ${from + 1} / span ${c.k}; grid-row: ${i + 1};`);
+      bar.addEventListener('click', () => selectWindow(i, 'bar'));
+      spans.appendChild(bar);
+    }
+    if (c.count === 0) {
+      const msg = document.createElement('div');
+      msg.className = 'empty';
+      msg.textContent = '没有可标注的窗口。';
+      spans.appendChild(msg);
     }
 
     const out = document.getElementById('outGrid');
@@ -254,9 +322,15 @@
       for (let i = 0; i < c.effective; i++) {
         if (startSet.has(i)) {
           const outIndex = c.starts.indexOf(i);
-          const cell = document.createElement('div');
+          const cell = document.createElement('button');
+          cell.type = 'button';
           cell.className = 'cell outcell' + (outIndex === state.window ? ' sel' : '');
+          cell.dataset.win = String(outIndex);
+          cell.dataset.kind = 'cell';
+          cell.setAttribute('aria-pressed', String(outIndex === state.window));
           cell.textContent = `y${outIndex}`;
+          cell.title = `选择窗口 y${outIndex}（起点 ${c.starts[outIndex]}）`;
+          cell.addEventListener('click', () => selectWindow(outIndex, 'cell'));
           out.appendChild(cell);
         } else {
           const ghost = document.createElement('div');
@@ -274,6 +348,9 @@
       addRead(countRead, '完整右移', `${c.moves} 次 = floor(${c.raw} / ${c.s})`);
       addRead(countRead, '输出位置', `${c.count} = ${c.moves} + 1`);
       addRead(countRead, '起点', c.starts.join('、'));
+      addRead(countRead, '余数格', c.remainder > 0
+        ? `${c.remainder} 格（不足步幅 ${c.s}，舍弃）`
+        : '0 格（刚好整除）');
       addRead(countRead, '当前窗口', `起点 ${start}，覆盖 ${start} 到 ${start + c.k - 1}`);
     } else {
       addRead(countRead, '结果', '没有合法起点');
@@ -334,6 +411,28 @@
     addRead(paramRead, '参数合计', `${c.total}`);
     addRead(paramRead, '一维位置', `${c.count} 个，每个位置复用同一组权重`);
     addRead(paramRead, '空间设置', 'n、p、s 影响窗口位置，不增加独立参数');
+
+    document.getElementById('winLabel').textContent = c.count === 0
+      ? '当前：无窗口'
+      : `当前：y${state.window}（${state.window + 1} / ${c.count}）`;
+    document.getElementById('winPrev').disabled = c.count === 0 || state.window <= 0;
+    document.getElementById('winNext').disabled = c.count === 0 || state.window >= c.count - 1;
+
+    const focusTarget = pendingFocus === null
+      ? null
+      : document.querySelector(`[data-kind="${pendingFocus.kind}"][data-win="${pendingFocus.win}"]`);
+    pendingFocus = null;
+    if (focusTarget) focusTarget.focus();
+  }
+
+  function selectWindow(index, kind = 'bar') {
+    const total = compute(state).count;
+    if (total === 0) return;
+    const next = Math.min(total - 1, Math.max(0, index));
+    if (next === state.window) return;
+    state.window = next;
+    pendingFocus = {win: next, kind};
+    render();
   }
 
   document.querySelectorAll('input[type="number"]').forEach((input) => {
@@ -365,7 +464,29 @@
     render();
   });
 
-  const steps = document.querySelectorAll('.step');
+  document.getElementById('winPrev').addEventListener('click', () => {
+    selectWindow(state.window - 1, focusKind());
+  });
+  document.getElementById('winNext').addEventListener('click', () => {
+    selectWindow(state.window + 1, focusKind());
+  });
+
+  function focusKind() {
+    const active = document.activeElement;
+    return active && active.dataset && active.dataset.kind === 'cell' ? 'cell' : 'bar';
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    const tag = event.target && event.target.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    const panel = document.getElementById('panelPos');
+    if (!panel || panel.hidden) return;
+    event.preventDefault();
+    selectWindow(state.window + (event.key === 'ArrowRight' ? 1 : -1), focusKind());
+  });
+
+  const steps = document.querySelectorAll('.steps .step');
   steps.forEach((step) => {
     step.addEventListener('click', () => {
       steps.forEach((other) => {

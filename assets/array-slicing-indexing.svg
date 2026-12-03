@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 300" role="img" aria-labelledby="t d">
+  <title id="t">错位切片求差分与下标数组查表</title>
+  <desc id="d">左侧展示 a[1:] 减去 a[:-1] 的两个零拷贝视图逐对相减得到一阶差分，右侧展示用整数下标数组从值表中按任意次序抽取元素。</desc>
+  <style>
+    :root{
+      --bg:#ffffff;--fg:#1b2330;--muted:#5b6572;--line:#cbd4e1;--panel:#f5f7fb;
+      --b1:#2f5bb7;--b1bg:#e8f0ff;
+      --b2:#1f7a55;--b2bg:#e4f5ec;
+      --hi:#9a5b13;--hibg:#fef3e2;
+    }
+    @media (prefers-color-scheme:dark){
+      :root{
+        --bg:#161a22;--fg:#e8ecf3;--muted:#9aa4b2;--line:#384254;--panel:#1f2531;
+        --b1:#8fb0ef;--b1bg:#1d2b48;
+        --b2:#6fd3a8;--b2bg:#183328;
+        --hi:#f0b26b;--hibg:#3a2b18;
+      }
+    }
+    text{font-family:system-ui,-apple-system,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--fg)}
+    .mono{font-family:ui-monospace,Consolas,monospace}
+    .ttl{font-size:13.5px;font-weight:700}
+    .sub{font-size:11.5px;fill:var(--muted)}
+    .lbl{font-size:10.5px;fill:var(--muted)}
+    .idx{font-size:9.5px;fill:var(--muted);font-family:ui-monospace,Consolas,monospace}
+    .m12{font-size:12px;font-family:ui-monospace,Consolas,monospace}
+    .m11{font-size:11px;font-family:ui-monospace,Consolas,monospace}
+    .m13{font-size:13px;font-family:ui-monospace,Consolas,monospace}
+    .panel{fill:var(--panel);stroke:var(--line);stroke-width:1.1}
+    .cell0{fill:var(--b1bg);stroke:var(--b1);stroke-width:1.2}
+    .cell1{fill:var(--b2bg);stroke:var(--b2);stroke-width:1.2}
+    .cellh{fill:var(--hibg);stroke:var(--hi);stroke-width:1.2}
+    .arrow{fill:none;stroke:var(--muted);stroke-width:1.4;marker-end:url(#ah)}
+    .a0{fill:none;stroke:var(--b1);stroke-width:1.5;marker-end:url(#ah0)}
+    .a1{fill:none;stroke:var(--b2);stroke-width:1.5;marker-end:url(#ah1)}
+    .ah{fill:none;stroke:var(--hi);stroke-width:1.2;marker-end:url(#ahh)}
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L7,4 L0,7 Z" fill="var(--muted)"/></marker>
+    <marker id="ah0" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M0,1 L7,4 L0,7 Z" fill="var(--b1)"/></marker>
+    <marker id="ah1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M0,1 L7,4 L0,7 Z" fill="var(--b2)"/></marker>
+    <marker id="ahh" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,1 L7,4 L0,7 Z" fill="var(--hi)"/></marker>
+  </defs>
+  <rect width="780" height="300" fill="var(--bg)"/>
+
+  <!-- Left panel: offset slices -->
+  <rect class="panel" x="14" y="14" width="366" height="272" rx="8"/>
+  <text class="ttl" x="30" y="40">错位切片：a[1:] − a[:-1]</text>
+  <text class="sub" x="30" y="58">两个零拷贝视图上下对齐，一次减法替代邻域循环</text>
+
+  <text class="lbl" x="30" y="84">原数组 a</text>
+  <g>
+    <rect class="cell0" x="84" y="88" width="48" height="26" rx="4"/><text class="m12" x="108" y="105" text-anchor="middle">a₀</text>
+    <rect class="cell0" x="139" y="88" width="48" height="26" rx="4"/><text class="m12" x="163" y="105" text-anchor="middle">a₁</text>
+    <rect class="cell0" x="194" y="88" width="48" height="26" rx="4"/><text class="m12" x="218" y="105" text-anchor="middle">a₂</text>
+    <rect class="cell0" x="249" y="88" width="48" height="26" rx="4"/><text class="m12" x="273" y="105" text-anchor="middle">a₃</text>
+    <rect class="cell0" x="304" y="88" width="48" height="26" rx="4"/><text class="m12" x="328" y="105" text-anchor="middle">a₄</text>
+  </g>
+
+  <text class="m11" x="76" y="145" text-anchor="end" style="fill:var(--b1)">a[1:]</text>
+  <g>
+    <rect class="cell0" x="84" y="128" width="48" height="26" rx="4"/><text class="m12" x="108" y="145" text-anchor="middle">a₁</text>
+    <rect class="cell0" x="139" y="128" width="48" height="26" rx="4"/><text class="m12" x="163" y="145" text-anchor="middle">a₂</text>
+    <rect class="cell0" x="194" y="128" width="48" height="26" rx="4"/><text class="m12" x="218" y="145" text-anchor="middle">a₃</text>
+    <rect class="cell0" x="249" y="128" width="48" height="26" rx="4"/><text class="m12" x="273" y="145" text-anchor="middle">a₄</text>
+  </g>
+
+  <text class="m12" x="108" y="171" text-anchor="middle" style="fill:var(--muted)">−</text>
+  <text class="m12" x="163" y="171" text-anchor="middle" style="fill:var(--muted)">−</text>
+  <text class="m12" x="218" y="171" text-anchor="middle" style="fill:var(--muted)">−</text>
+  <text class="m12" x="273" y="171" text-anchor="middle" style="fill:var(--muted)">−</text>
+
+  <text class="m11" x="76" y="197" text-anchor="end" style="fill:var(--b2)">a[:-1]</text>
+  <g>
+    <rect class="cell1" x="84" y="180" width="48" height="26" rx="4"/><text class="m12" x="108" y="197" text-anchor="middle">a₀</text>
+    <rect class="cell1" x="139" y="180" width="48" height="26" rx="4"/><text class="m12" x="163" y="197" text-anchor="middle">a₁</text>
+    <rect class="cell1" x="194" y="180" width="48" height="26" rx="4"/><text class="m12" x="218" y="197" text-anchor="middle">a₂</text>
+    <rect class="cell1" x="249" y="180" width="48" height="26" rx="4"/><text class="m12" x="273" y="197" text-anchor="middle">a₃</text>
+  </g>
+
+  <path class="arrow" d="M108 208 L108 228"/>
+  <path class="arrow" d="M163 208 L163 228"/>
+  <path class="arrow" d="M218 208 L218 228"/>
+  <path class="arrow" d="M273 208 L273 228"/>
+
+  <text class="lbl" x="76" y="247" text-anchor="end">一阶差分</text>
+  <g>
+    <rect class="cellh" x="84" y="230" width="48" height="26" rx="4"/><text class="m11" x="108" y="247" text-anchor="middle">a₁−a₀</text>
+    <rect class="cellh" x="139" y="230" width="48" height="26" rx="4"/><text class="m11" x="163" y="247" text-anchor="middle">a₂−a₁</text>
+    <rect class="cellh" x="194" y="230" width="48" height="26" rx="4"/><text class="m11" x="218" y="247" text-anchor="middle">a₃−a₂</text>
+    <rect class="cellh" x="249" y="230" width="48" height="26" rx="4"/><text class="m11" x="273" y="247" text-anchor="middle">a₄−a₃</text>
+  </g>
+  <text class="sub" x="84" y="276">视图只移动起点指针，底层缓冲区全程共享</text>
+
+  <!-- Right panel: integer array indexing -->
+  <rect class="panel" x="396" y="14" width="370" height="272" rx="8"/>
+  <text class="ttl" x="412" y="40">整数数组索引：out = table[idx]</text>
+  <text class="sub" x="412" y="58">用下标数组一次抽取任意次序元素，替代查表循环</text>
+
+  <text class="lbl" x="412" y="88">table 值表</text>
+  <text class="idx" x="461" y="104" text-anchor="middle">0</text>
+  <text class="idx" x="529" y="104" text-anchor="middle">1</text>
+  <text class="idx" x="597" y="104" text-anchor="middle">2</text>
+  <text class="idx" x="665" y="104" text-anchor="middle">3</text>
+  <g>
+    <rect class="cell0" x="430" y="110" width="62" height="26" rx="4"/><text class="m13" x="461" y="127" text-anchor="middle">10</text>
+    <rect class="cell0" x="498" y="110" width="62" height="26" rx="4"/><text class="m13" x="529" y="127" text-anchor="middle">30</text>
+    <rect class="cell0" x="566" y="110" width="62" height="26" rx="4"/><text class="m13" x="597" y="127" text-anchor="middle">50</text>
+    <rect class="cell0" x="634" y="110" width="62" height="26" rx="4"/><text class="m13" x="665" y="127" text-anchor="middle">70</text>
+  </g>
+
+  <path class="ah" d="M461 160 C461 148, 618 152, 618 136"/>
+  <path class="ah" d="M529 160 C529 148, 448 152, 448 136"/>
+  <path class="ah" d="M597 160 C597 150, 586 144, 586 136"/>
+  <path class="ah" d="M665 160 C665 148, 552 152, 552 136"/>
+
+  <text class="lbl" x="412" y="179">idx</text>
+  <g>
+    <rect class="cellh" x="430" y="162" width="62" height="26" rx="4"/><text class="m13" x="461" y="179" text-anchor="middle">2</text>
+    <rect class="cellh" x="498" y="162" width="62" height="26" rx="4"/><text class="m13" x="529" y="179" text-anchor="middle">0</text>
+    <rect class="cellh" x="566" y="162" width="62" height="26" rx="4"/><text class="m13" x="597" y="179" text-anchor="middle">2</text>
+    <rect class="cellh" x="634" y="162" width="62" height="26" rx="4"/><text class="m13" x="665" y="179" text-anchor="middle">1</text>
+  </g>
+
+  <path class="arrow" d="M461 190 L461 214"/>
+  <path class="arrow" d="M529 190 L529 214"/>
+  <path class="arrow" d="M597 190 L597 214"/>
+  <path class="arrow" d="M665 190 L665 214"/>
+
+  <text class="lbl" x="412" y="233">out</text>
+  <g>
+    <rect class="cell0" x="430" y="216" width="62" height="26" rx="4"/><text class="m13" x="461" y="233" text-anchor="middle">50</text>
+    <rect class="cell0" x="498" y="216" width="62" height="26" rx="4"/><text class="m13" x="529" y="233" text-anchor="middle">10</text>
+    <rect class="cell0" x="566" y="216" width="62" height="26" rx="4"/><text class="m13" x="597" y="233" text-anchor="middle">50</text>
+    <rect class="cell0" x="634" y="216" width="62" height="26" rx="4"/><text class="m13" x="665" y="233" text-anchor="middle">30</text>
+  </g>
+
+  <text class="m11" x="412" y="264">out[k] = table[idx[k]]</text>
+  <text class="sub" x="412" y="279">下标数组决定读取次序，读取位置与输出位置解耦</text>
+</svg>

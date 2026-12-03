@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 324" role="img" aria-labelledby="t d">
+  <title id="t">广播的两种典型循环改写</title>
+  <desc id="d">左图展示一维向量在左侧低序数轴补 1 后沿行方向复用，右图展示行向量与列向量通过交叉虚线广播成网格。</desc>
+  <style>
+    :root{
+      --bg:#ffffff;--fg:#1b2330;--muted:#5b6572;--line:#cbd4e1;--panel:#f5f7fb;
+      --b1:#2f5bb7;--b1bg:#e8f0ff;
+      --b2:#1f7a55;--b2bg:#e4f5ec;
+      --hi:#9a5b13;--hibg:#fef3e2;
+    }
+    @media (prefers-color-scheme:dark){
+      :root{
+        --bg:#161a22;--fg:#e8ecf3;--muted:#9aa4b2;--line:#384254;--panel:#1f2531;
+        --b1:#8fb0ef;--b1bg:#1d2b48;
+        --b2:#6fd3a8;--b2bg:#183328;
+        --hi:#f0b26b;--hibg:#3a2b18;
+      }
+    }
+    text{font-family:system-ui,-apple-system,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--fg)}
+    .mono{font-family:ui-monospace,Consolas,monospace}
+    .ttl{font-size:13.5px;font-weight:700}
+    .sub{font-size:11.5px;fill:var(--muted)}
+    .lbl{font-size:10.5px}
+    .small{font-size:9.5px;fill:var(--muted)}
+    .cap{font-size:10.5px;fill:var(--muted)}
+    .box{fill:var(--panel);stroke:var(--line);stroke-width:1.1}
+    .cellA{fill:var(--b1bg);stroke:var(--b1);stroke-width:1.1}
+    .cellB{fill:var(--b2bg);stroke:var(--b2);stroke-width:1.1}
+    .cellG{fill:var(--bg);stroke:var(--line);stroke-width:1.05}
+    .cellHi{fill:var(--hibg);stroke:var(--hi);stroke-width:1.6}
+    .arwG{fill:none;stroke:var(--b2);stroke-width:1.3;stroke-dasharray:4 3;marker-end:url(#ahg)}
+    .lnB{fill:none;stroke:var(--b1);stroke-width:1.15;stroke-dasharray:4 3;opacity:.9}
+    .lnG{fill:none;stroke:var(--b2);stroke-width:1.15;stroke-dasharray:4 3;opacity:.9}
+    .frameB{fill:none;stroke:var(--b2);stroke-width:1.2;stroke-dasharray:5 3;opacity:.75}
+    .glbl{paint-order:stroke;stroke:var(--bg);stroke-width:2.4;stroke-linejoin:round}
+  </style>
+  <defs>
+    <marker id="ahg" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5.5" markerHeight="5.5" orient="auto">
+      <path d="M0,1 L7,4 L0,7 Z" fill="var(--b2)"/>
+    </marker>
+  </defs>
+  <rect width="780" height="324" fill="var(--bg)"/>
+
+  <!-- Left panel: (3,4) + (4,) -->
+  <rect class="box" x="14" y="14" width="366" height="296" rx="8"/>
+  <text class="ttl" x="28" y="38">不同维数自动补 1：(3, 4) + (4,) → (3, 4)</text>
+  <text class="sub" x="28" y="56">一维向量先在左侧低序数轴补 1 升为 (1, 4)，再沿行方向复用</text>
+
+  <!-- 1D vector b, green, framed as shape (1,4) after left padding -->
+  <text class="mono lbl" x="46" y="76" style="fill:var(--b2)">b (4,)</text>
+  <text class="small" x="94" y="76">左补 1 升为 (1, 4)</text>
+  <rect class="frameB" x="46" y="84" width="235" height="38" rx="5"/>
+  <g>
+    <rect class="cellB" x="52" y="90" width="52" height="26" rx="3"/><text class="mono" x="78" y="107" text-anchor="middle">b₀</text>
+    <rect class="cellB" x="109" y="90" width="52" height="26" rx="3"/><text class="mono" x="135" y="107" text-anchor="middle">b₁</text>
+    <rect class="cellB" x="166" y="90" width="52" height="26" rx="3"/><text class="mono" x="192" y="107" text-anchor="middle">b₂</text>
+    <rect class="cellB" x="223" y="90" width="52" height="26" rx="3"/><text class="mono" x="249" y="107" text-anchor="middle">b₃</text>
+  </g>
+
+  <!-- Broadcast projection along axis 0 -->
+  <path class="arwG" d="M 78 124 L 78 148"/>
+  <path class="arwG" d="M 135 124 L 135 148"/>
+  <path class="arwG" d="M 192 124 L 192 148"/>
+  <path class="arwG" d="M 249 124 L 249 148"/>
+  <text class="small" x="286" y="140">沿第 0 轴复用 3 次</text>
+
+  <!-- Matrix A, blue -->
+  <text class="mono lbl" x="286" y="168" style="fill:var(--b1)">A (3, 4)</text>
+  <text class="small" x="286" y="184">逐列加 bⱼ</text>
+  <text class="mono small" x="46" y="168" text-anchor="end">i=0</text>
+  <text class="mono small" x="46" y="196" text-anchor="end">i=1</text>
+  <text class="mono small" x="46" y="224" text-anchor="end">i=2</text>
+  <g>
+    <rect class="cellA" x="52" y="152" width="52" height="24" rx="3"/><text class="mono" x="78" y="168" text-anchor="middle">A₀₀</text>
+    <rect class="cellA" x="109" y="152" width="52" height="24" rx="3"/><text class="mono" x="135" y="168" text-anchor="middle">A₀₁</text>
+    <rect class="cellA" x="166" y="152" width="52" height="24" rx="3"/><text class="mono" x="192" y="168" text-anchor="middle">A₀₂</text>
+    <rect class="cellA" x="223" y="152" width="52" height="24" rx="3"/><text class="mono" x="249" y="168" text-anchor="middle">A₀₃</text>
+    <rect class="cellA" x="52" y="180" width="52" height="24" rx="3"/><text class="mono" x="78" y="196" text-anchor="middle">A₁₀</text>
+    <rect class="cellA" x="109" y="180" width="52" height="24" rx="3"/><text class="mono" x="135" y="196" text-anchor="middle">A₁₁</text>
+    <rect class="cellA" x="166" y="180" width="52" height="24" rx="3"/><text class="mono" x="192" y="196" text-anchor="middle">A₁₂</text>
+    <rect class="cellA" x="223" y="180" width="52" height="24" rx="3"/><text class="mono" x="249" y="196" text-anchor="middle">A₁₃</text>
+    <rect class="cellA" x="52" y="208" width="52" height="24" rx="3"/><text class="mono" x="78" y="224" text-anchor="middle">A₂₀</text>
+    <rect class="cellA" x="109" y="208" width="52" height="24" rx="3"/><text class="mono" x="135" y="224" text-anchor="middle">A₂₁</text>
+    <rect class="cellA" x="166" y="208" width="52" height="24" rx="3"/><text class="mono" x="192" y="224" text-anchor="middle">A₂₂</text>
+    <rect class="cellA" x="223" y="208" width="52" height="24" rx="3"/><text class="mono" x="249" y="224" text-anchor="middle">A₂₃</text>
+  </g>
+
+  <text class="mono cap" x="34" y="266">for i: for j: C[i,j] = A[i,j] + b[j]</text>
+  <text class="sub" x="34" y="288">⇒ C = A + b，一维 (4,) 自动对齐二维 (3, 4)</text>
+
+  <!-- Right panel: (3,1) cross (1,4) -->
+  <rect class="box" x="396" y="14" width="370" height="296" rx="8"/>
+  <text class="ttl" x="410" y="38">正交向量交叉广播：(3, 1) ⊕ (1, 4) → (3, 4)</text>
+  <text class="sub" x="410" y="56">纵横虚线在网格交汇，替代枚举 (i, j) 组合的双重循环</text>
+
+  <!-- Row vector v, green -->
+  <text x="410" y="104" class="mono lbl" style="fill:var(--b2)">v (1, 4)</text>
+  <g>
+    <rect class="cellB" x="486" y="86" width="48" height="26" rx="3"/><text class="mono" x="510" y="104" text-anchor="middle">v₀</text>
+    <rect class="cellB" x="539" y="86" width="48" height="26" rx="3"/><text class="mono" x="563" y="104" text-anchor="middle">v₁</text>
+    <rect class="cellB" x="592" y="86" width="48" height="26" rx="3"/><text class="mono" x="616" y="104" text-anchor="middle">v₂</text>
+    <rect class="cellB" x="645" y="86" width="48" height="26" rx="3"/><text class="mono" x="669" y="104" text-anchor="middle">v₃</text>
+  </g>
+
+  <!-- Column vector u, blue -->
+  <text x="412" y="128" class="mono lbl" style="fill:var(--b1)">u (3, 1)</text>
+  <g>
+    <rect class="cellA" x="414" y="137" width="44" height="24" rx="3"/><text class="mono" x="436" y="153" text-anchor="middle">u₀</text>
+    <rect class="cellA" x="414" y="179" width="44" height="24" rx="3"/><text class="mono" x="436" y="195" text-anchor="middle">u₁</text>
+    <rect class="cellA" x="414" y="221" width="44" height="24" rx="3"/><text class="mono" x="436" y="237" text-anchor="middle">u₂</text>
+  </g>
+
+  <!-- Grid cells f(u_i, v_j) -->
+  <g>
+    <rect class="cellG" x="486" y="132" width="48" height="34" rx="3"/>
+    <rect class="cellG" x="539" y="132" width="48" height="34" rx="3"/>
+    <rect class="cellG" x="592" y="132" width="48" height="34" rx="3"/>
+    <rect class="cellG" x="645" y="132" width="48" height="34" rx="3"/>
+    <rect class="cellG" x="486" y="174" width="48" height="34" rx="3"/>
+    <rect class="cellG" x="539" y="174" width="48" height="34" rx="3"/>
+    <rect class="cellG" x="592" y="174" width="48" height="34" rx="3"/>
+    <rect class="cellG" x="645" y="174" width="48" height="34" rx="3"/>
+    <rect class="cellG" x="486" y="216" width="48" height="34" rx="3"/>
+    <rect class="cellG" x="539" y="216" width="48" height="34" rx="3"/>
+    <rect class="cellG" x="592" y="216" width="48" height="34" rx="3"/>
+    <rect class="cellG" x="645" y="216" width="48" height="34" rx="3"/>
+  </g>
+  <rect class="cellHi" x="592" y="174" width="48" height="34" rx="3"/>
+
+  <!-- Cross projection lines -->
+  <line class="lnB" x1="458" y1="149" x2="693" y2="149"/>
+  <line class="lnB" x1="458" y1="191" x2="693" y2="191"/>
+  <line class="lnB" x1="458" y1="233" x2="693" y2="233"/>
+  <line class="lnG" x1="510" y1="112" x2="510" y2="250"/>
+  <line class="lnG" x1="563" y1="112" x2="563" y2="250"/>
+  <line class="lnG" x1="616" y1="112" x2="616" y2="250"/>
+  <line class="lnG" x1="669" y1="112" x2="669" y2="250"/>
+
+  <!-- Grid labels -->
+  <g class="mono glbl" font-size="8.2" text-anchor="middle">
+    <text x="510" y="152">f(u₀,v₀)</text><text x="563" y="152">f(u₀,v₁)</text><text x="616" y="152">f(u₀,v₂)</text><text x="669" y="152">f(u₀,v₃)</text>
+    <text x="510" y="194">f(u₁,v₀)</text><text x="563" y="194">f(u₁,v₁)</text><text x="616" y="194" style="fill:var(--hi);font-weight:700">f(u₁,v₂)</text><text x="669" y="194">f(u₁,v₃)</text>
+    <text x="510" y="236">f(u₂,v₀)</text><text x="563" y="236">f(u₂,v₁)</text><text x="616" y="236">f(u₂,v₂)</text><text x="669" y="236">f(u₂,v₃)</text>
+  </g>
+
+  <text class="sub" x="410" y="288">蓝线取行 uᵢ，绿线取列 vⱼ，交点即格 f(uᵢ, vⱼ)</text>
+</svg>

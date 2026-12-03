@@ -1,0 +1,387 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>CNN | Elian's blog page</title><meta name="author" content="Eliano"><meta name="copyright" content="Eliano"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="e963a3"><meta name="description" content="全连接的局限若直接用全连接层处理图像，必须先把 C\times H\times W 的三维网格展平为长度 n_{\text{in}} &#x3D; CHW 的一维向量；当下一隐藏层有 n_{\text{out}} 个神经元时，每个神经元都要为全部 n_{\text{in}} 个输入像素各配一个权重再加 1 个偏置，单层参数量就达到 n_{\text{out}}(n_{\text{in}} + 1)。 除参数">
+<meta property="og:type" content="article">
+<meta property="og:title" content="CNN">
+<meta property="og:url" content="https://eliano64.github.io/2026/10/27/CNN/index.html">
+<meta property="og:site_name" content="Elian&#39;s blog page">
+<meta property="og:description" content="全连接的局限若直接用全连接层处理图像，必须先把 C\times H\times W 的三维网格展平为长度 n_{\text{in}} &#x3D; CHW 的一维向量；当下一隐藏层有 n_{\text{out}} 个神经元时，每个神经元都要为全部 n_{\text{in}} 个输入像素各配一个权重再加 1 个偏置，单层参数量就达到 n_{\text{out}}(n_{\text{in}} + 1)。 除参数">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://avatars.githubusercontent.com/u/149126004?v=4">
+<meta property="article:published_time" content="2026-10-27T08:29:27.000Z">
+<meta property="article:modified_time" content="2026-11-24T04:14:30.896Z">
+<meta property="article:author" content="Eliano">
+<meta property="article:tag" content="CNN">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://avatars.githubusercontent.com/u/149126004?v=4"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "CNN",
+  "url": "https://eliano64.github.io/2026/10/27/CNN/",
+  "image": "https://avatars.githubusercontent.com/u/149126004?v=4",
+  "datePublished": "2026-10-27T08:29:27.000Z",
+  "dateModified": "2026-11-24T04:14:30.896Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Eliano",
+      "url": "https://eliano64.github.io/"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.ico"><link rel="canonical" href="https://eliano64.github.io/2026/10/27/CNN/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><meta name="google-site-verification" content="eXUzAhZq-zLrX7wVr1rs6ok3OCK-u8L6UqZ-ZTpDito"/><meta name="msvalidate.01" content="eXUzAhZq-zLrX7wVr1rs6ok3OCK-u8L6UqZ-ZTpDito"/><link rel="stylesheet" href="/css/index.css?v=5.3.5"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', 'undefined')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', 'e963a3')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)')
+          const mediaQueryLight = window.matchMedia('(prefers-color-scheme: light)')
+
+          if (theme === undefined) {
+            if (mediaQueryLight.matches) activateLightMode()
+            else if (mediaQueryDark.matches) activateDarkMode()
+            else {
+              const hour = new Date().getHours()
+              const isNight = hour <= 6 || hour >= 18
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            mediaQueryDark.addEventListener('change', () => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else {
+            theme === 'light' ? activateLightMode() : activateDarkMode()
+          }
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.12.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'CNN',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/obsidian-callout.css"><link rel="stylesheet" href="/css/obsidian-footnotes.css"><link rel="stylesheet" href="/css/obsidian-htmlcard.css"><meta name="generator" content="Hexo 7.3.0"><link rel="alternate" href="/atom.xml" title="Elian's blog page" type="application/atom+xml">
+</head><body><script>window.paceOptions = {
+  restartOnPushState: false
+}
+
+btf.addGlobalFn('pjaxSend', () => {
+  Pace.restart()
+}, 'pace_restart')
+
+</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/themes/blue/pace-theme-minimal.min.css"/><script src="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/pace.min.js"></script><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="https://avatars.githubusercontent.com/u/149126004?v=4" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">332</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">12</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> home</span></a></div><div class="menus_item"><a class="site-page" href="/archives"><i class="fa-fw fas fa-archive"></i><span> archives</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> categories</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> tags</span></a></div><div class="menus_item"><a class="site-page" href="/graph/"><i class="fa-fw fas fa-project-diagram"></i><span> graph</span></a></div><div class="menus_item"><a class="site-page" href="/about"><i class="fa-fw fas fa-user"></i><span> about</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(/img/bg.jpg);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">Elian's blog page</span></a><a class="nav-page-title" href="/"><span class="site-name">CNN</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> home</span></a></div><div class="menus_item"><a class="site-page" href="/archives"><i class="fa-fw fas fa-archive"></i><span> archives</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> categories</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> tags</span></a></div><div class="menus_item"><a class="site-page" href="/graph/"><i class="fa-fw fas fa-project-diagram"></i><span> graph</span></a></div><div class="menus_item"><a class="site-page" href="/about"><i class="fa-fw fas fa-user"></i><span> about</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">CNN</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-10-27T08:29:27.000Z" title="发表于 2026-10-27 16:29:27">2026-10-27</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-11-24T04:14:30.896Z" title="更新于 2026-11-24 12:14:30">2026-11-24</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/Artificial-Intelligence/">Artificial Intelligence</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">总字数:</span><span class="word-count">3.7k</span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><h1 id="全连接的局限"><a href="#全连接的局限" class="headerlink" title="全连接的局限"></a>全连接的局限</h1><p>若直接用全连接层处理图像，必须先把 <script type="math/tex">C\times H\times W</script> 的三维网格展平为长度 <script type="math/tex">n_{\text{in}} = CHW</script> 的一维向量；当下一隐藏层有 <script type="math/tex">n_{\text{out}}</script> 个神经元时，每个神经元都要为全部 <script type="math/tex">n_{\text{in}}</script> 个输入像素各配一个权重再加 <script type="math/tex">1</script> 个偏置，单层参数量就达到 <script type="math/tex">n_{\text{out}}(n_{\text{in}} + 1)</script>。</p>
+<p>除参数随像素数急剧膨胀外，展平还打碎了像素原本的上下左右邻近关系：同一条边缘换到画面另一位置出现时，全连接层无法复用已学到的检测规则，只能在新位置上重新训练一套独立权重。</p>
+<p><strong>卷积神经网络（Convolutional Neural Network, CNN）</strong> 的提出正是为了解决这些问题。</p>
+<h1 id="整体结构"><a href="#整体结构" class="headerlink" title="整体结构"></a>整体结构</h1><p><strong>卷积神经网络（Convolutional Neural Network, CNN）</strong> 由前半段的特征提取主干与末端的分类头串联而成。输入图像是一个包含通道数 <script type="math/tex">C</script>、高 <script type="math/tex">H</script>、宽 <script type="math/tex">W</script> 的三维网格（记作 <script type="math/tex">C\times H\times W</script>）；主干交替堆叠卷积层、逐元素非线性激活（如 <script type="math/tex">\operatorname{ReLU}</script>）与下采样层，随着层数加深逐步缩小空间高宽、扩充通道数量，将底层边缘与纹理逐层组合为局部部件与整体特征。</p>
+<p>主干输出的末层特征图再经分类头压缩为一维向量，通过全连接线性层映射为各类别得分（logits），推理时由 <script type="math/tex">\operatorname{Softmax}</script> 转为类别概率分布。</p>
+<div class="html-card-embed">
+<div class="html-card-controls">
+<button class="html-card-reload" title="Reload" onclick="var i=this.closest('.html-card-embed').querySelector('iframe');i.src=i.src">↻</button>
+<button class="html-card-resize-up" title="Taller" onclick="var i=this.closest('.html-card-embed').querySelector('iframe');i.style.height=(parseInt(i.style.height||800)+80)+'px'">+</button>
+<button class="html-card-resize-down" title="Shorter" onclick="var i=this.closest('.html-card-embed').querySelector('iframe');i.style.height=Math.max(200,(parseInt(i.style.height||800)-80))+'px'">−</button>
+</div>
+<iframe src="/assets/cnn-architecture.html" style="width:100%;height:800px;border:0" loading="lazy"></iframe>
+</div>
+
+<h1 id="卷积层"><a href="#卷积层" class="headerlink" title="卷积层"></a>卷积层</h1><h2 id="局部连接"><a href="#局部连接" class="headerlink" title="局部连接"></a>局部连接</h2><p>图像里的边缘、角点与细小纹理只由紧挨在一起的少数像素决定，相距很远的像素之间不存在直接局部关联。卷积层不再让神经元连接整张图像，而是每次只用一个小窗口（如 <script type="math/tex">3\times 3</script>）读取局部邻域像素。</p>
+<h2 id="权重共享"><a href="#权重共享" class="headerlink" title="权重共享"></a>权重共享</h2><p>同一种边缘或纹理可能出现在画面任意位置，没有必要为每个坐标各自训练一套权重。卷积层让同一组窗口权重（称为<strong>卷积核</strong>）按固定间隔滑过整张图的所有位置重复计算。</p>
+<p>因为全图共用同一套卷积核，只要物体在画面里平移若干像素，卷积核扫出来的强响应也会在输出特征图上跟着平移对应格数（当滑动步幅为 <script type="math/tex">1</script> 且不计边缘补零边界差异时，位置严格对应）。</p>
+<h2 id="单通道计算"><a href="#单通道计算" class="headerlink" title="单通道计算"></a>单通道计算</h2><p>设单通道二维输入矩阵为 <script type="math/tex">\mathbf{X}</script>，卷积核为边长 <script type="math/tex">k</script> 的二维权重矩阵 <script type="math/tex">\mathbf{W}</script>（第 <script type="math/tex">u</script> 行第 <script type="math/tex">v</script> 列元素记作 <script type="math/tex">w_{u,v}</script>，<script type="math/tex">u,v\in\{0,\dots,k-1\}</script>），标量偏置为 <script type="math/tex">b</script>。将卷积核左上角对齐输入坐标 <script type="math/tex">(i,j)</script> 时，把窗口内输入像素 <script type="math/tex">x_{i+u,\,j+v}</script> 与核权重逐格相乘求和再加上偏置，即得输出特征图在 <script type="math/tex">(i,j)</script> 处的响应 <script type="math/tex">y_{i,j}</script>：</p>
+<script type="math/tex; mode=display">y_{i,j} = \sum_{u=0}^{k-1}\sum_{v=0}^{k-1} w_{u,v}\,x_{i+u,\,j+v} + b</script>
+<p>例如用每行同为 <script type="math/tex">[-1, 0, 1]</script> 的 <script type="math/tex">3\times 3</script> 竖边核（偏置取 <script type="math/tex">0</script>）扫过左暗右亮的边界窗口（左列 <code>30, 28, 25</code>、右列 <code>210, 205, 200</code>）会得到大响应 <code>532</code>；扫过亮度平稳的区域则正负抵消仅得 <code>29</code>。输出带正负号：正值与负值分别对应相反的明暗变化方向。</p>
+<div class="callout callout-note">
+<div class="callout-title"><i class="fa-solid fa-pencil callout-icon"></i><span class="callout-title-text">互相关运算</span></div>
+<div class="callout-content"><p>严格数学定义下的离散卷积需先把卷积核翻转 <script type="math/tex">180^\circ</script> 再滑窗相乘；深度学习框架（如 <code>Conv2d</code>）直接对齐元素相乘，计算上属于<strong>互相关（Cross-Correlation）</strong>。由于核权重由训练从数据中学得，是否翻转不影响网络表达能力。</p>
+</div>
+</div>
+<h2 id="多通道扩展"><a href="#多通道扩展" class="headerlink" title="多通道扩展"></a>多通道扩展</h2><p>当输入带有 <script type="math/tex">C_{\text{in}}</script> 个通道时，单个卷积核也同步加厚为形状 <script type="math/tex">C_{\text{in}}\times k\times k</script> 的三维权重块：它在空间上滑到一个窗口时，同时把全部 <script type="math/tex">C_{\text{in}}</script> 个通道对应位置的乘积全部累加，再加 <script type="math/tex">1</script> 个标量偏置，合并产成 <strong><script type="math/tex">1</script> 张</strong>二维输出特征图。若要提取 <script type="math/tex">C_{\text{out}}</script> 种不同的局部模式，只需并行配置 <script type="math/tex">C_{\text{out}}</script> 个独立的三维卷积核，就能拼出 <script type="math/tex">C_{\text{out}}</script> 个输出通道。</p>
+<h2 id="输出尺寸"><a href="#输出尺寸" class="headerlink" title="输出尺寸"></a>输出尺寸</h2><p>高和宽两个方向互不干扰，数法完全相同。沿其中一维考察：设原输入长为 <script type="math/tex">n</script> 格，左右两侧各补 <script type="math/tex">p</script> 格零（<strong>Padding</strong>，用于保护边缘像素不被少算并控制输出尺度），卷积核宽为 <script type="math/tex">k</script> 格，每次向右滑动跨出的格数为步幅 <script type="math/tex">s</script>（<strong>Stride</strong>）。算这一维总共有多少个输出位置，只需要按“摆尺子”四步直接去数：</p>
+<ol>
+<li><strong>算总可用格数</strong>：原长 <script type="math/tex">n</script> 格加上左右两侧各补的 <script type="math/tex">p</script> 格，一共铺开 <script type="math/tex">n + 2p</script> 个格子。</li>
+<li><strong>放下第 <script type="math/tex">1</script> 个窗口</strong>：把宽 <script type="math/tex">k</script> 格的尺子紧贴最左端放下，记为第 <script type="math/tex">1</script> 个合法输出位置（若连 <script type="math/tex">n + 2p < k</script> 都放不下一整把尺子，则输出数为 <script type="math/tex">0</script>）；这个起始窗口占去最左边的 <script type="math/tex">k</script> 格后，右边还剩下 <script type="math/tex">n + 2p - k</script> 格可供往右挪动。</li>
+<li><strong>数还能完整迈几步</strong>：每次向右滑动 <script type="math/tex">1</script> 步消耗 <script type="math/tex">s</script> 格，所以剩下格数 <script type="math/tex">n + 2p - k</script> 除以 <script type="math/tex">s</script> 取整数商，就是还能完整右移的最大步数；除不尽多出来的余数不够再迈一整步，强行右移会使窗口右端越界，直接舍弃。</li>
+<li><strong>把起始窗口加回来</strong>：把刚才数出的完整右移步数，加上最左端第 <script type="math/tex">1</script> 个起始窗口，就是输出的总位置数（写成形如对 <script type="math/tex">(n+2p-k)/s</script> 向下取整再加 <script type="math/tex">1</script>）。</li>
+</ol>
+<p>以 <script type="math/tex">n=7, p=0, k=3, s=2</script> 为例验算：放下第 <script type="math/tex">1</script> 个占 <script type="math/tex">3</script> 格的窗口后右边剩 <script type="math/tex">4</script> 格，按步幅 <script type="math/tex">2</script> 恰好能完整向右迈 <script type="math/tex">2</script> 步，加上起点共得 <script type="math/tex">2 + 1 = 3</script> 个输出位置（起点分别落在 <code>0, 2, 4</code>）。同理，当步幅为 <script type="math/tex">1</script> 时若希望输出尺寸与输入保持一致，只需让两侧共补出的 <script type="math/tex">2p</script> 格恰好抵消第 <script type="math/tex">1</script> 个窗口多占去的 <script type="math/tex">k - 1</script> 格，即奇数核每侧补 <script type="math/tex">(k - 1)/2</script> 格（<script type="math/tex">3\times 3</script> 核补 <script type="math/tex">1</script>，<script type="math/tex">5\times 5</script> 核补 <script type="math/tex">2</script>）。</p>
+<div class="html-card-embed">
+<div class="html-card-controls">
+<button class="html-card-reload" title="Reload" onclick="var i=this.closest('.html-card-embed').querySelector('iframe');i.src=i.src">↻</button>
+<button class="html-card-resize-up" title="Taller" onclick="var i=this.closest('.html-card-embed').querySelector('iframe');i.style.height=(parseInt(i.style.height||680)+80)+'px'">+</button>
+<button class="html-card-resize-down" title="Shorter" onclick="var i=this.closest('.html-card-embed').querySelector('iframe');i.style.height=Math.max(200,(parseInt(i.style.height||680)-80))+'px'">−</button>
+</div>
+<iframe src="/assets/cnn-convolution-counting.html" style="width:100%;height:680px;border:0" loading="lazy"></iframe>
+</div>
+
+<h2 id="参数量"><a href="#参数量" class="headerlink" title="参数量"></a>参数量</h2><p>因为整张特征图的所有位置反复共用同一套卷积核，卷积层的参数量<strong>完全不随输入图像的高宽变化</strong>，按“单套核的权重数 <script type="math/tex">\times</script> 核的套数 <script type="math/tex">+</script> 偏置数”就能直接点清：每个核横跨 <script type="math/tex">C_{\text{in}}</script> 个通道、每个通道铺 <script type="math/tex">k\times k</script> 个权重，单核含 <script type="math/tex">C_{\text{in}}k^2</script> 个权重并配 <script type="math/tex">1</script> 个偏置；共有 <script type="math/tex">C_{\text{out}}</script> 个输出通道即配 <script type="math/tex">C_{\text{out}}</script> 套核，总参数量即为 <script type="math/tex">C_{\text{out}}(C_{\text{in}}k^2 + 1)</script>。例如 <script type="math/tex">C_{\text{in}}=2,\, k=3,\, C_{\text{out}}=3</script> 时，每套核有 <script type="math/tex">2\times 9 + 1 = 19</script> 个参数，<script type="math/tex">3</script> 套合计 <script type="math/tex">57</script> 个参数。</p>
+<h1 id="一些特殊的卷积方式"><a href="#一些特殊的卷积方式" class="headerlink" title="一些特殊的卷积方式"></a>一些特殊的卷积方式</h1><h2 id="空洞卷积"><a href="#空洞卷积" class="headerlink" title="空洞卷积"></a>空洞卷积</h2><p><strong>空洞卷积（Dilated Convolution）</strong> 用来在不增加权重个数、也不缩小特征图分辨率的前提下扩大视野，常见于语义分割等需要保持像素细节的任务。它把卷积核的相邻采样点从紧密挨着改成每隔固定格数扎一个点：设相邻两采样点在输入上的坐标间距为膨胀率正整数 <script type="math/tex">d</script>（普通卷积对应 <script type="math/tex">d = 1</script>）。</p>
+<p>数清楚它沿一维实际跨出的总格数非常直接：<script type="math/tex">k</script> 个采样点之间共有 <script type="math/tex">k - 1</script> 段间隔，每段间隔拉宽到 <script type="math/tex">d</script> 格后，首尾两采样点之间相距 <script type="math/tex">d(k - 1)</script> 格，算上左端点自身占掉的那 <script type="math/tex">1</script> 格，单核实际跨度就是 <script type="math/tex">d(k - 1) + 1</script> 格。例如 <script type="math/tex">3\times 3</script> 核内部有 <script type="math/tex">2</script> 段间隔，取 <script type="math/tex">d = 2</script> 时权重依然只有 <script type="math/tex">9</script> 个，但实际覆盖跨度为 <script type="math/tex">2\times 2 + 1 = 5</script>（覆盖 <script type="math/tex">5\times 5</script> 区域）；清点输出尺寸时只需按这一实际跨度充当窗口宽去数。</p>
+<h2 id="1×1-卷积"><a href="#1×1-卷积" class="headerlink" title="1×1 卷积"></a>1×1 卷积</h2><p><strong><script type="math/tex">1\times 1</script> 卷积（逐点卷积）</strong> 把窗口缩成 <script type="math/tex">k = 1</script> 的单个格点，不读取任何上下左右邻居像素，只在<strong>同一个空间坐标</strong>上把 <script type="math/tex">C_{\text{in}}</script> 个输入通道线性组合为 <script type="math/tex">C_{\text{out}}</script> 个新通道（含偏置共 <script type="math/tex">C_{\text{out}}(C_{\text{in}}+1)</script> 个参数），相当于对每个像素位置的通道向量独立执行同一套线性变换。它主要用来在不改动特征图高宽的前提下低成本压缩或扩张通道数（见 <a href="&#x2F;2026&#x2F;10&#x2F;27&#x2F;Residual-Networks&#x2F;#瓶颈块" class="wikilink">瓶颈块</a>），并融合不同通道间的信息。</p>
+<h2 id="深度可分离卷积"><a href="#深度可分离卷积" class="headerlink" title="深度可分离卷积"></a>深度可分离卷积</h2><p>标准卷积同时完成“读取空间邻域”和“跨通道求和”，不含偏置共需 <script type="math/tex">C_{\text{out}}C_{\text{in}}k^2</script> 个权重。若先将输入与输出通道均分为 <script type="math/tex">g</script> 组（<script type="math/tex">g</script> 整除两者）各在组内卷积，称为<strong>分组卷积</strong>，每组只处理 <script type="math/tex">1/g</script> 的通道，参数量降为 <script type="math/tex">1/g</script>。把这一拆分推到底，让空间过滤和通道融合彻底分两步完成，就得到 MobileNet 与 ConvNeXt 采用的<strong>深度可分离卷积（Depthwise Separable Convolution）</strong>：</p>
+<ol>
+<li><strong>逐通道卷积（Depthwise）</strong>：取 <script type="math/tex">g = C_{\text{in}}</script>，每个输入通道独占 <script type="math/tex">1</script> 个 <script type="math/tex">k\times k</script> 核只做自身通道内的空间滤波、不跨通道相加，不含偏置只需 <script type="math/tex">C_{\text{in}}k^2</script> 个权重。</li>
+<li><strong>逐点卷积（Pointwise）</strong>：紧接一层 <script type="math/tex">1\times 1</script> 卷积，同一坐标上用 <script type="math/tex">C_{\text{out}}</script> 个 <script type="math/tex">1\times 1</script> 核把 <script type="math/tex">C_{\text{in}}</script> 个通道线性融合起来，不含偏置需 <script type="math/tex">C_{\text{in}}C_{\text{out}}</script> 个权重。</li>
+</ol>
+<p>把两步权重加总后再与标准卷积权重总数相比，压缩比例就是 <script type="math/tex">\frac{C_{\text{in}}k^2 + C_{\text{in}}C_{\text{out}}}{C_{\text{out}}C_{\text{in}}k^2} = \frac{1}{C_{\text{out}}} + \frac{1}{k^2}</script>。深层网络通道数 <script type="math/tex">C_{\text{out}}</script> 往往远大于 <script type="math/tex">k^2</script>，因此采用 <script type="math/tex">3\times 3</script> 核时权重数与乘加计算量都能压到标准卷积的约 <script type="math/tex">1/9</script>。</p>
+<h1 id="池化层"><a href="#池化层" class="headerlink" title="池化层"></a>池化层</h1><p>卷积本质上是线性加权运算，层与层之间必须夹入 <script type="math/tex">\operatorname{ReLU}</script> 等逐元素激活函数引入非线性，深层堆叠才不会退化成单层线性变换。此外，网络常周期性插入<strong>池化层（Pooling）</strong> 对每个通道单独做空间下采样：它没有任何可学习权重、不混合不同通道（输出高宽的数法与卷积滑窗完全一致）。</p>
+<p>最常见的是<strong>最大池化（Max Pooling）</strong>，以 <script type="math/tex">2\times 2</script> 窗口、步幅 <script type="math/tex">2</script> 在每个互不重叠的小块内只保留最大响应值，让高和宽各减半、元素数量缩为 <script type="math/tex">1/4</script>。除削减后续层计算量外，只要局部最明显的特征在微调位置后依然落在这个池化窗口里，取出的最大值就不会变，从而减轻对微小位移的敏感度（不少现代视觉网络也直接改用步幅为 <script type="math/tex">2</script> 的卷积来完成同样下采样）。</p>
+<h1 id="感受野"><a href="#感受野" class="headerlink" title="感受野"></a>感受野</h1><p><strong>感受野（Receptive Field）</strong> 是某层特征图上单个位置在原始输入图像中所依赖的像素区域范围。不用硬记连乘公式，按<strong>相邻窗口的重叠并集</strong>就能一眼数清楚：</p>
+<ul>
+<li><strong>步幅为 <script type="math/tex">1</script> 时看重叠外扩</strong>：考虑连叠两层步幅为 <script type="math/tex">1</script> 的 <script type="math/tex">3\times 3</script> 卷积。第 <script type="math/tex">1</script> 层每格看见原图连续 <script type="math/tex">3</script> 格；第 <script type="math/tex">2</script> 层某格读取第 <script type="math/tex">1</script> 层连续左、中、右 <script type="math/tex">3</script> 格，这 <script type="math/tex">3</script> 格分别覆盖原图 <code>0..2</code>、<code>1..3</code>、<code>2..4</code>。中间重叠像素只算一次，并集一共只覆盖 <code>0..4</code> 共 <script type="math/tex">5</script> 格（而不是 <script type="math/tex">3\times 3 = 9</script> 格）。同理，在未隔格采样的特征图上每多叠一层宽 <script type="math/tex">k</script> 的核，总视野只会往外多扩出 <script type="math/tex">k - 1</script> 格。</li>
+<li><strong>前面经历下采样时跨度成倍放大</strong>：如果前面所有层累计把空间宽高缩小了 <script type="math/tex">S</script> 倍（步幅连乘积为 <script type="math/tex">S</script>），那么当前特征图上紧紧相邻的两格回到原图上其实相隔了 <script type="math/tex">S</script> 个像素。此时再叠一层核宽 <script type="math/tex">k</script> 的窗口，多跨出的 <script type="math/tex">k - 1</script> 段间隔落回原图就是 <script type="math/tex">(k - 1)S</script> 格。</li>
+</ul>
+<p>按这一计数道理，连叠<strong>两层 <script type="math/tex">3\times 3</script> 卷积</strong>与单层 <strong><script type="math/tex">5\times 5</script> 卷积</strong>在原图上看到了完全一样大小的 <script type="math/tex">5\times 5</script> 区域，但在输入输出同为 <script type="math/tex">C</script> 个通道时，单层 <script type="math/tex">5\times 5</script> 需要 <script type="math/tex">25C^2</script> 个权重，两层 <script type="math/tex">3\times 3</script> 只需 <script type="math/tex">2\times 9C^2 = 18C^2</script> 个权重，参数更省且中间多了一次非线性变换。这正是 VGG 之后视觉主干普遍首选连续堆叠 <script type="math/tex">3\times 3</script> 小核的核心原因。</p>
+<div class="html-card-embed">
+<div class="html-card-controls">
+<button class="html-card-reload" title="Reload" onclick="var i=this.closest('.html-card-embed').querySelector('iframe');i.src=i.src">↻</button>
+<button class="html-card-resize-up" title="Taller" onclick="var i=this.closest('.html-card-embed').querySelector('iframe');i.style.height=(parseInt(i.style.height||760)+80)+'px'">+</button>
+<button class="html-card-resize-down" title="Shorter" onclick="var i=this.closest('.html-card-embed').querySelector('iframe');i.style.height=Math.max(200,(parseInt(i.style.height||760)-80))+'px'">−</button>
+</div>
+<iframe src="/assets/cnn-receptive-field.html" style="width:100%;height:760px;border:0" loading="lazy"></iframe>
+</div>
+
+<h1 id="分类头"><a href="#分类头" class="headerlink" title="分类头"></a>分类头</h1><p>特征提取主干末尾产出形状为 <script type="math/tex">C\times H\times W</script> 的三维特征图，分类头需要先把三维张量压缩为一维向量，再接一层输出维数为类别数 <script type="math/tex">K</script> 的线性层算出 logits。</p>
+<h2 id="展平"><a href="#展平" class="headerlink" title="展平"></a>展平</h2><p><strong>展平（Flatten）</strong> 直接把 <script type="math/tex">C</script> 张 <script type="math/tex">H\times W</script> 特征图里的所有像素按顺序排成一条长度为 <script type="math/tex">C\cdot H\cdot W</script> 的长向量，再接矩阵形状 <script type="math/tex">(CHW)\times K</script> 的线性层。虽然保留了全部空间位置的响应值，但一旦末层尺寸稍大，分类层权重就会占掉全网绝大部分参数，极易过拟合，且权重矩阵行数写死，导致网络只能接收固定分辨率输入。</p>
+<h2 id="全局平均池化"><a href="#全局平均池化" class="headerlink" title="全局平均池化"></a>全局平均池化</h2><p><strong>全局平均池化（Global Average Pooling, GAP）</strong> 不再按坐标逐一展平，而是对每一张 <script type="math/tex">H\times W</script> 特征图的所有像素求一个算术平均，把每张图压成一个标量，从而把 <script type="math/tex">C\times H\times W</script> 直接浓缩为长度为 <script type="math/tex">C</script> 的向量（如 <a href="&#x2F;2026&#x2F;10&#x2F;27&#x2F;Residual-Networks&#x2F;#末端池化" class="wikilink">残差网络</a>），随后仅需 <script type="math/tex">C\times K</script> 的极轻量线性分类层即可兼容任意输入分辨率。两种方式对比如下：</p>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>展平（Flatten）</th>
+<th>全局平均池化（GAP）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>空间压缩方式</td>
+<td>所有 <script type="math/tex">C\cdot H\cdot W</script> 个数值按顺序排成一列</td>
+<td>每张特征图跨全平面 <script type="math/tex">H\times W</script> 求算术均值</td>
+</tr>
+<tr>
+<td>输出一维向量长度</td>
+<td><script type="math/tex">C\cdot H\cdot W</script></td>
+<td><script type="math/tex">C</script></td>
+</tr>
+<tr>
+<td>分类线性层权重数</td>
+<td><script type="math/tex">(C\cdot H\cdot W)\times K</script></td>
+<td><script type="math/tex">C\times K</script></td>
+</tr>
+<tr>
+<td>输入分辨率约束</td>
+<td>必须固定 <script type="math/tex">H</script> 和 <script type="math/tex">W</script></td>
+<td>不绑定 <script type="math/tex">H</script> 与 <script type="math/tex">W</script>，可适配多分辨率输入</td>
+</tr>
+</tbody></table>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://eliano64.github.io">Eliano</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://eliano64.github.io/2026/10/27/CNN/">https://eliano64.github.io/2026/10/27/CNN/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://eliano64.github.io" target="_blank">Elian's blog page</a>！</span></div></div><div class="tag_share"><div class="post-share"><div class="social-share" data-image="https://avatars.githubusercontent.com/u/149126004?v=4" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related" href="/2026/10/26/Weight-Initialization-And-Variance/" title="Weight Initialization And Variance"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">Weight Initialization And Variance</div></div><div class="info-2"><div class="info-item-1">初始化的目标权重初始化决定训练第 0 步的参数取值，需同时满足三个目标：  打破对称性：同层不同单元能学出不同特征，不退化为重复副本。 维持前向方差：信号逐层传递时不呈指数膨胀或衰减至零。 稳定反向梯度：误差连乘时不出现剧烈爆炸或归零。  训练开始后的分布漂移不归初始化控制，相关机制见 Norm。 对称性若同层各单元的输入权重向量、输出连接、偏置与优化器状态完全相同，则各单元在前向输出与反向梯度上完全一致，参数更新后依然相同，整层退化为单一单元。实践中通过随机初始化权重打破输入侧对称性；偏置通常直接初始化为 0，因为各单元的权重已不相同，同一输入下的预激活与梯度自然分开。全零初始化仅在无隐藏单元区分需求的单层线性或逻辑回归模型上可行。 前向方差传播考虑线性层中单个输出单元的预激活：设 \text{fan\_in}（记作 n）为该单元接收的输入个数，\text{fan\_out} 为本层输出单元个数，输入分量 x_j 与权重 w_{ij} 均零均值、相互独立且同层各坐标同方差，预激活 z_i 的方差满足： z_i = \sum_{j=1}^{n} w_{ij} x_j...</div></div></div></a><a class="pagination-related" href="/2026/10/27/Residual-Networks/" title="Residual Networks"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">Residual Networks</div></div><div class="info-2"><div class="info-item-1">退化现象直接把普通卷积网络从十几层堆深到五六十层时，不仅测试误差会变差，连训练集误差本身也会反过来高于较浅的模型。 既然在已知训练集上都拟合不好，说明问题并非过拟合，而是深度堆叠后梯度下降难以把参数优化到理想位置，这一现象称为退化（Degradation） 。 残差网络（Residual Network, ResNet） 不再让每层直接拟合完整的目标输出，而是把输入原样传到块尾，只学习目标输出与输入之间的差值。一旦前面的层已经提取出理想特征，后续层只需将分支权重学成 0（即零差值），就能直接沿用前层结果，从而保证加深网络至少不会让表现变差。 整体结构残差网络（Residual Network, ResNet） 由入口下采样层、4 个串联的残差块阶段（Stage 1 至 Stage 4）以及末端分类头组成：输入图像先穿过浅层宽核卷积与池化快速缩小高宽，再连续经过 4 个结构整齐的阶段逐步提取高层特征。同一阶段内所有块保持特征图形状不变；每次跨入下一阶段时，由该阶段第 1...</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/2026/10/27/Residual-Networks/" title="Residual Networks"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-10-27</div><div class="info-item-2">Residual Networks</div></div><div class="info-2"><div class="info-item-1">退化现象直接把普通卷积网络从十几层堆深到五六十层时，不仅测试误差会变差，连训练集误差本身也会反过来高于较浅的模型。 既然在已知训练集上都拟合不好，说明问题并非过拟合，而是深度堆叠后梯度下降难以把参数优化到理想位置，这一现象称为退化（Degradation） 。 残差网络（Residual Network, ResNet） 不再让每层直接拟合完整的目标输出，而是把输入原样传到块尾，只学习目标输出与输入之间的差值。一旦前面的层已经提取出理想特征，后续层只需将分支权重学成 0（即零差值），就能直接沿用前层结果，从而保证加深网络至少不会让表现变差。 整体结构残差网络（Residual Network, ResNet） 由入口下采样层、4 个串联的残差块阶段（Stage 1 至 Stage 4）以及末端分类头组成：输入图像先穿过浅层宽核卷积与池化快速缩小高宽，再连续经过 4 个结构整齐的阶段逐步提取高层特征。同一阶段内所有块保持特征图形状不变；每次跨入下一阶段时，由该阶段第 1...</div></div></div></a></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="https://avatars.githubusercontent.com/u/149126004?v=4" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Eliano</div><div class="author-info-description"></div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">332</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">12</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/Eliano64"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%85%A8%E8%BF%9E%E6%8E%A5%E7%9A%84%E5%B1%80%E9%99%90"><span class="toc-text">全连接的局限</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%95%B4%E4%BD%93%E7%BB%93%E6%9E%84"><span class="toc-text">整体结构</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%8D%B7%E7%A7%AF%E5%B1%82"><span class="toc-text">卷积层</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B1%80%E9%83%A8%E8%BF%9E%E6%8E%A5"><span class="toc-text">局部连接</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9D%83%E9%87%8D%E5%85%B1%E4%BA%AB"><span class="toc-text">权重共享</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%95%E9%80%9A%E9%81%93%E8%AE%A1%E7%AE%97"><span class="toc-text">单通道计算</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%A4%9A%E9%80%9A%E9%81%93%E6%89%A9%E5%B1%95"><span class="toc-text">多通道扩展</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%BE%93%E5%87%BA%E5%B0%BA%E5%AF%B8"><span class="toc-text">输出尺寸</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%82%E6%95%B0%E9%87%8F"><span class="toc-text">参数量</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%80%E4%BA%9B%E7%89%B9%E6%AE%8A%E7%9A%84%E5%8D%B7%E7%A7%AF%E6%96%B9%E5%BC%8F"><span class="toc-text">一些特殊的卷积方式</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%A9%BA%E6%B4%9E%E5%8D%B7%E7%A7%AF"><span class="toc-text">空洞卷积</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1%C3%971-%E5%8D%B7%E7%A7%AF"><span class="toc-text">1×1 卷积</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B7%B1%E5%BA%A6%E5%8F%AF%E5%88%86%E7%A6%BB%E5%8D%B7%E7%A7%AF"><span class="toc-text">深度可分离卷积</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%B1%A0%E5%8C%96%E5%B1%82"><span class="toc-text">池化层</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%84%9F%E5%8F%97%E9%87%8E"><span class="toc-text">感受野</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%88%86%E7%B1%BB%E5%A4%B4"><span class="toc-text">分类头</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B1%95%E5%B9%B3"><span class="toc-text">展平</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%A8%E5%B1%80%E5%B9%B3%E5%9D%87%E6%B1%A0%E5%8C%96"><span class="toc-text">全局平均池化</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/30/Array-Programming/" title="Array Programming">Array Programming</a><time datetime="2026-11-30T02:50:00.000Z" title="发表于 2026-11-30 10:50:00">2026-11-30</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/22/Regularization/" title="Regularization">Regularization</a><time datetime="2026-11-22T13:58:08.000Z" title="发表于 2026-11-22 21:58:08">2026-11-22</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/11/Transformer-Variants/" title="Transformer Variants">Transformer Variants</a><time datetime="2026-11-11T04:20:00.000Z" title="发表于 2026-11-11 12:20:00">2026-11-11</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/10/Transformer-Architecture/" title="Transformer Architecture">Transformer Architecture</a><time datetime="2026-11-10T05:35:00.000Z" title="发表于 2026-11-10 13:35:00">2026-11-10</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/10/Decoder-Workflow/" title="Decoder Workflow">Decoder Workflow</a><time datetime="2026-11-10T03:45:00.000Z" title="发表于 2026-11-10 11:45:00">2026-11-10</time></div></div></div></div><div class="card-widget card-recently-updated"><div class="item-headline"><i class="fas fa-pen"></i><span>最近修改</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/11/Transformer-Variants/" title="Transformer Variants">Transformer Variants</a><time datetime="2026-12-03T06:30:32.286Z" title="更新于 2026-12-03 14:30:32">2026-12-03</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/22/Regularization/" title="Regularization">Regularization</a><time datetime="2026-12-03T06:30:29.766Z" title="更新于 2026-12-03 14:30:29">2026-12-03</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/10/08/Gradient-Descent/" title="Gradient Descent">Gradient Descent</a><time datetime="2026-12-03T06:30:27.175Z" title="更新于 2026-12-03 14:30:27">2026-12-03</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/06/28/Graph-Subgraph/" title="Graph Subgraph">Graph Subgraph</a><time datetime="2026-12-03T05:23:00.908Z" title="更新于 2026-12-03 13:23:00">2026-12-03</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/09/Position-Encoding/" title="Position Encoding">Position Encoding</a><time datetime="2026-12-01T10:17:53.039Z" title="更新于 2026-12-01 18:17:53">2026-12-01</time></div></div></div></div></div></div></main><footer id="footer"><div id="footer-wrap"><div class="copyright">&copy;2025 - 2026 By Eliano</div><div class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.3.5</a></div><div class="footer_custom_text">All Rights Reserved.</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.3.5"></script><script src="/js/main.js?v=5.3.5"></script><div class="js-pjax"><script>(() => {
+  const loadMathjax = () => {
+    if (!window.MathJax) {
+      window.MathJax = {
+        tex: {
+          inlineMath: [['$', '$'], ['\\(', '\\)']],
+          tags: 'none',
+        },
+        chtml: {
+          scale: 1.1
+        },
+        options: {
+          enableMenu: true,
+          renderActions: {
+            findScript: [10, doc => {
+              for (const node of document.querySelectorAll('script[type^="math/tex"]')) {
+                const display = !!node.type.match(/; *mode=display/)
+                const math = new doc.options.MathItem(node.textContent, doc.inputJax[0], display)
+                const text = document.createTextNode('')
+                node.parentNode.replaceChild(text, node)
+                math.start = {node: text, delim: '', n: 0}
+                math.end = {node: text, delim: '', n: 0}
+                doc.math.push(math)
+              }
+            }, '']
+          }
+        }
+      }
+
+      const script = document.createElement('script')
+      script.src = 'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.min.js'
+      script.id = 'MathJax-script'
+      script.async = true
+      document.head.appendChild(script)
+    } else {
+      MathJax.startup.document.state(0)
+      MathJax.texReset()
+      MathJax.typesetPromise()
+    }
+  }
+
+  btf.addGlobalFn('encrypt', loadMathjax, 'mathjax')
+  window.pjax ? loadMathjax() : window.addEventListener('load', loadMathjax)
+})()</script><script>(() => {
+  const runMermaid = ele => {
+    window.loadMermaid = true
+    const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'default'
+
+    ele.forEach((item, index) => {
+      const mermaidSrc = item.firstElementChild
+      const mermaidThemeConfig = `%%{init:{ 'theme':'${theme}'}}%%\n`
+      const mermaidID = `mermaid-${index}`
+      const mermaidDefinition = mermaidThemeConfig + mermaidSrc.textContent
+
+      const renderFn = mermaid.render(mermaidID, mermaidDefinition)
+      const renderMermaid = svg => {
+        mermaidSrc.insertAdjacentHTML('afterend', svg)
+      }
+
+      // mermaid v9 and v10 compatibility
+      typeof renderFn === 'string' ? renderMermaid(renderFn) : renderFn.then(({ svg }) => renderMermaid(svg))
+    })
+  }
+
+  const codeToMermaid = () => {
+    const codeMermaidEle = document.querySelectorAll('pre > code.mermaid')
+    if (codeMermaidEle.length === 0) return
+
+    codeMermaidEle.forEach(ele => {
+      const preEle = document.createElement('pre')
+      preEle.className = 'mermaid-src'
+      preEle.hidden = true
+      preEle.textContent = ele.textContent
+      const newEle = document.createElement('div')
+      newEle.className = 'mermaid-wrap'
+      newEle.appendChild(preEle)
+      ele.parentNode.replaceWith(newEle)
+    })
+  }
+
+  const loadMermaid = () => {
+    if (false) codeToMermaid()
+    const $mermaid = document.querySelectorAll('#article-container .mermaid-wrap')
+    if ($mermaid.length === 0) return
+
+    const runMermaidFn = () => runMermaid($mermaid)
+    btf.addGlobalFn('themeChange', runMermaidFn, 'mermaid')
+    window.loadMermaid ? runMermaidFn() : btf.getScript('https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js').then(runMermaidFn)
+  }
+
+  btf.addGlobalFn('encrypt', loadMermaid, 'mermaid')
+  window.pjax ? loadMermaid() : document.addEventListener('DOMContentLoaded', loadMermaid)
+})()</script></div><script defer="defer" id="fluttering_ribbon" mobile="true" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/dist/canvas-fluttering-ribbon.min.js"></script><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/dist/activate-power-mode.min.js"></script><script>POWERMODE.colorful = true;
+POWERMODE.shake = true;
+POWERMODE.mobile = false;
+document.body.addEventListener('input', POWERMODE);
+</script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><span id="loading-status"></span><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="search-wrap"><div id="local-search-input"><div class="local-search-box"><input class="local-search-box--input" placeholder="搜索文章..." type="text"/></div></div><hr/><div id="local-search-results"></div><div id="local-search-stats-wrap"></div></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.3.5"></script></div></div><script>window.__LOCAL_HTML_CARD_LINKS__={"0-1-Knapsack-DP":"/2025/09/26/0-1-Knapsack-DP/","2024-xv6-Labs-1":"/2025/07/14/2024-xv6-Labs-1/","ARP":"/2026/07/08/ARP/","2024-xv6-labs-2":"/2025/07/21/2024-xv6-labs-2/","2024-xv6-Labs-2":"/2025/07/21/2024-xv6-labs-2/","AOE-Network-And-Critical-Path":"/2026/06/28/AOE-Network-And-Critical-Path/","Adapter":"/2025/10/18/Adapter/","Activation-Function-Comparison":"/2026/10/26/Activation-Function-Comparison/","Adjacency-Matrix":"/2026/06/28/Adjacency-Matrix/","Agorithm-Basic-Concepts":"/2026/06/27/Agorithm-Basic-Concepts/","Adjacency-List":"/2026/06/28/Adjacency-List/","Analytic-Geometry-Of-Space":"/2026/08/24/Analytic-Geometry-Of-Space/","Antiderivative-And-Riemann-Integral":"/2026/08/18/Antiderivative-And-Riemann-Integral/","Application-Models":"/2026/07/10/Application-Models/","Arithmetic-Unit-Basics":"/2026/06/30/Arithmetic-Unit-Basics/","Array-Programming":"/2026/11/30/Array-Programming/","Attention":"/2026/10/27/Attention/","Array-Storage":"/2026/06/27/Array-Storage/","Attention-In-Transformer":"/2026/11/09/Attention-In-Transformer/","Backtracking":"/2026/06/24/Backtracking/","B-Tree-And-B-Plus-Tree":"/2026/06/29/B-Tree-And-B-Plus-Tree/","Backpropagation-Chain-Rule":"/2026/10/26/Backpropagation-Chain-Rule/","Balanced-Binary":"/2026/06/29/Balanced-Binary/","Best-Time-To-Buy-And-Sell-Stock":"/2025/10/12/Best-Time-To-Buy-And-Sell-Stock/","Big-Picture-For-Computer-Network":"/2026/08/20/Big-Picture-For-Computer-Network/","Big-Integer-Arithmetic":"/2026/09/15/Big-Integer-Arithmetic/","Big-Picture-For-IO":"/2026/08/15/Big-Picture-For-IO/","Binary-Constraint-Matching":"/2025/11/12/Binary-Constraint-Matching/","Binary-Search-Tree":"/2026/06/29/Binary-Search-Tree/","Binary-Tree-Storage":"/2026/06/27/Binary-Tree-Storage/","Binary-Tree":"/2026/06/27/Binary-Tree/","Binary-Tree-Traversal":"/2026/06/27/Binary-Tree-Traversal/","Boyer-Moore-Majority-Vote":"/2026/09/15/Boyer-Moore-Majority-Vote/","Bridge":"/2025/10/18/Bridge/","Buffer-Pool-Project-Study":"/2025/08/04/Buffer-Pool-Project-Study/","Builder":"/2025/10/12/Builder/","Bus-Timing":"/2026/07/03/Bus-Timing/","Bus-Overview":"/2026/07/03/Bus-Overview/","Bus-Performance":"/2026/07/03/Bus-Performance/","C-And-Cpp-Compilation":"/2026/06/24/C-And-Cpp-Compilation/","CNN":"/2026/10/27/CNN/","CISC-And-RISC":"/2026/07/02/CISC-And-RISC/","CDMA-Code-Division-Multiplexing":"/2026/07/07/CDMA-Code-Division-Multiplexing/","CPU-Datapath":"/2026/07/02/CPU-Datapath/","CPU-Modes":"/2026/07/10/CPU-Modes/","CPU-Multiprocessor-And-Hardware-Multithreading":"/2026/07/03/CPU-Multiprocessor-And-Hardware-Multithreading/","CPU-Pipeline":"/2026/07/03/CPU-Pipeline/","CPU-Scheduling-Metrics":"/2026/07/04/CPU-Scheduling-Metrics/","CPU-Scheduling":"/2026/07/04/CPU-Scheduling/","CPU-Structure":"/2026/07/10/CPU-Structure/","Cesaro-Mean-Theorem":"/2026/08/25/Cesaro-Mean-Theorem/","Chain-Of-Responsibility":"/2025/11/08/Chain-Of-Responsibility/","Channel-Capacity-Nyquist-Shannon":"/2026/07/07/Channel-Capacity-Nyquist-Shannon/","Cache-Memory":"/2026/07/01/Cache-Memory/","Cigarette-Smokers-Problem":"/2026/07/06/Cigarette-Smokers-Problem/","Circular-Linked-List":"/2026/06/27/Circular-Linked-List/","Closest-Equal-Element-Queries":"/2025/11/01/Closest-Equal-Element-Queries/","Circular-Queue":"/2026/06/27/Circular-Queue/","Combinatorial-Thinking-In-Data-Structures":"/2026/06/30/Combinatorial-Thinking-In-Data-Structures/","Command":"/2025/11/08/Command/","Common-Trigonometric-Identities":"/2026/08/18/Common-Trigonometric-Identities/","Complete-Graph":"/2026/06/28/Complete-Graph/","Composite":"/2025/10/25/Composite/","Computer-Network-Overview":"/2026/07/06/Computer-Network-Overview/","Computer-System-Overview":"/2026/06/30/Computer-System-Overview/","Counting-Sort":"/2026/06/29/Counting-Sort/","Contiguous-Memory-Allocation":"/2026/07/01/Contiguous-Memory-Allocation/","DAG-And-AOV-Network":"/2026/06/28/DAG-And-AOV-Network/","DHCP":"/2026/07/08/DHCP/","Data-And-Data-Elements":"/2026/06/27/Data-And-Data-Elements/","Data-Link-Layer-Functions":"/2026/07/07/Data-Link-Layer-Functions/","Data-Preprocessing":"/2026/10/08/Data-Preprocessing/","Cpp-STL":"/2026/06/24/Cpp-STL/","Data-Structure-Three-Elements":"/2026/06/27/Data-Structure-Three-Elements/","Data-Type-And-ADT":"/2026/06/27/Data-Type-And-ADT/","Deadlock-Basics-And-Necessary-Conditions":"/2026/07/06/Deadlock-Basics-And-Necessary-Conditions/","Deadlock-Handling-Strategies":"/2026/07/06/Deadlock-Handling-Strategies/","Decision-Tree":"/2026/10/09/Decision-Tree/","Decoder-Workflow":"/2026/11/10/Decoder-Workflow/","Decorator":"/2025/10/25/Decorator/","Deep-Learning-Study-Route":"/2026/10/26/Deep-Learning-Study-Route/","Deep-Learning-Training-Pipeline":"/2026/10/26/Deep-Learning-Training-Pipeline/","Deque":"/2026/06/27/Deque/","Device-Independence":"/2026/07/03/Device-Independence/","Difference-Array":"/2025/09/26/Difference-Array/","Differential-Equations":"/2026/08/18/Differential-Equations/","Dining-Philosophers-Problem":"/2026/07/06/Dining-Philosophers-Problem/","Directory":"/2026/07/03/Directory/","Disk-Management":"/2026/07/03/Disk-Management/","Distribution-And-Numerical-Characteristics":"/2026/09/05/Distribution-And-Numerical-Characteristics/","Docker":"/2025/09/26/Docker/","Domain-Name-System":"/2026/07/10/Domain-Name-System/","Doubly-Linked-List":"/2026/06/27/Doubly-Linked-List/","Email-System":"/2026/07/10/Email-System/","Dynamic-Programming":"/2026/06/24/Dynamic-Programming/","Encoder-Workflow":"/2026/11/10/Encoder-Workflow/","Encoder-Decoder-And-Seq2Seq":"/2026/10/27/Encoder-Decoder-And-Seq2Seq/","Encoding-And-Modulation":"/2026/07/07/Encoding-And-Modulation/","Ensemble-Learning":"/2026/10/09/Ensemble-Learning/","Error-Control-Coding":"/2026/07/07/Error-Control-Coding/","Ethernet":"/2026/07/07/Ethernet/","Exchange-Sorts":"/2026/06/29/Exchange-Sorts/","Expression-Evaluation-With-Stack":"/2026/06/27/Expression-Evaluation-With-Stack/","Facade":"/2025/10/25/Facade/","Exception-And-Interrupt":"/2026/07/03/Exception-And-Interrupt/","File-Transfer-Protocol":"/2026/07/10/File-Transfer-Protocol/","External-Storage":"/2026/07/03/External-Storage/","File-System":"/2026/07/03/File-System/","Floating-Point-Numbers":"/2026/06/30/Floating-Point-Numbers/","File":"/2026/07/03/File/","Flyweight":"/2025/10/31/Flyweight/","Flow-Control":"/2026/07/07/Flow-Control/","From-Perceptron-To-MLP":"/2026/10/26/From-Perceptron-To-MLP/","Function-Calls-And-Stack-Frames":"/2026/07/02/Function-Calls-And-Stack-Frames/","Geometric-Properties-Of-Functions":"/2026/07/20/Geometric-Properties-Of-Functions/","Function-Limits-And-Continuity":"/2026/07/18/Function-Limits-And-Continuity/","Go-Environment-Management":"/2026/09/15/Go-Environment-Management/","Git-Commands":"/2026/06/24/Git-Commands/","Gradient-Descent":"/2026/10/08/Gradient-Descent/","Graph-Connectivity-And-Components":"/2026/06/28/Graph-Connectivity-And-Components/","Graph-Definition":"/2026/06/28/Graph-Definition/","Graph-Basic-Operations":"/2026/06/28/Graph-Basic-Operations/","Graph-Path-And-Distance":"/2026/06/28/Graph-Path-And-Distance/","Graph-Degree":"/2026/06/28/Graph-Degree/","Graph-Subgraph":"/2026/06/28/Graph-Subgraph/","Graphs-Of-Functions":"/2026/07/26/Graphs-Of-Functions/","Graph-Relation-Concepts-Table":"/2026/06/28/Graph-Relation-Concepts-Table/","Graph-Traversal":"/2026/06/28/Graph-Traversal/","Higher-Order-Derivatives":"/2026/07/18/Higher-Order-Derivatives/","Hardwired-Control-Unit":"/2026/07/02/Hardwired-Control-Unit/","HTTP":"/2026/09/15/HTTP/","Hash-Table":"/2026/06/29/Hash-Table/","How-To-Read-A-Paper":"/2026/10/22/How-To-Read-A-Paper/","How-To-Calculate-Determinants":"/2026/08/30/How-To-Calculate-Determinants/","How-To-Calculate-Integrals":"/2026/08/09/How-To-Calculate-Integrals/","How-To-Calculate-SCC":"/2026/06/28/How-To-Calculate-SCC/","How-To-Read-A-Project":"/2026/10/25/How-To-Read-A-Project/","Huffman-Tree":"/2026/06/27/Huffman-Tree/","IO-API":"/2026/08/13/IO-API/","Hungarian-Algorithm":"/2026/06/24/Hungarian-Algorithm/","ICMP":"/2026/07/08/ICMP/","IO-Control-Methods":"/2026/07/03/IO-Control-Methods/","IO-Software-Hierarchy":"/2026/07/03/IO-Software-Hierarchy/","IO-Device-And-Controllers":"/2026/07/03/IO-Device-And-Controllers/","IP-Forwarding":"/2026/07/08/IP-Forwarding/","IP-Multicast":"/2026/07/08/IP-Multicast/","IPC":"/2026/07/04/IPC/","IPv4-Addressing":"/2026/07/08/IPv4-Addressing/","IPv6":"/2026/07/08/IPv6/","IPv4-Datagram":"/2026/07/08/IPv4-Datagram/","Implementation-Of-Memory-With-RAM":"/2026/06/30/Implementation-Of-Memory-With-RAM/","Improper-Integral":"/2026/07/26/Improper-Integral/","Infinite-Series":"/2026/08/25/Infinite-Series/","Insertion-Sorts":"/2026/06/29/Insertion-Sorts/","Instruction-Addressing-Modes":"/2026/07/02/Instruction-Addressing-Modes/","Instruction-Cycle":"/2026/07/10/Instruction-Cycle/","Inverse-Matrix":"/2026/09/07/Inverse-Matrix/","Instruction-System-Basics":"/2026/07/02/Instruction-System-Basics/","Integer-Multiplication-And-Division":"/2026/06/30/Integer-Multiplication-And-Division/","Iterator":"/2025/11/08/Iterator/","JWT":"/2025/11/14/JWT/","Josephus-Problem":"/2026/09/15/Josephus-Problem/","K-Way-Merge":"/2026/06/29/K-Way-Merge/","KMP":"/2026/06/27/KMP/","JavaScript":"/2026/06/26/JavaScript/","LCA":"/2026/06/24/LCA/","LAN":"/2026/08/05/LAN/","LSTM-And-GRU":"/2026/10/27/LSTM-And-GRU/","Linear-List-Definition-And-Operations":"/2026/06/27/Linear-List-Definition-And-Operations/","Linear-Regression":"/2026/10/08/Linear-Regression/","Linearity-Structural-Search":"/2026/06/28/Linearity-Structural-Search/","Linked-Queue":"/2026/06/27/Linked-Queue/","Linear-Space":"/2026/09/06/Linear-Space/","Linked-Stack":"/2026/06/27/Linked-Stack/","Logical-Structure-Types":"/2026/06/27/Logical-Structure-Types/","Learning-Rate-Schedule":"/2026/10/12/Learning-Rate-Schedule/","Machine-Learning-Overview":"/2026/10/05/Machine-Learning-Overview/","Matrix-Square-Roots":"/2026/09/02/Matrix-Square-Roots/","Maximum-Common-Elements":"/2026/09/15/Maximum-Common-Elements/","Media-Access-Control":"/2026/07/07/Media-Access-Control/","Logistic-Regression":"/2026/10/09/Logistic-Regression/","Mean-Value-Theorem":"/2026/07/26/Mean-Value-Theorem/","Mediator":"/2025/11/14/Mediator/","Memento":"/2025/11/14/Memento/","Memory-Management-Overview":"/2026/07/01/Memory-Management-Overview/","Memory-System-Overview":"/2026/06/30/Memory-System-Overview/","Merge-Sort":"/2026/06/29/Merge-Sort/","Minimum-Spanning-Tree":"/2026/06/28/Minimum-Spanning-Tree/","Microprogrammed-Control-Unit":"/2026/07/02/Microprogrammed-Control-Unit/","Mobile-IP":"/2026/07/08/Mobile-IP/","Model-Evaluation":"/2026/10/09/Model-Evaluation/","Model-Memory-Estimation":"/2026/10/30/Model-Memory-Estimation/","Monotonic-Stack":"/2025/07/21/Monotonic-Stack/","Multi-Head-Attention":"/2026/11/10/Multi-Head-Attention/","Multiplexing-Technologies":"/2026/07/07/Multiplexing-Technologies/","Multivariable-Differentiation":"/2026/08/18/Multivariable-Differentiation/","Multiprocessor-Scheduling":"/2026/07/04/Multiprocessor-Scheduling/","Multivariable-Function-Property-Relations":"/2026/08/09/Multivariable-Function-Property-Relations/","Monitor":"/2026/07/06/Monitor/","Naive-Pattern-Matching":"/2026/06/27/Naive-Pattern-Matching/","Natural-Language-Processing":"/2026/10/27/Natural-Language-Processing/","Network-Congestion-Control":"/2026/07/08/Network-Congestion-Control/","Network-Layered-Architecture":"/2026/07/06/Network-Layered-Architecture/","Network-Performance-Metrics":"/2026/07/10/Network-Performance-Metrics/","Network-Layer-Services":"/2026/07/08/Network-Layer-Services/","Network-Protocols-Services":"/2026/07/06/Network-Protocols-Services/","Network-Switching":"/2026/07/10/Network-Switching/","Nginx":"/2025/11/29/Nginx/","Norm":"/2026/10/26/Norm/","Number-In-Machine":"/2026/07/24/Number-In-Machine/","Number-System":"/2026/06/30/Number-System/","OS-Boot":"/2026/07/10/OS-Boot/","Number-In-C":"/2026/07/24/Number-In-C/","OS-Characteristics":"/2026/07/17/OS-Characteristics/","OS-Overview":"/2026/07/10/OS-Overview/","OS-Kernel":"/2026/07/10/OS-Kernel/","Observer":"/2025/11/14/Observer/","OS-VMM":"/2026/07/10/OS-VMM/","On-AI-And-Learning":"/2026/10/25/On-AI-And-Learning/","Orthogonal-List-And-Adjacency-Multilist":"/2026/06/28/Orthogonal-List-And-Adjacency-Multilist/","Output-Sequences":"/2026/06/27/Output-Sequences/","Page-Replacement-Algorithms":"/2026/07/02/Page-Replacement-Algorithms/","PPP":"/2026/07/07/PPP/","Paging-And-Segmentation":"/2026/07/01/Paging-And-Segmentation/","Parentheses-Matching":"/2026/06/27/Parentheses-Matching/","Physical-Layer-Basic-Concepts":"/2026/07/07/Physical-Layer-Basic-Concepts/","Physical-Layer-Transmission-Media":"/2026/07/07/Physical-Layer-Transmission-Media/","Physical-Layer-Transmission-Modes":"/2026/07/07/Physical-Layer-Transmission-Modes/","Position-Encoding":"/2026/11/09/Position-Encoding/","Prefix-Sum":"/2026/06/24/Prefix-Sum/","Private-Networks":"/2026/07/08/Private-Networks/","Probability":"/2026/09/05/Probability/","Process-Address-Space":"/2026/07/24/Process-Address-Space/","Process-Scheduling":"/2026/07/04/Process-Scheduling/","Process-Synchronization-And-Mutual-Exclusion":"/2026/07/06/Process-Synchronization-And-Mutual-Exclusion/","Power-Series":"/2026/08/25/Power-Series/","Prototype":"/2025/10/17/Prototype/","Process":"/2026/07/04/Process/","Producer-Consumer-Problem":"/2026/07/06/Producer-Consumer-Problem/","Proxy":"/2025/10/31/Proxy/","Python-Environment-Management":"/2026/09/15/Python-Environment-Management/","Queue-Applications":"/2026/06/27/Queue-Applications/","Queue-Definition-And-Operations":"/2026/06/27/Queue-Definition-And-Operations/","Radix-Sort":"/2026/06/29/Radix-Sort/","Rank":"/2026/09/03/Rank/","Readers-Writers-Problem":"/2026/07/06/Readers-Writers-Problem/","Recurrent-Neural-Networks":"/2026/10/27/Recurrent-Neural-Networks/","Realtime-Web-Communication":"/2026/09/15/Realtime-Web-Communication/","Recursion-To-Loop-With-Stack":"/2026/04/15/Recursion-To-Loop-With-Stack/","Recursion":"/2026/06/27/Recursion/","Regret-Heap":"/2025/09/26/Regret-Heap/","Reliable-Transmission":"/2026/07/07/Reliable-Transmission/","Regularization":"/2026/11/22/Regularization/","Remote-File-Transfer":"/2026/06/24/Remote-File-Transfer/","Replacement-Selection-Sort":"/2026/06/29/Replacement-Selection-Sort/","Optimal-Merge-Tree":"/2026/06/29/Replacement-Selection-Sort/","Residual-Networks":"/2026/10/27/Residual-Networks/","Reverse-Linked-List":"/2025/09/26/Reverse-Linked-List/","Routing-Algorithms-And-Protocols":"/2026/07/08/Routing-Algorithms-And-Protocols/","Router-Architecture":"/2026/07/08/Router-Architecture/","SSD-And-Flash-Storage":"/2026/07/03/SSD-And-Flash-Storage/","SSH":"/2026/06/24/SSH/","Scheduling-Algorithms":"/2026/07/04/Scheduling-Algorithms/","Search-Definition":"/2026/06/28/Search-Definition/","Selection-Sorts":"/2026/06/29/Selection-Sorts/","Semaphores":"/2026/07/06/Semaphores/","Sequence-Limits":"/2026/07/18/Sequence-Limits/","Sequential-List-Insert-Delete":"/2026/06/27/Sequential-List-Insert-Delete/","Sequential-List-Storage":"/2026/06/27/Sequential-List-Storage/","Sequential-List-Search":"/2026/06/27/Sequential-List-Search/","Sequential-Stack":"/2026/06/27/Sequential-Stack/","Sequential-List-VS-Linked-List":"/2026/06/27/Sequential-List-VS-Linked-List/","Shared-Stack":"/2026/06/27/Shared-Stack/","Shortest-Path-Algorithms":"/2026/06/28/Shortest-Path-Algorithms/","Signal":"/2026/07/04/Signal/","Sieve-Of-Eratosthenes":"/2025/08/24/Sieve-Of-Eratosthenes/","Simple-Graph-And-Multigraph":"/2026/06/28/Simple-Graph-And-Multigraph/","Single-Variable-Differentiation":"/2026/07/18/Single-Variable-Differentiation/","Singleton":"/2025/08/24/Singleton/","Singly-Linked-List-Definition":"/2026/06/27/Singly-Linked-List-Definition/","Singly-Linked-List-Insert-Delete":"/2026/06/27/Singly-Linked-List-Insert-Delete/","Singly-Linked-List-Search-And-Build":"/2026/06/27/Singly-Linked-List-Search-And-Build/","Slider-Window":"/2025/10/12/Slider-Window/","Sliding-Window":"/2026/07/07/Sliding-Window/","Software-Defined-Networking":"/2026/07/08/Software-Defined-Networking/","Sorting":"/2026/06/29/Sorting/","External-Sorting":"/2026/06/29/Sorting/","Space-Complexity":"/2026/06/27/Space-Complexity/","Stack-Definition-And-Operations":"/2026/06/27/Stack-Definition-And-Operations/","Sparse-And-Dense-Graph":"/2026/06/28/Sparse-And-Dense-Graph/","Spanning-Tree":"/2026/06/28/Spanning-Tree/","State":"/2025/11/22/State/","Static-Linked-List":"/2026/06/27/Static-Linked-List/","Storage-Structure-Types":"/2026/06/27/Storage-Structure-Types/","Statistics":"/2026/09/05/Statistics/","Strategy":"/2025/11/22/Strategy/","String-Definition-And-Operations":"/2026/06/27/String-Definition-And-Operations/","String-Storage":"/2026/06/27/String-Storage/","Subsequence-Check":"/2025/09/26/Subsequence-Check/","System-Call":"/2026/07/10/System-Call/","TCP-Congestion-Control":"/2026/07/09/TCP-Congestion-Control/","TCP-Connection-Management":"/2026/07/09/TCP-Connection-Management/","TCP-Reliable-Transmission":"/2026/07/09/TCP-Reliable-Transmission/","TCP-Flow-Control":"/2026/07/09/TCP-Flow-Control/","TCP-Segment":"/2026/07/09/TCP-Segment/","Tarjan-Algorithm":"/2026/06/24/Tarjan-Algorithm/","Thread":"/2026/07/04/Thread/","Template":"/2025/11/22/Template/","Threaded-Binary-Tree":"/2026/06/27/Threaded-Binary-Tree/","Topological-Sorting":"/2026/06/28/Topological-Sorting/","Time-Complexity":"/2026/06/27/Time-Complexity/","Transformer-Architecture":"/2026/11/10/Transformer-Architecture/","Training":"/2026/10/26/Training/","Transport-Layer":"/2026/07/09/Transport-Layer/","Transformer-Variants":"/2026/11/11/Transformer-Variants/","Tree-As-Graph-Special-Form":"/2026/06/28/Tree-As-Graph-Special-Form/","Tree-Basic-Concepts":"/2026/06/27/Tree-Basic-Concepts/","Undirected-And-Directed-Graph":"/2026/06/28/Undirected-And-Directed-Graph/","Tree-Forest-And-Binary-Tree-Conversion":"/2026/06/27/Tree-Forest-And-Binary-Tree-Conversion/","UDP-Datagram":"/2026/07/09/UDP-Datagram/","Union-Find":"/2026/06/27/Union-Find/","VLAN":"/2026/07/07/VLAN/","Unsupervised-Learning":"/2026/10/10/Unsupervised-Learning/","Trie":"/2025/08/24/Trie/","Virtual-Memory-And-Demand-Paging":"/2026/07/01/Virtual-Memory-And-Demand-Paging/","Visitor":"/2025/11/29/Visitor/","Weight-Initialization-And-Variance":"/2026/10/26/Weight-Initialization-And-Variance/","Weighted-Graph":"/2026/06/28/Weighted-Graph/","WLAN":"/2026/07/07/WLAN/","Word-Embeddings":"/2026/10/27/Word-Embeddings/","World-Wide-Web":"/2026/09/15/World-Wide-Web/","mmap":"/2026/07/02/mmap/","factory-method-abstract-factory":"/2025/10/03/factory-method-abstract-factory/","Factory-Method-Abstract-Factory":"/2025/10/03/factory-method-abstract-factory/","vLLM":"/2026/10/25/vLLM/","x86-Assembly-Basics":"/2026/07/02/x86-Assembly-Basics/"};(function(){window.addEventListener('message',function(e){var d=e.data;if(!d||d.type!=='local-html-card-open'||typeof d.file!=='string')return;var links=window.__LOCAL_HTML_CARD_LINKS__||{};var url=links[d.file];if(!url)return;if(d.heading)url+='#'+encodeURIComponent(d.heading);window.location.href=url;});})();</script></body></html>

@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ResNet 整体架构</title>
+<style>
+:root{
+--bg:#ffffff; --fg:#1f2937; --muted:#5f6b7c; --line:#c7d2e1; --panel:#f8fafc;
+--accent:#3b5bdb; --accentInk:#ffffff; --hi:#dfe8ff; --node:#ffffff; --res:#7f8ca3;
+}
+@media (prefers-color-scheme:dark){
+:root{
+--bg:#1f2633; --fg:#f5f8fd; --muted:#c4cfdd; --line:#61718a; --panel:#2b3547;
+--accent:#a8bcff; --accentInk:#16203a; --hi:#34445e; --node:#2f3a4e; --res:#94a3b8;
+}
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg)}
+body{padding:12px;max-width:960px;margin:0 auto;color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Noto Sans SC","Microsoft YaHei",sans-serif}
+h1{font-size:20px;margin:0 0 2px}
+p{margin:4px 0}
+.sub{color:var(--muted);font-size:13.5px;margin:0 0 8px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.ctl{font-size:12.5px;color:var(--muted);letter-spacing:.02em}
+button{font:inherit;font-size:13.5px;padding:5px 11px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accentInk)}
+#stepLabel{font-size:14px;color:var(--muted);min-width:44px;text-align:center}
+svg{display:block;width:100%;height:auto;max-width:100%}
+.box{fill:var(--node);stroke:var(--line);stroke-width:1.1}
+.box.hi{fill:var(--hi);stroke:var(--accent)}
+.box.soft{fill:var(--panel)}
+.stack{fill:none;stroke:var(--line);stroke-width:1.2;stroke-dasharray:6 4}
+.ttl{font-size:13.5px;font-weight:700;fill:var(--fg)}
+.lbl{font-size:13.5px;fill:var(--fg)}
+.small{font-size:12.5px;fill:var(--muted)}
+.cs{font-size:12.5px;fill:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.arrow{stroke:var(--res);stroke-width:1.3;fill:none;marker-end:url(#ah)}
+.wire{stroke:var(--res);stroke-width:1.5;fill:none;marker-end:url(#ah)}
+.arc{fill:none;stroke:var(--res);stroke-width:1.3;marker-end:url(#ah)}
+.arc.dash{stroke-dasharray:5 4}
+.grad{stroke:var(--accent);stroke-width:1.8;fill:none;marker-end:url(#ah2)}
+.grad.hot{stroke-width:2.8}
+.gradLbl{font-size:12.5px;fill:var(--accent);font-weight:600}
+.adder{fill:var(--panel);stroke:var(--accent);stroke-width:1.6}
+.node{cursor:pointer;outline:none}
+.node:hover .box,.node:focus-visible .box,.node:hover .adder,.node:focus-visible .adder{stroke:var(--accent);stroke-width:2}
+.node:hover .lbl,.node:focus-visible .lbl,.node:hover .ttl,.node:focus-visible .ttl,.node:hover .cs,.node:focus-visible .cs{fill:var(--accent)}
+[data-step]{opacity:1;transition:opacity .15s}
+svg[data-focus="1"] [data-step]:not([data-step="1"]),
+svg[data-focus="2"] [data-step]:not([data-step="2"]),
+svg[data-focus="3"] [data-step]:not([data-step="3"]),
+svg[data-focus="4"] [data-step]:not([data-step="4"]),
+svg[data-focus="5"] [data-step]:not([data-step="5"]){opacity:.45}
+.tip{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:8px;margin-top:8px;min-height:44px;font-size:13.5px}
+.tip b{color:var(--accent)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:8px}
+.card{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:8px 10px;min-width:0}
+.card h2{font-size:12.5px;font-weight:600;color:var(--muted);margin:0 0 4px;letter-spacing:.02em}
+.big{font-size:14px;font-weight:600;margin:0 0 3px;overflow-wrap:anywhere}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:var(--muted);margin:0 0 3px;overflow-wrap:anywhere}
+.note{font-size:12.5px;color:var(--muted);margin:0;overflow-wrap:anywhere}
+.big[data-active="true"],.mono[data-active="true"]{color:var(--accent)}
+.status{color:var(--muted);font-size:12px;margin-top:4px;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<h1>ResNet 整体架构</h1>
+<p class="sub">上方是 4 个阶段的主干，下方是残差块内部电路。悬停看说明，点击跳到对应笔记；切换步骤只高亮当前数据流。</p>
+
+<div class="controls" role="group" aria-label="步骤控制">
+  <button id="prev" type="button">上一步</button>
+  <span id="stepLabel" aria-live="polite">1 / 5</span>
+  <button id="next" type="button">下一步</button>
+</div>
+
+<div class="controls" role="group" aria-label="模型选择">
+  <span class="ctl">模型</span>
+  <button type="button" data-variant="resnet18" aria-pressed="true">ResNet-18</button>
+  <button type="button" data-variant="resnet34" aria-pressed="false">ResNet-34</button>
+  <button type="button" data-variant="resnet50" aria-pressed="false">ResNet-50</button>
+</div>
+
+<div class="controls" role="group" aria-label="块内次序">
+  <span class="ctl">次序</span>
+  <button type="button" data-ordering="post" aria-pressed="true">原始后激活 (Post-act)</button>
+  <button type="button" data-ordering="pre" aria-pressed="false">预激活 (Pre-act)</button>
+</div>
+
+<div class="controls" role="group" aria-label="捷径方式">
+  <span class="ctl">捷径</span>
+  <button type="button" data-shortcut="identity" aria-pressed="true">恒等相加 S(x)=x</button>
+  <button type="button" data-shortcut="proj" aria-pressed="false">1×1 s=2 投影</button>
+</div>
+
+<svg id="arch" viewBox="0 0 840 440" role="img" aria-label="ResNet 主干与残差块内部结构">
+  <defs>
+    <marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="var(--res)"/></marker>
+    <marker id="ah2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="var(--accent)"/></marker>
+  </defs>
+
+  <!-- ===== 上区：宏观主干 ===== -->
+  <text class="small" x="16" y="22">① 主干：下采样与通道翻倍</text>
+
+  <g class="node" data-step="1" data-note="CNN" data-heading="卷积层" data-desc="输入：3 通道 RGB 图像，空间尺寸 224×224。" tabindex="0" role="button">
+    <rect class="box" x="16" y="66" width="72" height="44" rx="6"/>
+    <text class="lbl" x="52" y="85" text-anchor="middle">输入</text>
+    <text class="cs" x="52" y="101" text-anchor="middle">3×224×224</text>
+  </g>
+  <line class="arrow" x1="90" y1="88" x2="102" y2="88"/>
+
+  <g class="node" data-step="1" data-note="CNN" data-heading="卷积层" data-desc="Stem：7×7 Conv (s=2) 把 224×224 降到 112×112，3×3 MaxPool (s=2) 再降到 56×56，通道升到 64。" tabindex="0" role="button">
+    <rect class="box" x="104" y="52" width="104" height="72" rx="6"/>
+    <text class="ttl" x="156" y="72" text-anchor="middle">入口 Stem</text>
+    <text class="small" x="156" y="88" text-anchor="middle">7×7 Conv s2</text>
+    <text class="small" x="156" y="104" text-anchor="middle">3×3 MaxPool s2</text>
+    <text class="cs" x="156" y="119" text-anchor="middle">64×56×56</text>
+  </g>
+  <line class="arrow" x1="208" y1="88" x2="220" y2="88"/>
+
+  <g id="stageGroup"></g>
+  <line class="arrow" x1="318" y1="88" x2="333" y2="88"/>
+  <line class="arrow" x1="430" y1="88" x2="445" y2="88"/>
+  <line class="arrow" x1="542" y1="88" x2="557" y2="88"/>
+
+  <line class="arrow" x1="654" y1="88" x2="672" y2="88"/>
+  <g id="gapGroup"></g>
+
+  <!-- 阶段 1 的同尺寸恒等捷径 -->
+  <path class="arc" d="M232 52 C232 32 308 32 308 52"/>
+  <text class="small" x="270" y="28" text-anchor="middle">S(x)=x</text>
+
+  <!-- 跨阶段的 1×1 s=2 投影 -->
+  <path class="arc dash" d="M306 124 C306 148 346 148 346 124"/>
+  <path class="arc dash" d="M418 124 C418 148 458 148 458 124"/>
+  <path class="arc dash" d="M530 124 C530 148 570 148 570 124"/>
+  <text class="small" x="326" y="162" text-anchor="middle">1×1 s2</text>
+  <text class="small" x="438" y="162" text-anchor="middle">1×1 s2</text>
+  <text class="small" x="550" y="162" text-anchor="middle">1×1 s2</text>
+
+  <!-- ===== 下区：残差块内部 ===== -->
+  <rect class="stack" x="16" y="192" width="808" height="232" rx="10"/>
+  <text class="small" id="frameTitle" x="32" y="206">残差块</text>
+  <text class="small" id="frameMeta" x="808" y="206" text-anchor="end">64 通道</text>
+
+  <!-- 输入总线与分流点 -->
+  <line class="arrow" x1="26" y1="320" x2="62" y2="320"/>
+  <text class="lbl" x="22" y="312" text-anchor="start">x</text>
+  <text class="cs" x="22" y="338" text-anchor="start">C×H×W</text>
+
+  <g id="highwayGroup"></g>
+  <g id="branchGroup"></g>
+  <g id="tailGroup"></g>
+</svg>
+
+<div class="tip" id="tip" role="status" aria-live="polite"><b>提示</b> 悬停模块查看说明；点击带边框的模块跳到对应笔记。</div>
+<div class="status" id="status"></div>
+
+<section class="readout" aria-label="实时计算结果">
+  <article class="card">
+    <h2>当前阶段形状</h2>
+    <p class="big" id="r1a"></p>
+    <p class="mono" id="r1b"></p>
+    <p class="note" id="r1c"></p>
+  </article>
+  <article class="card">
+    <h2>当前检验块计算量</h2>
+    <p class="big" id="r2a"></p>
+    <p class="mono" id="r2b"></p>
+    <p class="note" id="r2c"></p>
+  </article>
+  <article class="card">
+    <h2>当前捷径方式</h2>
+    <p class="big" id="r3a"></p>
+    <p class="mono" id="r3b"></p>
+    <p class="note" id="r3c"></p>
+  </article>
+  <article class="card">
+    <h2>反向主干通路</h2>
+    <p class="big" id="r4a"></p>
+    <p class="mono" id="r4b"></p>
+    <p class="note" id="r4c"></p>
+  </article>
+</section>
+
+<script>
+"use strict";
+
+const VARIANTS = {
+  resnet18: { label: "ResNet-18", layers: [2, 2, 2, 2], block: "basic", channels: [64, 128, 256, 512] },
+  resnet34: { label: "ResNet-34", layers: [3, 4, 6, 3], block: "basic", channels: [64, 128, 256, 512] },
+  resnet50: { label: "ResNet-50", layers: [3, 4, 6, 3], block: "bottleneck", channels: [256, 512, 1024, 2048] }
+};
+const SIZES = [56, 28, 14, 7];
+const STEPS = [
+  "入口层（Stem）：7×7 Conv (s=2) 与 3×3 MaxPool (s=2) 连续两次下采样，把 3×224×224 压成 64×56×56。",
+  "阶段 1：N₁ 个同尺寸块堆叠在 56×56 上，捷径 S(x)=x 直接相加，零额外参数。",
+  "阶段 2 到 4：每次进入新阶段，高宽减半、通道翻倍；块首捷径用 1×1 Conv (s=2) 投影成目标形状后再相加。",
+  "块内：分支计算 F(x)，捷径保持无阻断通路；反向时梯度沿恒等项 I 直接回到浅层。",
+  "末端：Global Average Pooling 把 C×7×7 压成 C 维向量，再由 C×1000 线性层给出 1000 类。"
+];
+
+const state = { step: 1, variant: "resnet18", ordering: "post", shortcutMode: "identity" };
+const arch = document.getElementById("arch");
+const tipEl = document.getElementById("tip");
+const statusEl = document.getElementById("status");
+const stepLabel = document.getElementById("stepLabel");
+
+function fmt(n){ return Number(n).toLocaleString("en-US"); }
+
+function compute(s){
+  const v = VARIANTS[s.variant] || VARIANTS.resnet18;
+  const stages = v.channels.map((c, i) => ({
+    index: i + 1,
+    blocks: v.layers[i],
+    channels: c,
+    size: SIZES[i],
+    shape: c + "×" + SIZES[i] + "×" + SIZES[i]
+  }));
+  const c = stages[0].channels;
+  const inner = Math.max(1, Math.round(c / 4));
+  const basicWeights = 2 * 9 * c * c;
+  const bottleneckWeights = c * inner + 9 * inner * inner + inner * c;
+  const outC = v.channels[1];
+  const projParams = outC * c + outC;
+  return {
+    variant: s.variant,
+    label: v.label,
+    block: v.block,
+    ordering: s.ordering,
+    shortcutMode: s.shortcutMode,
+    stages: stages,
+    c: c,
+    inner: inner,
+    outC: outC,
+    basicWeights: basicWeights,
+    bottleneckWeights: bottleneckWeights,
+    projParams: projParams,
+    totalBlocks: v.layers.reduce((a, b) => a + b, 0)
+  };
+}
+
+function esc(s){
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function showTip(text){
+  tipEl.innerHTML = "<b>说明</b> " + esc(text);
+}
+function showStepTip(){
+  showTip(STEPS[state.step - 1]);
+}
+
+/* ---------- 上区：阶段节点 ---------- */
+function stageNodes(m){
+  const xs = [222, 334, 446, 558];
+  return m.stages.map((st, i) => {
+    const x = xs[i];
+    const first = i === 0;
+    const step = first ? 2 : 3;
+    const heading = first ? "残差连接" : "维度对齐";
+    const desc = first
+      ? "阶段 1 的输入与输出同形状，捷径是恒等映射 S(x)=x，不增加参数。"
+      : "进入阶段 " + st.index + " 时高宽减半、通道翻倍；块首捷径用 1×1 Conv (s=2) 投影对齐形状。";
+    return '<g class="node" data-step="' + step + '" data-note="Residual-Networks" data-heading="' + heading + '" data-desc="' + desc + '" tabindex="0" role="button">'
+      + '<rect class="box' + (first ? " hi" : "") + '" x="' + x + '" y="52" width="96" height="72" rx="6"/>'
+      + '<text class="ttl" x="' + (x + 48) + '" y="73" text-anchor="middle">Stage ' + st.index + '</text>'
+      + '<text class="small" x="' + (x + 48) + '" y="92" text-anchor="middle">×' + st.blocks + ' 块</text>'
+      + '<text class="cs" x="' + (x + 48) + '" y="114" text-anchor="middle">' + st.shape + '</text>'
+      + '</g>';
+  }).join("");
+}
+
+function gapNode(m){
+  const last = m.stages[m.stages.length - 1];
+  return '<g class="node" data-step="5" data-note="Residual-Networks" data-heading="末端池化" '
+    + 'data-desc="GAP 对每个通道求 7×7 平均，得到 ' + last.channels + ' 维向量；一层线性层输出 1000 类 logits。" tabindex="0" role="button">'
+    + '<rect class="box" x="674" y="52" width="150" height="72" rx="6"/>'
+    + '<text class="ttl" x="749" y="73" text-anchor="middle">GAP + FC</text>'
+    + '<text class="small" x="749" y="92" text-anchor="middle">avg 7×7</text>'
+    + '<text class="cs" x="749" y="114" text-anchor="middle">' + last.channels + ' → 1000</text>'
+    + '</g>';
+}
+
+/* ---------- 下区：捷径与梯度 ---------- */
+function highwayGroup(m){
+  const proj = m.shortcutMode === "proj";
+  const pre = m.ordering === "pre";
+  const heading = pre ? "预激活结构" : (proj ? "维度对齐" : "梯度通路");
+  const desc = pre
+    ? "预激活：BN 与 ReLU 都在分支内，主干只做加法，反向时梯度不被非线性截断。"
+    : (proj
+      ? "投影捷径：1×1 Conv (s=2) 把 x 映射到 C_out×H/2×W/2，再与 F(x) 逐元素相加。"
+      : "恒等捷径：S(x)=x 直接进入加法，零参数，反向梯度按单位矩阵 I 原样回传。");
+  const gradLabel = proj ? "反向梯度经 1×1 投影" : "反向梯度直通项 I";
+  let out = '<g class="node" data-step="4" data-note="Residual-Networks" data-heading="' + heading + '" data-desc="' + desc + '" tabindex="0" role="button">';
+  out += '<path class="wire" d="M62 320 V266 H610"/>';
+  if (proj){
+    out += '<rect class="box soft" x="332" y="248" width="132" height="36" rx="5"/>'
+      + '<text class="lbl" x="398" y="265" text-anchor="middle">1×1 Conv s=2</text>'
+      + '<text class="small" x="398" y="279" text-anchor="middle">' + m.c + ' → ' + m.outC + '</text>';
+  }
+  out += '<line class="grad' + (state.step === 4 ? " hot" : "") + '" x1="540" y1="234" x2="176" y2="234"/>'
+    + '<text class="gradLbl" x="370" y="224" text-anchor="middle">' + gradLabel + '</text>';
+  if (proj){
+    out += '<text class="small" x="398" y="298" text-anchor="middle">S(x) 投影对齐形状</text>';
+  } else {
+    out += '<text class="small" x="330" y="292" text-anchor="middle">S(x) = x：恒等，0 额外参数</text>';
+  }
+  out += '</g>';
+  return out;
+}
+
+/* ---------- 下区：残差分支 ---------- */
+function basicBoxes(post){
+  const defs = post
+    ? [["3×3 Conv", 104], ["BN", 48], ["ReLU", 56], ["3×3 Conv", 104], ["BN", 48]]
+    : [["BN", 44], ["ReLU", 52], ["3×3 Conv", 96], ["BN", 44], ["ReLU", 52], ["3×3 Conv", 96]];
+  const gap = post ? 12 : 10;
+  let x = 124;
+  let out = "";
+  defs.forEach(pair => {
+    const label = pair[0];
+    const w = pair[1];
+    const chip = label === "BN" || label === "ReLU";
+    out += '<rect class="box ' + (chip ? "soft" : "") + '" x="' + x + '" y="330" width="' + w + '" height="44" rx="5"/>'
+      + '<text class="lbl" x="' + (x + w / 2) + '" y="357" text-anchor="middle">' + label + '</text>';
+    x += w + gap;
+  });
+  return out;
+}
+
+function bottleneckBoxes(post, m){
+  const gap = 12;
+  let x = 124;
+  let out = "";
+  function add(w, title, sub, thin, soft){
+    const h = thin ? 36 : 44;
+    const y = 352 - h / 2;
+    out += '<rect class="box ' + (soft ? "soft" : "") + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="5"/>';
+    if (sub){
+      out += '<text class="lbl" x="' + (x + w / 2) + '" y="349" text-anchor="middle">' + title + '</text>'
+        + '<text class="small" x="' + (x + w / 2) + '" y="365" text-anchor="middle">' + sub + '</text>';
+    } else {
+      out += '<text class="lbl" x="' + (x + w / 2) + '" y="357" text-anchor="middle">' + title + '</text>';
+    }
+    x += w + gap;
+  }
+  if (!post){
+    add(76, "BN → ReLU", "", false, true);
+  }
+  add(150, "1×1 Conv", m.c + " → " + m.inner, false, false);
+  add(120, "3×3 Conv", "空间滤波", true, false);
+  add(150, "1×1 Conv", m.inner + " → " + m.c, false, false);
+  return out;
+}
+
+function branchGroup(m){
+  const basic = m.block === "basic";
+  const post = m.ordering === "post";
+  const heading = basic ? "残差连接" : "瓶颈块";
+  const desc = post
+    ? "后激活：每个卷积后接 BN 与 ReLU，加法之后再做一次 ReLU。"
+    : "预激活：BN 与 ReLU 放在卷积之前，加法之后不再做非线性。";
+  let out = '<g class="node" data-step="4" data-note="Residual-Networks" data-heading="' + heading + '" data-desc="' + desc + '" tabindex="0" role="button">';
+  out += '<path class="wire" d="M62 320 V352 H624 V280"/>';
+  out += '<text class="small" x="108" y="344" text-anchor="end">F(x)</text>';
+  out += '<text class="small" x="124" y="318">残差分支</text>';
+  out += basic ? basicBoxes(post) : bottleneckBoxes(post, m);
+  out += '</g>';
+  return out;
+}
+
+function tailGroup(m){
+  const post = m.ordering === "post";
+  const heading = post ? "残差连接" : "预激活结构";
+  const desc = post
+    ? "加法之后仍有 ReLU，负的分量被置零，反向时梯度逐层相乘。"
+    : "主干只有加法，BN 与 ReLU 都已移入分支，I 通路保持完整。";
+  let out = '<g class="node" data-step="4" data-note="Residual-Networks" data-heading="' + heading + '" data-desc="' + desc + '" tabindex="0" role="button">';
+  out += '<circle class="adder" cx="624" cy="266" r="14"/>'
+    + '<text class="lbl" x="624" y="271" text-anchor="middle">+</text>'
+    + '<text class="small" x="660" y="300">逐元素相加</text>';
+  if (post){
+    out += '<line class="arrow" x1="638" y1="266" x2="648" y2="266"/>'
+      + '<rect class="box hi" x="648" y="251" width="66" height="30" rx="5"/>'
+      + '<text class="lbl" x="681" y="270" text-anchor="middle">ReLU</text>'
+      + '<line class="arrow" x1="714" y1="266" x2="812" y2="266"/>'
+      + '<text class="small" x="762" y="252" text-anchor="middle">到下一块</text>';
+  } else {
+    out += '<line class="arrow" x1="638" y1="266" x2="812" y2="266"/>'
+      + '<text class="small" x="726" y="252" text-anchor="middle">主干纯加法累加</text>';
+  }
+  out += '</g>';
+  return out;
+}
+
+/* ---------- 读数条 ---------- */
+function updateReadout(m){
+  const channels = m.stages.map(s => s.channels).join(" / ");
+  const sizes = m.stages.map(s => s.size + "×" + s.size).join(" / ");
+  const counts = m.stages.map(s => "×" + s.blocks).join(" / ");
+  const basic = m.block === "basic";
+  const proj = m.shortcutMode === "proj";
+  const post = m.ordering === "post";
+
+  document.getElementById("r1a").textContent = "Stage1..4 输出 C = " + channels;
+  document.getElementById("r1b").textContent = sizes;
+  document.getElementById("r1c").textContent = "块数 " + counts + "，共 " + m.totalBlocks + " 块";
+
+  const r2a = document.getElementById("r2a");
+  const r2b = document.getElementById("r2b");
+  r2a.textContent = "BasicBlock 2×(3×3)：" + fmt(m.basicWeights);
+  r2b.textContent = "Bottleneck 1×1(" + m.inner + ") → 3×3 → 1×1：" + fmt(m.bottleneckWeights);
+  r2a.dataset.active = String(basic);
+  r2b.dataset.active = String(!basic);
+  document.getElementById("r2c").textContent = "在 C = " + m.c + "（阶段 1）处比较权重个数；当前使用 " + (basic ? "BasicBlock" : "Bottleneck");
+
+  document.getElementById("r3a").textContent = proj ? "S(x) + F(x)：1×1 投影" : "x + F(x)：恒等相加";
+  document.getElementById("r3b").textContent = proj ? fmt(m.projParams) + " 参数" : "0 额外参数";
+  document.getElementById("r3c").textContent = proj
+    ? "1×1 Conv (s=2) 把 " + m.c + " 通道投影到 " + m.outC + "，同时高宽减半"
+    : "同阶段形状不变，捷径直接传 x";
+
+  document.getElementById("r4a").textContent = post ? "后激活：主干含 ReLU 截断" : "预激活：主干纯加法累加";
+  document.getElementById("r4b").textContent = post ? "加法后再过一次 ReLU" : "BN 与 ReLU 移入分支";
+  document.getElementById("r4c").textContent = post
+    ? "负的分量在出口被置零，反向梯度沿主干逐层相乘"
+    : "主通路只保留加法，恒等项 I 完整回传";
+}
+
+/* ---------- 主渲染 ---------- */
+function render(){
+  const m = compute(state);
+  document.getElementById("stageGroup").innerHTML = stageNodes(m);
+  document.getElementById("gapGroup").innerHTML = gapNode(m);
+  document.getElementById("highwayGroup").innerHTML = highwayGroup(m);
+  document.getElementById("branchGroup").innerHTML = branchGroup(m);
+  document.getElementById("tailGroup").innerHTML = tailGroup(m);
+
+  document.getElementById("frameTitle").textContent =
+    "残差块 · " + (m.block === "basic" ? "基础块 (BasicBlock)" : "瓶颈块 (Bottleneck)")
+    + " · " + (m.ordering === "post" ? "后激活" : "预激活")
+    + (m.shortcutMode === "proj" ? " · 投影捷径" : " · 恒等捷径");
+  document.getElementById("frameMeta").textContent = m.c + " 通道 · " + m.stages[0].size + "×" + m.stages[0].size;
+
+  arch.dataset.focus = String(state.step);
+  stepLabel.textContent = state.step + " / 5";
+  updateReadout(m);
+  updateButtons();
+  showStepTip();
+}
+
+function updateButtons(){
+  document.querySelectorAll("button[data-variant]").forEach(b => {
+    b.setAttribute("aria-pressed", String(b.dataset.variant === state.variant));
+  });
+  document.querySelectorAll("button[data-ordering]").forEach(b => {
+    b.setAttribute("aria-pressed", String(b.dataset.ordering === state.ordering));
+  });
+  document.querySelectorAll("button[data-shortcut]").forEach(b => {
+    b.setAttribute("aria-pressed", String(b.dataset.shortcut === state.shortcutMode));
+  });
+}
+
+function setStep(n){
+  const next = Math.max(1, Math.min(5, n));
+  if (next === state.step) return;
+  state.step = next;
+  if (next === 2) state.shortcutMode = "identity";
+  if (next === 3) state.shortcutMode = "proj";
+  render();
+}
+
+/* ---------- 交互 ---------- */
+function openNote(file, heading){
+  const payload = { type: "local-html-card-open", file: file, heading: heading || "" };
+  if (window.parent !== window){
+    window.parent.postMessage(payload, "*");
+    statusEl.textContent = "已请求打开：" + file + (heading ? " # " + heading : "");
+  } else {
+    statusEl.textContent = "当前不在卡片 iframe 中，无法跳转。";
+  }
+}
+
+arch.addEventListener("click", e => {
+  const node = e.target.closest("[data-note]");
+  if (node) openNote(node.dataset.note, node.dataset.heading);
+});
+
+arch.addEventListener("mouseover", e => {
+  const node = e.target.closest("[data-note]");
+  if (node && node.dataset.desc) showTip(node.dataset.desc);
+});
+
+arch.addEventListener("mouseout", e => {
+  const node = e.target.closest("[data-note]");
+  if (!node) return;
+  const to = e.relatedTarget;
+  if (to && to.closest && to.closest("[data-note]") === node) return;
+  showStepTip();
+});
+
+arch.addEventListener("focusin", e => {
+  const node = e.target.closest("[data-note]");
+  if (node && node.dataset.desc) showTip(node.dataset.desc);
+});
+
+arch.addEventListener("focusout", e => {
+  const node = e.target.closest("[data-note]");
+  if (!node) return;
+  const to = e.relatedTarget;
+  if (to && to.closest && to.closest("[data-note]") === node) return;
+  showStepTip();
+});
+
+document.getElementById("prev").addEventListener("click", () => setStep(state.step - 1));
+document.getElementById("next").addEventListener("click", () => setStep(state.step + 1));
+
+document.querySelectorAll("button[data-variant]").forEach(b => {
+  b.addEventListener("click", () => {
+    state.variant = b.dataset.variant;
+    render();
+  });
+});
+document.querySelectorAll("button[data-ordering]").forEach(b => {
+  b.addEventListener("click", () => {
+    state.ordering = b.dataset.ordering;
+    render();
+  });
+});
+document.querySelectorAll("button[data-shortcut]").forEach(b => {
+  b.addEventListener("click", () => {
+    state.shortcutMode = b.dataset.shortcut;
+    render();
+  });
+});
+
+document.addEventListener("keydown", e => {
+  const active = document.activeElement;
+  const onNode = active && active.dataset && active.dataset.note;
+  if (e.key === "ArrowLeft") { e.preventDefault(); setStep(state.step - 1); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); setStep(state.step + 1); }
+  else if (onNode && (e.key === "Enter" || e.key === " ")) {
+    e.preventDefault();
+    openNote(active.dataset.note, active.dataset.heading);
+  }
+});
+
+window.__modelTest = { state: state, compute: compute };
+
+render();
+</script>
+</body>
+</html>

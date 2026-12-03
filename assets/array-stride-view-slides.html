@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数组描述符：同一物理内存的四种视图</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#ffffff;--fg:#1b2330;--muted:#5b6572;--line:#cbd4e1;--panel:#f5f7fb;
+  --accent:#2f5bb7;--hi:#e8efff;
+  --mem:#eef2f7;--memHi:#dbe7ff;--memOff:#f8fafc;
+  --ok:#1f7a55;--okbg:#e4f5ec;
+  --warn:#9a5b13;--warnbg:#fef3e2;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#161a22;--fg:#e8ecf3;--muted:#9aa4b2;--line:#384254;--panel:#1f2531;
+    --accent:#8fb0ef;--hi:#243354;
+    --mem:#222836;--memHi:#1d2e52;--memOff:#181c24;
+    --ok:#6fd3a8;--okbg:#183328;
+    --warn:#f0b26b;--warnbg:#3a2b18;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--fg)}
+body{
+  padding:12px;max-width:960px;margin:0 auto;
+  font:13.5px/1.5 system-ui,-apple-system,"Noto Sans SC","Microsoft YaHei",sans-serif;
+}
+h1{font-size:16.5px;line-height:1.3;margin:0 0 3px}
+.sub{color:var(--muted);font-size:12px;margin:0 0 8px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 9px}
+button{
+  font:inherit;font-size:12px;padding:4px 10px;border:1px solid var(--line);
+  background:var(--panel);color:var(--fg);border-radius:6px;cursor:pointer;
+}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#stepLabel{font-size:12px;color:var(--muted);min-width:64px;text-align:center}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace}
+.deck{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:9px}
+.tab{
+  text-align:left;padding:5px 8px;border:1px solid var(--line);border-radius:6px;
+  background:var(--bg);color:var(--muted);font-size:11.5px;
+}
+.tab.active{background:var(--hi);border-color:var(--accent);color:var(--fg);font-weight:600}
+.canvas-wrap{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px;overflow:hidden}
+.canvas-wrap svg{display:block;width:100%;height:auto}
+.cell-g{cursor:pointer}
+.cell-g:hover rect{stroke:var(--accent);stroke-width:2}
+.readout{
+  background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--accent);
+  border-radius:7px;padding:7px 10px;margin-top:8px;font-size:12.5px;line-height:1.45;
+}
+.paused *{transition:none!important;animation:none!important}
+@media (max-width:640px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:440px){body{padding:8px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<h1>数组描述符：同一物理内存的四种视图</h1>
+<p class="sub">底层一维连续内存 buffer 保持不变，仅改写描述符 (offset, shape, stride) 即可零拷贝实现原矩阵、切片、转置与广播；点击下方逻辑格可追踪对应物理单元。</p>
+
+<div class="controls" role="group" aria-label="视图切换控制">
+  <button id="prev" type="button">上一步</button>
+  <span id="stepLabel" aria-live="polite">第 1 / 4 步</span>
+  <button id="next" type="button">下一步</button>
+</div>
+
+<div class="deck" id="deck">
+  <div class="tabs" role="tablist" aria-label="视图模式">
+    <button class="tab" data-step="1" type="button" role="tab">1. 连续原矩阵</button>
+    <button class="tab" data-step="2" type="button" role="tab">2. 隔列切片 0::2</button>
+    <button class="tab" data-step="3" type="button" role="tab">3. 转置视图</button>
+    <button class="tab" data-step="4" type="button" role="tab">4. 零间隔广播</button>
+  </div>
+  <div class="canvas-wrap">
+    <svg id="canvas" viewBox="0 0 680 342" role="img" aria-label="一维物理内存与二维逻辑数组指针映射图"></svg>
+  </div>
+  <div class="readout" id="readout" aria-live="polite"></div>
+</div>
+
+<script>
+/* MODEL-START */
+const BUFFER = [10, 20, 30, 40, 50, 60];
+const VIEWS = [
+  {
+    name: "连续原矩阵 A",
+    offset: 0,
+    shape: [2, 3],
+    stride: [3, 1],
+    tag: "零拷贝 · 连续步长",
+    note: "行优先连续存储，最末维间隔 s₁ = 1，逻辑行在物理内存中相邻排列。"
+  },
+  {
+    name: "隔列切片 A[:, 0::2]",
+    offset: 0,
+    shape: [2, 2],
+    stride: [3, 2],
+    tag: "零拷贝视图",
+    note: "不复制数组，仅把列间隔 s₁ 从 1 翻倍为 2，逻辑读取自动跳过物理下标 1 与 4。"
+  },
+  {
+    name: "转置视图 A.T",
+    offset: 0,
+    shape: [3, 2],
+    stride: [1, 3],
+    tag: "零拷贝 · 非连续",
+    note: "交换 shape 与 stride，指针线形成交叉；同一逻辑行的相邻元素在物理内存中跨 3 格。"
+  },
+  {
+    name: "零间隔广播（首行扩展为 3×3）",
+    offset: 0,
+    shape: [3, 3],
+    stride: [0, 1],
+    tag: "零复制复用",
+    note: "行间隔 s₀ = 0，无论行坐标 i 取 0、1 还是 2，指针全部汇聚到同一物理单元。"
+  }
+];
+
+function mapPhysical(view, i, j) {
+  return view.offset + i * view.stride[0] + j * view.stride[1];
+}
+/* MODEL-END */
+
+const qs = new URLSearchParams(location.search);
+let step = Math.max(1, Math.min(4, Number(qs.get("step") || 1)));
+let selI = 1, selJ = 1;
+
+const svg = document.getElementById("canvas");
+const readoutEl = document.getElementById("readout");
+const stepLabelEl = document.getElementById("stepLabel");
+const prevBtn = document.getElementById("prev");
+const nextBtn = document.getElementById("next");
+const tabBtns = [...document.querySelectorAll(".tab")];
+const NS = "http://www.w3.org/2000/svg";
+
+function el(tag, attrs = {}, parent = svg) {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+  parent.appendChild(n);
+  return n;
+}
+function txt(x, y, s, attrs = {}, parent = svg) {
+  const n = el("text", { x, y, fill: "var(--fg)", "font-size": 12, "font-family": "ui-monospace,Consolas,monospace", ...attrs }, parent);
+  n.textContent = s;
+  return n;
+}
+
+function render() {
+  const v = VIEWS[step - 1];
+  const [R, C] = v.shape;
+  if (selI >= R) selI = R - 1;
+  if (selJ >= C) selJ = C - 1;
+  const selPhys = mapPhysical(v, selI, selJ);
+
+  // Collect all active physical indices for this view
+  const usedPhys = new Set();
+  const mappings = [];
+  for (let i = 0; i < R; i++) {
+    for (let j = 0; j < C; j++) {
+      const p = mapPhysical(v, i, j);
+      usedPhys.add(p);
+      mappings.push({ i, j, p });
+    }
+  }
+
+  svg.innerHTML = "";
+  const defs = el("defs");
+  const mk = (id, col) => {
+    const m = el("marker", { id, viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: 5.5, markerHeight: 5.5, orient: "auto" }, defs);
+    el("path", { d: "M0,1 L7,4 L0,7 Z", fill: col }, m);
+  };
+  mk("arLine", "var(--muted)");
+  mk("arAcc", "var(--accent)");
+
+  // 1. Physical Memory Bar at top
+  const memW = 78, memH = 38, memX = 340 - (BUFFER.length * memW) / 2, memY = 44;
+  txt(memX, 20, "一维连续物理内存 buffer（地址固定不动）", { "font-size": 12, "font-weight": 700, "font-family": "system-ui,sans-serif" });
+  BUFFER.forEach((val, p) => {
+    const bx = memX + p * memW;
+    const isHit = p === selPhys;
+    const isUsed = usedPhys.has(p);
+    txt(bx + memW / 2, memY - 5, `[${p}]`, { "text-anchor": "middle", "font-size": 10.5, fill: isHit ? "var(--accent)" : "var(--muted)" });
+    el("rect", {
+      x: bx, y: memY, width: memW, height: memH, rx: 4,
+      fill: isHit ? "var(--memHi)" : (isUsed ? "var(--mem)" : "var(--memOff)"),
+      stroke: isHit ? "var(--accent)" : "var(--line)",
+      "stroke-width": isHit ? 2.4 : 1,
+      opacity: isUsed ? 1 : 0.45
+    });
+    txt(bx + memW / 2, memY + 24, String(val), {
+      "text-anchor": "middle", "font-size": 13.5, "font-weight": isHit ? 700 : 500,
+      opacity: isUsed ? 1 : 0.4
+    });
+  });
+
+  // 2. Descriptor Banner in middle-left / Logical Matrix at bottom-center
+  const logW = 74, logH = 34;
+  const logX = 415 - (C * logW) / 2;
+  const logY = 296 - R * logH;
+
+  // Draw pointer curves FIRST (behind descriptor chip & cells)
+  mappings.forEach(({ i, j, p }) => {
+    const isSel = i === selI && j === selJ;
+    if (isSel) return;
+    const sx = logX + j * logW + logW / 2;
+    const sy = logY + i * logH;
+    const tx = memX + p * memW + memW / 2;
+    const ty = memY + memH;
+    const dy = (sy - ty) * 0.45;
+    el("path", {
+      d: `M ${sx} ${sy} C ${sx} ${sy - dy}, ${tx} ${ty + dy}, ${tx} ${ty}`,
+      fill: "none", stroke: "var(--muted)", "stroke-width": 1.3, opacity: 0.35,
+      "marker-end": "url(#arLine)"
+    });
+  });
+  // Draw selected pointer on top
+  {
+    const sx = logX + selJ * logW + logW / 2;
+    const sy = logY + selI * logH;
+    const tx = memX + selPhys * memW + memW / 2;
+    const ty = memY + memH;
+    const dy = (sy - ty) * 0.45;
+    el("path", {
+      d: `M ${sx} ${sy} C ${sx} ${sy - dy}, ${tx} ${ty + dy}, ${tx} ${ty}`,
+      fill: "none", stroke: "var(--accent)", "stroke-width": 2.6,
+      "marker-end": "url(#arAcc)"
+    });
+  }
+
+  // Descriptor panel on bottom-left
+  el("rect", { x: 24, y: 175, width: 204, height: 112, rx: 8, fill: "var(--panel)", stroke: "var(--line)" });
+  txt(36, 196, "数组描述符", { "font-size": 12, "font-weight": 700, "font-family": "system-ui,sans-serif" });
+  txt(36, 218, `offset = ${v.offset}`, { "font-size": 11.5 });
+  txt(36, 238, `shape  = (${v.shape[0]}, ${v.shape[1]})`, { "font-size": 11.5 });
+  txt(36, 258, `stride = (${v.stride[0]}, ${v.stride[1]})`, { "font-size": 11.5, "font-weight": 700, fill: "var(--accent)" });
+  el("rect", { x: 36, y: 267, width: 120, height: 16, rx: 4, fill: step === 3 ? "var(--warnbg)" : "var(--okbg)" });
+  txt(42, 279, v.tag, { "font-size": 10.5, fill: step === 3 ? "var(--warn)" : "var(--ok)", "font-family": "system-ui,sans-serif" });
+
+  // Logical Grid (column labels & title placed cleanly BELOW grid so pointer corridor stays clear)
+  for (let j = 0; j < C; j++) {
+    txt(logX + j * logW + logW / 2, logY + R * logH + 13, `j=${j}`, { "text-anchor": "middle", "font-size": 10, fill: "var(--muted)" });
+  }
+  txt(logX, logY + R * logH + 31, `逻辑视图 ${v.name}`, { "font-size": 12, "font-weight": 700, "font-family": "system-ui,sans-serif" });
+  for (let i = 0; i < R; i++) {
+    txt(logX - 8, logY + i * logH + logH / 2 + 4, `i=${i}`, { "text-anchor": "end", "font-size": 10, fill: "var(--muted)" });
+    for (let j = 0; j < C; j++) {
+      const p = mapPhysical(v, i, j);
+      const isSel = i === selI && j === selJ;
+      const g = el("g", { class: "cell-g" });
+      el("rect", {
+        x: logX + j * logW, y: logY + i * logH, width: logW, height: logH, rx: 4,
+        fill: isSel ? "var(--hi)" : "var(--panel)",
+        stroke: isSel ? "var(--accent)" : "var(--line)",
+        "stroke-width": isSel ? 2.4 : 1.1
+      }, g);
+      txt(logX + j * logW + logW / 2, logY + i * logH + logH / 2 + 4, String(BUFFER[p]), {
+        "text-anchor": "middle", "font-size": 13, "font-weight": isSel ? 700 : 500
+      }, g);
+      g.addEventListener("click", () => { selI = i; selJ = j; render(); });
+    }
+  }
+
+  readoutEl.innerHTML = `<b>地址映射：</b><span class="mono">offset(${selI}, ${selJ}) = ${v.offset} + ${selI}×${v.stride[0]} + ${selJ}×${v.stride[1]} = ${selPhys}</span> → 读取 <span class="mono">buffer[${selPhys}] = ${BUFFER[selPhys]}</span>。<br>${v.note}`;
+  stepLabelEl.textContent = `第 ${step} / 4 步`;
+  prevBtn.disabled = step === 1;
+  nextBtn.disabled = step === 4;
+  tabBtns.forEach((b) => {
+    const on = Number(b.dataset.step) === step;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-selected", String(on));
+  });
+}
+
+prevBtn.addEventListener("click", () => { if (step > 1) { step--; render(); } });
+nextBtn.addEventListener("click", () => { if (step < 4) { step++; render(); } });
+tabBtns.forEach((b) => b.addEventListener("click", () => { step = Number(b.dataset.step); render(); }));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft" && step > 1) { step--; render(); }
+  if (e.key === "ArrowRight" && step < 4) { step++; render(); }
+});
+
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((en) => document.body.classList.toggle("paused", !en.isIntersecting));
+  });
+  io.observe(document.getElementById("deck"));
+}
+
+render();
+</script>
+</body>
+</html>
