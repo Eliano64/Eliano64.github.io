@@ -37,7 +37,7 @@ svg{display:block;width:100%;height:auto}
 </head>
 <body>
 <h1>解码器的逐步生成</h1>
-<p class="sub">任务：把英文源序列翻译成中文目标序列。编码器一次输出 H；解码器每步读取已生成的目标前缀，预测下一个 Token。</p>
+<p class="sub">任务：把英文源序列翻译成中文目标序列。编码器一次输出 H；解码器每步读取已生成的目标前缀，预测下一个词元。</p>
 
 <div class="controls" role="group" aria-label="步骤控制">
   <button id="prev" type="button">上一步</button>
@@ -45,7 +45,7 @@ svg{display:block;width:100%;height:auto}
   <button id="next" type="button">下一步</button>
 </div>
 
-<svg viewBox="0 0 1040 540" role="img" aria-label="解码器逐步生成：编码器输出 H，四步预测下一个 Token">
+<svg viewBox="0 0 1040 540" role="img" aria-label="解码器逐步生成：编码器输出 H，四步预测下一个词元">
   <defs>
     <marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="var(--muted)"/></marker>
     <marker id="ah2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="var(--accent)"/></marker>
@@ -111,7 +111,7 @@ const steps = [
   { pre: ["<BOS>"], shape: "1 × d_model", out: "那只" },
   { pre: ["<BOS>", "那只"], shape: "2 × d_model", out: "动物" },
   { pre: ["<BOS>", "那只", "动物"], shape: "3 × d_model", out: "没有" },
-  { pre: ["<BOS>", "那只", "动物", "没有", "…"], shape: "T × d_model", out: "下一个 Token" }
+  { pre: ["<BOS>", "那只", "动物", "没有", "…"], shape: "T × d_model", out: "下一个词元" }
 ];
 const stepsG = document.getElementById("steps");
 const params = new URLSearchParams(location.search);
@@ -168,7 +168,7 @@ const texts = [
   "前缀只有 <BOS>，解码器预测「那只」。",
   "前缀是 <BOS> 那只，解码器预测「动物」。",
   "前缀是 <BOS> 那只 动物，解码器预测「没有」。",
-  "前缀继续增长，解码器预测下一个 Token。"
+  "前缀继续增长，解码器预测下一个词元。"
 ];
 function render() {
   [...stepsG.children].forEach(g => g.classList.toggle("active", Number(g.dataset.step) === current + 1));

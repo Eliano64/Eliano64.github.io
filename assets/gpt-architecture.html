@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPT 解码器架构</title>
+<style>
+:root{
+--bg:#ffffff;--fg:#1f2937;--muted:#5f6b7c;--line:#c7d2e1;--panel:#f8fafc;
+--accent:#3b5bdb;--hi:#dfe8ff;--dec:#f1ebff;--res:#7f8ca3;--node:#ffffff;
+}
+@media (prefers-color-scheme:dark){
+:root{
+--bg:#1f2633;--fg:#f5f8fd;--muted:#c4cfdd;--line:#61718a;--panel:#2b3547;
+--accent:#a8bcff;--hi:#34445e;--dec:#332b47;--res:#94a3b8;--node:#2f3a4e;
+}
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg)}
+body{padding:12px;max-width:620px;margin:0 auto;color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Noto Sans SC","Microsoft YaHei",sans-serif}
+svg{display:block;width:100%;height:auto;max-width:560px;margin:0 auto}
+.box{fill:var(--node);stroke:var(--line);stroke-width:1.1}
+.box.dec{fill:var(--dec)}
+.box.hi{fill:var(--hi);stroke:var(--accent)}
+.stack{fill:none;stroke:var(--line);stroke-width:1.2;stroke-dasharray:6 4}
+.lbl{font-size:13px;fill:var(--fg)}
+.small{font-size:11.5px;fill:var(--muted)}
+.cs{font-size:10.5px;fill:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.arrow{stroke:var(--res);stroke-width:1.3;fill:none;marker-end:url(#ah)}
+.res{stroke:var(--res);stroke-width:1.2;fill:none;marker-end:url(#ah)}
+.adder{fill:var(--panel);stroke:var(--accent);stroke-width:1.5}
+.node{cursor:pointer;outline:none}
+.node:hover .box,.node:focus-visible .box,.node:hover .adder,.node:focus-visible .adder{stroke:var(--accent);stroke-width:2}
+.node:hover .lbl,.node:focus-visible .lbl,.node:hover .small,.node:focus-visible .small,.node:hover .cs,.node:focus-visible .cs{fill:var(--accent)}
+.tip{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:8px;margin-top:8px;min-height:44px;font-size:13.5px}
+.tip b{color:var(--accent)}
+.status{color:var(--muted);font-size:12px;margin-top:4px;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<svg id="arch" viewBox="0 0 560 620" role="img" aria-label="GPT 解码器单列竖直架构图">
+  <defs>
+    <marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="var(--res)"/></marker>
+  </defs>
+
+  <!-- inputs -->
+  <g>
+    <g>
+      <rect class="box" x="198" y="568" width="40" height="30" rx="4"/><text class="cs" x="218" y="587" text-anchor="middle">x₁</text>
+      <rect class="box" x="246" y="568" width="40" height="30" rx="4"/><text class="cs" x="266" y="587" text-anchor="middle">x₂</text>
+      <rect class="box" x="294" y="568" width="40" height="30" rx="4"/><text class="cs" x="314" y="587" text-anchor="middle">…</text>
+      <rect class="box" x="342" y="568" width="40" height="30" rx="4"/><text class="cs" x="362" y="587" text-anchor="middle">x_T</text>
+    </g>
+    <text class="small" x="198" y="612">Inputs</text>
+    <line class="arrow" x1="290" y1="568" x2="290" y2="546"/>
+  </g>
+
+  <!-- token embedding -->
+  <g class="node" data-note="Word-Embeddings" data-desc="Token Embedding：查词嵌入矩阵 E，将离散词元编号映射为 d_model 维稠密向量。">
+    <rect class="box" x="180" y="516" width="220" height="30" rx="5"/>
+    <text class="lbl" x="290" y="536" text-anchor="middle">Token Embedding</text>
+  </g>
+  <text class="cs" x="408" y="536">T × d_model</text>
+
+  <line class="arrow" x1="290" y1="516" x2="290" y2="474"/>
+
+  <!-- decoder stack -->
+  <rect class="stack" x="130" y="196" width="310" height="300" rx="9"/>
+  <text class="small" x="144" y="215">Decoder × L</text>
+
+  <!-- sublayer 1: causal self attention -->
+  <path class="res" d="M 290 484 L 156 484 L 156 367 L 278 367"/>
+  <g class="node" data-note="Norm" data-heading="RMSNorm" data-desc="Pre-Norm（RMSNorm）：进入注意力子层前按词元特征维做均方根归一化，保持残差主干恒等直通。">
+    <rect class="box" x="190" y="446" width="200" height="26" rx="5"/>
+    <text class="lbl" x="290" y="463" text-anchor="middle">Norm (RMSNorm)</text>
+  </g>
+  <line class="arrow" x1="290" y1="446" x2="290" y2="428"/>
+  <g class="node" data-note="Attention-In-Transformer" data-heading="掩码自注意力" data-desc="因果多头自注意力：施加下三角因果掩码防止窥探未来词元，并在头内对 Q、K 施加 RoPE 旋转位置编码。">
+    <rect class="box dec" x="180" y="392" width="220" height="36" rx="5"/>
+    <text class="lbl" x="290" y="408" text-anchor="middle">Causal Multi-Head Attention</text>
+    <text class="small" x="290" y="422" text-anchor="middle">RoPE · Causal Mask</text>
+  </g>
+  <line class="arrow" x1="290" y1="392" x2="290" y2="378"/>
+  <g class="node" data-note="Residual-Networks" data-heading="残差连接" data-desc="残差相加（Add）：将未经归一化的块输入直接与注意力输出相加 x + CausalAttn(Norm(x))。">
+    <circle class="adder" cx="290" cy="367" r="11"/>
+    <text class="lbl" x="290" y="372" text-anchor="middle">+</text>
+  </g>
+
+  <!-- sublayer 2: feed forward -->
+  <line class="arrow" x1="290" y1="356" x2="290" y2="334"/>
+  <path class="res" d="M 290 345 L 156 345 L 156 229 L 278 229"/>
+  <g class="node" data-note="Norm" data-heading="RMSNorm" data-desc="Pre-Norm（RMSNorm）：进入前馈网络前做均方根归一化。">
+    <rect class="box" x="190" y="308" width="200" height="26" rx="5"/>
+    <text class="lbl" x="290" y="325" text-anchor="middle">Norm (RMSNorm)</text>
+  </g>
+  <line class="arrow" x1="290" y1="308" x2="290" y2="290"/>
+  <g class="node" data-note="Activation-Function-Comparison" data-heading="SwiGLU" data-desc="前馈网络（FFN / SwiGLU）：逐位置独立执行非线性门控变换，不跨位置混合信息。">
+    <rect class="box dec" x="180" y="254" width="220" height="36" rx="5"/>
+    <text class="lbl" x="290" y="276" text-anchor="middle">Feed Forward (SwiGLU)</text>
+  </g>
+  <line class="arrow" x1="290" y1="254" x2="290" y2="240"/>
+  <g class="node" data-note="Residual-Networks" data-heading="残差连接" data-desc="残差相加（Add）：将注意力阶段后的残差流与前馈网络输出相加 u + FFN(Norm(u))。">
+    <circle class="adder" cx="290" cy="229" r="11"/>
+    <text class="lbl" x="290" y="234" text-anchor="middle">+</text>
+  </g>
+
+  <!-- output head -->
+  <line class="arrow" x1="290" y1="218" x2="290" y2="178"/>
+  <g class="node" data-note="Norm" data-heading="RMSNorm" data-desc="Final Norm：Pre-Norm 残差主干无缩放，堆叠 L 层后需在输出端做最终归一化稳定方差。">
+    <rect class="box" x="190" y="150" width="200" height="28" rx="5"/>
+    <text class="lbl" x="290" y="169" text-anchor="middle">Final Norm</text>
+  </g>
+  <line class="arrow" x1="290" y1="150" x2="290" y2="132"/>
+  <g class="node" data-note="Decoder-Workflow" data-heading="输出分布" data-desc="LM Head 线性层：右乘词表投影矩阵 W_lm，将 d_model 维隐藏状态映射为词表大小 |V| 维度的 logits。">
+    <rect class="box" x="190" y="104" width="200" height="28" rx="5"/>
+    <text class="lbl" x="290" y="123" text-anchor="middle">Linear (LM Head)</text>
+  </g>
+  <text class="cs" x="398" y="123">T × |V|</text>
+  <line class="arrow" x1="290" y1="104" x2="290" y2="86"/>
+  <g class="node" data-note="Decoder-Workflow" data-heading="输出分布" data-desc="Softmax：按温度参数将词表 logits 归一化为下一个词元的条件概率分布。">
+    <rect class="box" x="190" y="58" width="200" height="28" rx="5"/>
+    <text class="lbl" x="290" y="77" text-anchor="middle">Softmax</text>
+  </g>
+  <line class="arrow" x1="290" y1="58" x2="290" y2="42"/>
+  <g class="node" data-note="Decoder-Workflow" data-heading="输出采样" data-desc="下一词元概率分布：训练时并行计算交叉熵损失，推理时取末位置采样下一词元并追加回输入。">
+    <rect class="box hi" x="175" y="12" width="230" height="30" rx="5"/>
+    <text class="lbl" x="290" y="32" text-anchor="middle">Next-Token Probabilities</text>
+  </g>
+</svg>
+
+<div class="tip" id="tip"><b>说明</b> 悬停模块查看作用，点击跳到对应笔记。</div>
+<div class="status" id="status"></div>
+
+<script>
+"use strict";
+
+const tip = document.getElementById("tip");
+const statusEl = document.getElementById("status");
+
+function esc(s){
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function showTip(text){
+  tip.innerHTML = "<b>说明</b> " + esc(text);
+}
+
+function openNote(file, heading){
+  window.parent.postMessage({ type: "local-html-card-open", file: file, heading: heading || "" }, "*");
+  statusEl.textContent = "已请求打开：" + file + (heading ? " # " + heading : "");
+}
+
+document.querySelectorAll("[data-note]").forEach(function(el){
+  const file = el.dataset.note;
+  const heading = el.dataset.heading || "";
+  const desc = el.dataset.desc || "";
+  el.setAttribute("tabindex", "0");
+  el.setAttribute("role", "button");
+  el.addEventListener("mouseenter", function(){ showTip(desc); });
+  el.addEventListener("focus", function(){ showTip(desc); });
+  el.addEventListener("click", function(){ openNote(file, heading); });
+  el.addEventListener("keydown", function(e){
+    if (e.key === "Enter" || e.key === " " || e.key === "Spacebar"){
+      e.preventDefault();
+      openNote(file, heading);
+    }
+  });
+});
+</script>
+</body>
+</html>

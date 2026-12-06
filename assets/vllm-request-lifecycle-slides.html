@@ -82,7 +82,7 @@
 <body>
 <header>
   <h1>一次请求的完整链路</h1>
-  <div class="sub">一条 1800 token 的请求，前 1200 个已有完整前缀缓存；块容量 16 token，池子沿用 24 GB 卡那一档的 2355 块</div>
+  <div class="sub">一条 1800 词元的请求，前 1200 个已有完整前缀缓存；块容量 16 词元，池子沿用 24 GB 卡那一档的 2355 块</div>
   <div class="steps" id="steps" role="tablist" aria-label="链路步骤"></div>
 </header>
 
@@ -98,7 +98,7 @@
       <div class="ids" id="tokenIds">…</div>
     </div>
     <div class="row">
-      <div class="k">已推给客户端的 token</div>
+      <div class="k">已推给客户端的词元</div>
       <div class="sse" id="sse"></div>
     </div>
   </section>
@@ -164,42 +164,42 @@ const FREE_AFTER = MODEL_INPUT.poolBlocks - NEW_BLOCKS;                         
 const STEPS = [
   {
     title: "分词",
-    log: "API server 收下请求：套 chat 模板、分词成 1800 个 token id，连同采样参数打包，经 ZMQ 交给 EngineCore。API server 不碰显存，也不决定这一轮算什么。",
+    log: "API server 收下请求：套 chat 模板、分词成 1800 个词元编号，连同采样参数打包，经 ZMQ 交给 EngineCore。API server 不碰显存，也不决定这一轮算什么。",
     state: { tokens: true }
   },
   {
     title: "排队",
-    log: "EngineCore 把请求放进等待队列。这一轮的 token 预算已经分给正在执行的请求，该请求需要等下一轮的空位。",
+    log: "EngineCore 把请求放进等待队列。这一轮的词元预算已经分给正在执行的请求，该请求需要等下一轮的空位。",
     state: { tokens: true, queued: 1 }
   },
   {
     title: "查前缀",
-    log: "KV 管理器拿前 1200 个 token 逐块算哈希：命中 75 块，这些块的引用计数各加一，前 1200 个 token 的 KV 不用再算。命中的块不占新显存。",
+    log: "KV 管理器拿前 1200 个词元逐块算哈希：命中 75 块，这些块的引用计数各加一，前 1200 个词元的 KV 不用再算。命中的块不占新显存。",
     state: { tokens: true, queued: 1, hit: SHARED_BLOCKS }
   },
   {
     title: "预填",
-    log: "余下 600 个 token 要做 prefill。这一轮还有别的请求在 decode，预算只够一半，所以 prefill 切成两轮。",
+    log: "余下 600 个词元要做 prefill。这一轮还有别的请求在 decode，预算只够一半，所以 prefill 切成两轮。",
     state: { tokens: true, queued: 1, hit: SHARED_BLOCKS, batch: "prefill 600 token（切 2 轮）+ decode 2 条" }
   },
   {
     title: "要块",
-    log: `prefill 要写新的 KV：从空闲队列取 ${NEW_BLOCKS} 块。${NEW_TOKENS} 个 token 只够 ${(NEW_TOKENS / MODEL_INPUT.blockSize).toFixed(1)} 块，末块写不满也照样占一整块。`,
+    log: `prefill 要写新的 KV：从空闲队列取 ${NEW_BLOCKS} 块。${NEW_TOKENS} 个词元只够 ${(NEW_TOKENS / MODEL_INPUT.blockSize).toFixed(1)} 块，末块写不满也照样占一整块。`,
     state: { tokens: true, queued: 1, hit: SHARED_BLOCKS, own: NEW_BLOCKS, batch: "prefill 600 token（切 2 轮）+ decode 2 条" }
   },
   {
     title: "下发",
-    log: "这一轮的批次连同每条的块表下发到 4 个 GPU worker。跨进程传的只有 token id、采样参数和块表，张量不出显卡。",
+    log: "这一轮的批次连同每条的块表下发到 4 个 GPU worker。跨进程传的只有词元编号、采样参数和块表，张量不出显卡。",
     state: { tokens: true, hit: SHARED_BLOCKS, own: NEW_BLOCKS, batch: "prefill 600 token（切 2 轮）+ decode 2 条", compute: "prefill" }
   },
   {
     title: "采样",
-    log: "worker 按块表读 KV，做 attention 与 FFN，得到 logits，就地采样出第 1 个 token id 回给 EngineCore。",
+    log: "worker 按块表读 KV，做 attention 与 FFN，得到 logits，就地采样出第 1 个词元编号 回给 EngineCore。",
     state: { tokens: true, hit: SHARED_BLOCKS, own: NEW_BLOCKS, batch: "本轮完成", compute: "prefill", sampled: 1 }
   },
   {
     title: "回流",
-    log: "EngineCore 把 token id 交给 API server；API server 解码成文本，按 SSE 推给客户端。之后每轮重复要块、下发、采样三步：token 一个个填进尾块，尾块写满就再向空闲队列要一块。",
+    log: "EngineCore 把词元编号交给 API server；API server 解码成文本，按 SSE 推给客户端。之后每轮重复要块、下发、采样三步：词元一个个填进尾块，尾块写满就再向空闲队列要一块。",
     state: { tokens: true, hit: SHARED_BLOCKS, own: NEW_BLOCKS, compute: "decode", sampled: 4 }
   },
   {
@@ -245,7 +245,7 @@ function render(){
 
   /* API server */
   el("reqCard").textContent = st.tokens
-    ? `messages = 系统提示 + 用户问题　约 ${MODEL_INPUT.promptTokens} token`
+    ? `messages = 系统提示 + 用户问题　约 ${MODEL_INPUT.promptTokens} 词元`
     : "还没有请求进来";
   el("reqCard").className = "card" + (st.tokens ? " hot" : "");
   el("tokenIds").textContent = st.tokens ? "128000 9125 374 264 3822 13 576 4480 …" : "…";
@@ -308,23 +308,23 @@ function render(){
   /* GPU worker */
   const compute = el("compute");
   compute.textContent = st.compute === "prefill" ? "本请求的 prefill"
-    : st.compute === "decode" ? "本请求的 decode（每轮 1 个 token）+ 其它请求的 decode"
+    : st.compute === "decode" ? "本请求的 decode（每轮 1 个词元）+ 其它请求的 decode"
     : st.batch ? "等 EngineCore 下发" : "空闲";
   compute.className = "card" + (st.compute ? " hot" : "");
   el("flow").innerHTML = st.compute
     ? "按<b>块表</b>取 KV → attention → FFN → logits"
     : "…";
-  el("sample").textContent = st.sampled ? `第 ${st.sampled} 个 token id 已回传` : "还没采样";
+  el("sample").textContent = st.sampled ? `第 ${st.sampled} 个词元编号 已回传` : "还没采样";
 
   /* 数字 */
   const used = st.released ? 0 : (hit + own);
   el("nums").innerHTML = st.released
     ? [`共享的 ${SHARED_BLOCKS} 块引用计数减一，留在池子`,
        `私有的 ${NEW_BLOCKS} 块起（含生成时新开的）逆序回空闲队列尾部`,
-       `块容量 ${MODEL_INPUT.blockSize} token · 槽位 ${MODEL_INPUT.slots}`].join("　|　")
+       `块容量 ${MODEL_INPUT.blockSize} 词元 · 槽位 ${MODEL_INPUT.slots}`].join("　|　")
     : [`命中 ${hit} 块 · 新增 ${own} 块 · 本请求共 ${hit + own} 块`,
        `池子 ${MODEL_INPUT.poolBlocks.toLocaleString("en-US")} 块，此刻空闲 ${free.toLocaleString("en-US")}`,
-       `块容量 ${MODEL_INPUT.blockSize} token · 槽位 ${MODEL_INPUT.slots}`].join("　|　");
+       `块容量 ${MODEL_INPUT.blockSize} 词元 · 槽位 ${MODEL_INPUT.slots}`].join("　|　");
 
   buildStepDots();
 }

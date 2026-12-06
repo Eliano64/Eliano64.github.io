@@ -141,7 +141,7 @@
 </footer>
 
 <script>
-/* 一条时间轴上的模型参数：槽位数即 max_num_seqs，CHUNK 即每轮可用于 prefill 的 token 预算。 */
+/* 一条时间轴上的模型参数：槽位数即 max_num_seqs，CHUNK 即每轮可用于 prefill 的词元预算。 */
 const SLOTS = 3;        // 槽位数（max_num_seqs）：只保留 3 槽这一档
 const CHUNK = 2048;
 const COLORS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)"];
@@ -205,7 +205,7 @@ function simulateStatic(list){
       batch.forEach(r => {
         if (r.prefillLeft > 0) {
           r.prefillLeft--;
-          if (r.prefillLeft === 0) r.outputLeft--;   // 最后一个 prefill 切片顺带产出第一个 token
+          if (r.prefillLeft === 0) r.outputLeft--;   // 最后一个 prefill 切片顺带产出第一个词元
         } else if (r.outputLeft > 0) {
           r.outputLeft--;
         }
@@ -260,7 +260,7 @@ function simulateContinuous(list){
     });
     steps.push({ cells, waiting: queue.length });
 
-    // 推进一轮：prefill 的最后一轮顺带产出第一个 token，之后的每轮 decode 产出一个
+    // 推进一轮：prefill 的最后一轮顺带产出第一个词元，之后的每轮 decode 产出一个
     slots.forEach((r, i) => {
       if (!r) return;
       if (r.prefillLeft > 0) {
@@ -324,7 +324,7 @@ function buildGrid(host, result, total){
         el.innerHTML = cell.kind === "P"
           ? `${cell.id}<span class="pmark"> ·P</span>`
           : cell.id;
-        el.title = cell.kind === "P" ? `请求 ${cell.id} 正在 prefill` : `请求 ${cell.id} 解码一个 token`;
+        el.title = cell.kind === "P" ? `请求 ${cell.id} 正在 prefill` : `请求 ${cell.id} 解码一个词元`;
       }
       if (i > step) el.classList.add("future");
       if (i === step && i < result.steps.length) el.classList.add("current");

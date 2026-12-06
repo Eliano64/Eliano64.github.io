@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 370" width="100%" style="max-width:100%;height:auto" role="img" aria-labelledby="slTitle slDesc" preserveAspectRatio="xMidYMid meet">
+  <title id="slTitle">GPT 与 Chinchilla 缩放律：算力前沿与 IsoFLOP 配比</title>
+  <desc id="slDesc">左图：对数坐标下的算力最优损失前沿，随算力增大而下降并趋于不可约自然语言熵下界 E 约 1.69；两条虚线分别表示只扩展参数或只扩展数据时损失会停在更高的平台上。右图：三条固定算力下的 IsoFLOP 损失曲线，Chinchilla 最优线连接三条曲线的谷底，并标出 GPT-3、Chinchilla 与现代 8B 三个运行点相对谷底的位置。</desc>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #0f172a;
+      --muted: #5c6b81;
+      --line: #e2e8f2;
+      --panel: #f7f9fd;
+      --accent: #2563eb;
+      --accent2: #0f9488;
+      --warn: #b96f0c;
+      --ok: #157f4b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1220;
+        --fg: #e8eef8;
+        --muted: #94a4bb;
+        --line: #1e2b3f;
+        --panel: #111c2e;
+        --accent: #6ba4ff;
+        --accent2: #35d3c3;
+        --warn: #f0b45e;
+        --ok: #4ade80;
+      }
+    }
+    text {
+      font-family: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    }
+    .bgp { fill: var(--bg); }
+    .panel { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+    .axis { fill: none; stroke: var(--line); stroke-width: 1; }
+    .grid { fill: none; stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 5; }
+    .ttl { fill: var(--fg); font-size: 13px; font-weight: 600; letter-spacing: 0.2px; }
+    .sub { fill: var(--muted); font-size: 9.5px; font-weight: 500; }
+    .tick { fill: var(--muted); font-size: 10px; font-weight: 500; font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; }
+    .axt { fill: var(--muted); font-size: 10px; font-weight: 500; letter-spacing: 0.3px; }
+    .note { fill: var(--muted); font-size: 9.5px; font-weight: 400; }
+    .take { fill: var(--fg); font-size: 10.5px; font-weight: 500; }
+    .lbl { font-size: 10.5px; font-weight: 600; }
+    .lbl2 { font-size: 10px; font-weight: 500; }
+    .l-opt { fill: var(--accent); }
+    .l-warn { fill: var(--warn); }
+    .l-a2 { fill: var(--accent2); }
+    .l-ok { fill: var(--ok); }
+    .c-opt { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+    .c-fill { fill: var(--accent); opacity: 0.07; stroke: none; }
+    .c-b1 { fill: none; stroke: var(--warn); stroke-width: 1.7; stroke-dasharray: 6 5; stroke-linecap: round; }
+    .c-b2 { fill: none; stroke: var(--accent2); stroke-width: 1.7; stroke-dasharray: 6 5; stroke-linecap: round; }
+    .c-floor { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 5 4; opacity: 0.85; }
+    .c-iso { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linejoin: round; opacity: 0.6; }
+    .c-iso-a { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linejoin: round; opacity: 0.8; }
+    .c-chin { fill: none; stroke: var(--ok); stroke-width: 1.6; stroke-dasharray: 5 4; stroke-linecap: round; }
+    .lead { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.9; }
+    .d-8b { fill: var(--accent); stroke: var(--bg); stroke-width: 1.6; }
+    .d-chin { fill: var(--ok); stroke: var(--bg); stroke-width: 1.6; }
+    .d-gpt3 { fill: var(--warn); stroke: var(--bg); stroke-width: 1.6; }
+    .m-8b { fill: var(--accent); }
+    .m-chin { fill: var(--ok); }
+    .m-gpt3 { fill: var(--warn); }
+    .k1a { fill: var(--accent); font-weight: 600; }
+    .k1c { fill: var(--ok); font-weight: 600; }
+    .k1g { fill: var(--warn); font-weight: 600; }
+    .kd { fill: var(--muted); font-weight: 400; }
+    .bar-acc { fill: var(--accent); }
+    .bar-a2 { fill: var(--accent2); }
+  </style>
+
+  <rect class="bgp" x="0" y="0" width="840" height="370" rx="12"/>
+
+  <!-- ============ LEFT PANEL ============ -->
+  <rect class="panel" x="20" y="20" width="390" height="330" rx="10"/>
+  <rect class="bar-acc" x="34" y="31" width="3" height="13" rx="1.5"/>
+  <text class="ttl" x="45" y="42">算力前沿与单维瓶颈</text>
+
+  <!-- grid -->
+  <path class="grid" d="M62 124 H390 M62 182 H390 M62 240 H390"/>
+  <path class="grid" d="M171.3 66 V298 M280.7 66 V298"/>
+
+  <!-- axes -->
+  <path class="axis" d="M62 66 V298 H390"/>
+
+  <!-- y ticks -->
+  <g class="tick" text-anchor="end">
+    <text x="57" y="69.5">3.2</text>
+    <text x="57" y="127.5">2.8</text>
+    <text x="57" y="185.5">2.4</text>
+    <text x="57" y="243.5">2.0</text>
+    <text x="57" y="301.5">1.6</text>
+  </g>
+  <!-- x ticks -->
+  <g class="tick" text-anchor="middle">
+    <text x="62" y="314">10¹⁹</text>
+    <text x="171.3" y="314">10²¹</text>
+    <text x="280.7" y="314">10²³</text>
+    <text x="390" y="314">10²⁵</text>
+  </g>
+  <text class="axt" x="226" y="330" text-anchor="middle">预训练算力 C (FLOPs)</text>
+  <text class="axt" x="31" y="182" text-anchor="middle" transform="rotate(-90 31 182)">测试损失 L</text>
+
+  <!-- irreducible entropy floor -->
+  <path class="c-floor" d="M62 285 H390"/>
+  <text class="note" x="66" y="280">不可约自然语言熵下界 E ≈ 1.69</text>
+
+  <!-- frontier area fill -->
+  <path class="c-fill" d="M62 97.1 L89.3 127.5 L116.7 153.0 L144.0 174.4 L171.3 192.3 L198.7 207.3 L226.0 219.9 L253.3 230.4 L280.7 239.3 L308.0 246.7 L335.3 252.9 L362.7 258.1 L390.0 262.4 L390 285 L62 285 Z"/>
+
+  <!-- single dimension bottleneck branches -->
+  <path class="c-b2" d="M89.3 127.5 C140 137 230 161 300 164 C345 165.5 370 166 388 166"/>
+  <path class="c-b1" d="M144 174.4 C205 191 265 206 320 212 C350 215 372 216 390 216.3"/>
+  <text class="lbl2 l-a2" x="256" y="146">仅扩数据 D (参数 N 固定)</text>
+  <text class="lbl2 l-warn" x="256" y="190">仅扩参数 N (数据 D 固定)</text>
+
+  <!-- compute optimal frontier -->
+  <polyline class="c-opt" points="62.0,97.1 89.3,127.5 116.7,153.0 144.0,174.4 171.3,192.3 198.7,207.3 226.0,219.9 253.3,230.4 280.7,239.3 308.0,246.7 335.3,252.9 362.7,258.1 390.0,262.4"/>
+  <text class="lbl l-opt" x="96" y="112">算力最优前沿 (N, D 同步扩展)</text>
+
+  <!-- takeaway -->
+  <text class="take" x="46" y="344">单一维度停止增长时，损失不再随算力下降</text>
+
+  <!-- ============ RIGHT PANEL ============ -->
+  <rect class="panel" x="430" y="20" width="390" height="330" rx="10"/>
+  <rect class="bar-a2" x="444" y="31" width="3" height="13" rx="1.5"/>
+  <text class="ttl" x="455" y="42">固定算力下的配比与推理偏离</text>
+
+  <!-- grid -->
+  <path class="grid" d="M472 124 H800 M472 182 H800 M472 240 H800"/>
+  <path class="grid" d="M581.3 66 V298 M690.7 66 V298"/>
+
+  <!-- axes -->
+  <path class="axis" d="M472 66 V298 H800"/>
+
+  <g class="tick" text-anchor="end">
+    <text x="466" y="69.5">3.2</text>
+    <text x="466" y="127.5">2.8</text>
+    <text x="466" y="185.5">2.4</text>
+    <text x="466" y="243.5">2.0</text>
+    <text x="466" y="301.5">1.6</text>
+  </g>
+  <g class="tick" text-anchor="middle">
+    <text x="472" y="314">1B</text>
+    <text x="581.3" y="314">10B</text>
+    <text x="690.7" y="314">100B</text>
+    <text x="800" y="314">1T</text>
+  </g>
+  <text class="axt" x="636" y="330" text-anchor="middle">参数量 N (对数刻度)</text>
+  <text class="axt" x="440" y="182" text-anchor="middle" transform="rotate(-90 440 182)">测试损失 L</text>
+
+  <!-- IsoFLOP curves -->
+  <polyline class="c-iso" points="472.0,211.1 488.4,214.5 504.8,217.0 521.2,218.8 537.6,219.7 554.0,219.9 570.4,219.3 586.8,218.1 603.2,216.1 619.6,213.3 636.0,209.8 652.4,205.6 668.8,200.5 685.2,194.6 701.6,187.8 718.0,180.0 734.4,171.2 750.8,161.4 767.2,150.3 783.6,137.9"/>
+  <polyline class="c-iso" points="472.0,221.8 488.4,226.3 504.8,230.0 521.2,233.1 537.6,235.5 554.0,237.2 570.4,238.5 586.8,239.1 603.2,239.3 619.6,238.9 636.0,238.0 652.4,236.6 668.8,234.7 685.2,232.2 701.6,229.2 718.0,225.7 734.4,221.5 750.8,216.8 767.2,211.3 783.6,205.2"/>
+  <polyline class="c-iso-a" points="472.0,226.1 488.4,231.0 504.8,235.2 521.2,238.8 537.6,241.8 554.0,244.2 570.4,246.1 586.8,247.6 603.2,248.6 619.6,249.1 636.0,249.3 652.4,249.0 668.8,248.4 685.2,247.3 701.6,245.9 718.0,244.0 734.4,241.7 750.8,239.0 767.2,235.8 783.6,232.1"/>
+
+  <!-- Chinchilla optimal line through the troughs -->
+  <path class="c-chin" d="M536 214.7 C570 225.5 600 237.4 641 250.5"/>
+  <text class="lbl2 l-ok" x="478" y="197">Chinchilla 最优线 (D ≈ 20N)</text>
+  <path class="lead" d="M566 201 L556 216.5"/>
+  <rect class="m-8b" x="472" y="163" width="4" height="9" rx="1"/>
+  <text class="note l-opt" x="482" y="171">8B：多付训练算力，换取更小推理参数量 N</text>
+
+  <!-- operating points -->
+  <circle class="d-8b" cx="570.7" cy="247.5" r="4.2"/>
+  <circle class="d-chin" cx="673.7" cy="249.2" r="4.2"/>
+  <circle class="d-gpt3" cx="717.2" cy="239.7" r="4.2"/>
+
+  <!-- operating point key, colors match the marked dots -->
+  <g class="note">
+    <circle class="m-8b" cx="482" cy="257.8" r="2.8"/>
+    <text x="492" y="261"><tspan class="k1a">推理友好过度训练</tspan><tspan class="kd">：现代 8B (8B / 15T 词元)</tspan></text>
+    <circle class="m-chin" cx="482" cy="269.8" r="2.8"/>
+    <text x="492" y="273"><tspan class="k1c">训练算力最优</tspan><tspan class="kd">：Chinchilla (70B / 1.4T 词元)</tspan></text>
+    <circle class="m-gpt3" cx="482" cy="281.8" r="2.8"/>
+    <text x="492" y="285"><tspan class="k1g">重参数欠训练</tspan><tspan class="kd">：GPT-3 (175B / 300B 词元)</tspan></text>
+  </g>
+
+  <!-- footnote -->
+  <text class="note" x="472" y="344">灰色曲线：IsoFLOP 10²²，10²³，5×10²³ FLOPs</text>
+</svg>

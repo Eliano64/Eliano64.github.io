@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="500" viewBox="0 0 900 500" role="img" aria-labelledby="figTitle figDesc">
   <title id="figTitle">一次请求穿过的三个进程</title>
-  <desc id="figDesc">一条 chat 请求从 API Server 进程进入，经 ZMQ 交给 EngineCore 进程的调度器与 KV 缓存管理器，再下发给每张显卡一个的 GPU Worker 进程；每个 decode 步采样出的 token 沿下方回流，依次回到 EngineCore 与 API Server。</desc>
+  <desc id="figDesc">一条 chat 请求从 API Server 进程进入，经 ZMQ 交给 EngineCore 进程的调度器与 KV 缓存管理器，再下发给每张显卡一个的 GPU Worker 进程；每个 decode 步采样出的词元沿下方回流，依次回到 EngineCore 与 API Server。</desc>
   <style>/* paired-theme-canvas */
     :root{color-scheme:light dark;
       --card:#f8fafc;--cardBorder:#e2e8f0;
@@ -40,15 +40,15 @@
   </defs>
 
   <text class="title" x="32" y="32">一次请求穿过的三个进程</text>
-  <text class="hint" x="32" y="54">以一条 chat 请求为例；实线为请求方向，虚线为每个 decode 步回流一个 token id</text>
+  <text class="hint" x="32" y="54">以一条 chat 请求为例；实线为请求方向，虚线为每个 decode 步回流一个词元编号</text>
 
   <!-- API Server 进程 -->
   <rect class="pane" x="32" y="92" width="198" height="278" rx="12"/>
   <text class="boxTitle" x="48" y="118">API Server 进程</text>
   <text class="item" x="48" y="150">OpenAI 兼容 HTTP 接口</text>
-  <text class="item" x="48" y="176">分词与模板 → token ids</text>
+  <text class="item" x="48" y="176">分词与模板 → 词元编号</text>
   <text class="item" x="48" y="202">把请求交给 EngineCore</text>
-  <text class="item" x="48" y="228">token id → 文本 → SSE</text>
+  <text class="item" x="48" y="228">词元编号 → 文本 → SSE</text>
   <text class="sub" x="48" y="266">跨边界只传 id 与元数据，</text>
   <text class="sub" x="48" y="284">张量留在显卡上</text>
   <text class="tag" x="48" y="336">分词与解码都在 CPU，</text>
@@ -60,7 +60,7 @@
 
   <!-- 请求方向箭头 -->
   <line class="arrow" x1="234" y1="196" x2="296" y2="196" marker-end="url(#arwFwd)"/>
-  <text class="arrowLabel" x="267" y="182">token ids</text>
+  <text class="arrowLabel" x="267" y="182">词元编号</text>
   <text class="arrowLabel" x="267" y="214">ZMQ</text>
   <line class="arrow" x1="560" y1="196" x2="622" y2="196" marker-end="url(#arwFwd)"/>
   <text class="arrowLabel" x="593" y="182">批次</text>
@@ -86,15 +86,15 @@
   <text class="item" x="642" y="150">每张显卡一个进程</text>
   <text class="item" x="642" y="176">权重常驻显存</text>
   <text class="item" x="642" y="202">按块表读 KV 算 attention</text>
-  <text class="item" x="642" y="228">一轮算出下一个 token</text>
+  <text class="item" x="642" y="228">一轮算出下一个词元</text>
   <text class="item" x="642" y="254">显存 = 权重 + 激活 + KV</text>
   <text class="tag" x="642" y="336">进程数 = TP × PP × DP</text>
 
   <!-- 回流路径 -->
   <polyline class="arrowBack" points="747,370 747,400 140,400 140,372" marker-end="url(#arwBack)"/>
   <line class="arrowBack" x1="428" y1="400" x2="428" y2="372" marker-end="url(#arwBack)"/>
-  <text class="backLabel" x="520" y="420">每个 decode 步回流采样出的 token id</text>
+  <text class="backLabel" x="520" y="420">每个 decode 步回流采样出的词元编号</text>
 
-  <text class="hint" x="32" y="456">虚线为进程边界：调度在 CPU 上逐轮决定算哪些请求的哪个 token，Worker 只负责执行。</text>
-  <text class="hint" x="32" y="478">一个请求先 prefill 整段 prompt，再每步 decode 一个 token；两种工作在同一轮批次里共存。</text>
+  <text class="hint" x="32" y="456">虚线为进程边界：调度在 CPU 上逐轮决定算哪些请求的哪个词元，Worker 只负责执行。</text>
+  <text class="hint" x="32" y="478">一个请求先 prefill 整段 prompt，再每步 decode 一个词元；两种工作在同一轮批次里共存。</text>
 </svg>

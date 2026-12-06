@@ -1,0 +1,467 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Large Language Models | Elian's blog page</title><meta name="author" content="Eliano"><meta name="copyright" content="Eliano"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="e963a3"><meta name="description" content="Decoder-Only 架构大语言模型（Large Language Model, LLM） 是在海量文本上训练的大规模自回归语言模型。现代主流大模型普遍沿用 GPT（Generative Pre-trained Transformer） 开创的 Decoder-Only Transformer 路线。其核心思想是将各类自然语言任务统一归约为单条词元（Token）序列的逐词条件续写。 三种架构路">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Large Language Models">
+<meta property="og:url" content="https://eliano64.github.io/2026/12/06/Large-Language-Models/index.html">
+<meta property="og:site_name" content="Elian&#39;s blog page">
+<meta property="og:description" content="Decoder-Only 架构大语言模型（Large Language Model, LLM） 是在海量文本上训练的大规模自回归语言模型。现代主流大模型普遍沿用 GPT（Generative Pre-trained Transformer） 开创的 Decoder-Only Transformer 路线。其核心思想是将各类自然语言任务统一归约为单条词元（Token）序列的逐词条件续写。 三种架构路">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://avatars.githubusercontent.com/u/149126004?v=4">
+<meta property="article:published_time" content="2026-12-06T09:15:00.000Z">
+<meta property="article:modified_time" content="2026-12-06T14:35:53.844Z">
+<meta property="article:author" content="Eliano">
+<meta property="article:tag" content="LLM">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://avatars.githubusercontent.com/u/149126004?v=4"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Large Language Models",
+  "url": "https://eliano64.github.io/2026/12/06/Large-Language-Models/",
+  "image": "https://avatars.githubusercontent.com/u/149126004?v=4",
+  "datePublished": "2026-12-06T09:15:00.000Z",
+  "dateModified": "2026-12-06T14:35:53.844Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Eliano",
+      "url": "https://eliano64.github.io/"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.ico"><link rel="canonical" href="https://eliano64.github.io/2026/12/06/Large-Language-Models/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><meta name="google-site-verification" content="eXUzAhZq-zLrX7wVr1rs6ok3OCK-u8L6UqZ-ZTpDito"/><meta name="msvalidate.01" content="eXUzAhZq-zLrX7wVr1rs6ok3OCK-u8L6UqZ-ZTpDito"/><link rel="stylesheet" href="/css/index.css?v=5.3.5"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', 'undefined')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', 'e963a3')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)')
+          const mediaQueryLight = window.matchMedia('(prefers-color-scheme: light)')
+
+          if (theme === undefined) {
+            if (mediaQueryLight.matches) activateLightMode()
+            else if (mediaQueryDark.matches) activateDarkMode()
+            else {
+              const hour = new Date().getHours()
+              const isNight = hour <= 6 || hour >= 18
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            mediaQueryDark.addEventListener('change', () => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else {
+            theme === 'light' ? activateLightMode() : activateDarkMode()
+          }
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.12.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'Large Language Models',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/obsidian-callout.css"><link rel="stylesheet" href="/css/obsidian-footnotes.css"><link rel="stylesheet" href="/css/obsidian-htmlcard.css"><meta name="generator" content="Hexo 7.3.0"><link rel="alternate" href="/atom.xml" title="Elian's blog page" type="application/atom+xml">
+</head><body><script>window.paceOptions = {
+  restartOnPushState: false
+}
+
+btf.addGlobalFn('pjaxSend', () => {
+  Pace.restart()
+}, 'pace_restart')
+
+</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/themes/blue/pace-theme-minimal.min.css"/><script src="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/pace.min.js"></script><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="https://avatars.githubusercontent.com/u/149126004?v=4" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">331</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">12</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> home</span></a></div><div class="menus_item"><a class="site-page" href="/archives"><i class="fa-fw fas fa-archive"></i><span> archives</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> categories</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> tags</span></a></div><div class="menus_item"><a class="site-page" href="/graph/"><i class="fa-fw fas fa-project-diagram"></i><span> graph</span></a></div><div class="menus_item"><a class="site-page" href="/about"><i class="fa-fw fas fa-user"></i><span> about</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(/img/bg.jpg);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">Elian's blog page</span></a><a class="nav-page-title" href="/"><span class="site-name">Large Language Models</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> home</span></a></div><div class="menus_item"><a class="site-page" href="/archives"><i class="fa-fw fas fa-archive"></i><span> archives</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> categories</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> tags</span></a></div><div class="menus_item"><a class="site-page" href="/graph/"><i class="fa-fw fas fa-project-diagram"></i><span> graph</span></a></div><div class="menus_item"><a class="site-page" href="/about"><i class="fa-fw fas fa-user"></i><span> about</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">Large Language Models</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-06T09:15:00.000Z" title="发表于 2026-12-06 17:15:00">2026-12-06</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-06T14:35:53.844Z" title="更新于 2026-12-06 22:35:53">2026-12-06</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/Artificial-Intelligence/">Artificial Intelligence</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">总字数:</span><span class="word-count">5.5k</span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><h1 id="Decoder-Only-架构"><a href="#Decoder-Only-架构" class="headerlink" title="Decoder-Only 架构"></a>Decoder-Only 架构</h1><p><strong>大语言模型（Large Language Model, LLM）</strong> 是在海量文本上训练的大规模自回归语言模型。现代主流大模型普遍沿用 <strong>GPT（Generative Pre-trained Transformer）</strong> 开创的 Decoder-Only <a href="&#x2F;2026&#x2F;11&#x2F;10&#x2F;Transformer-Architecture&#x2F;" class="wikilink">Transformer</a> 路线。其核心思想是将各类自然语言任务统一归约为单条词元（Token）序列的逐词条件续写。</p>
+<h2 id="三种架构路线"><a href="#三种架构路线" class="headerlink" title="三种架构路线"></a>三种架构路线</h2><p>原始 Transformer 演化为通用语言模型时，按保留的子网络与注意力可见方向分化出三条架构路线：</p>
+<table>
+<thead>
+<tr>
+<th>架构路线</th>
+<th>代表模型</th>
+<th>注意力机制与数据流</th>
+<th>适用任务与局限</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Encoder-Only</td>
+<td>BERT</td>
+<td>仅保留编码器，全序列双向注意力可见</td>
+<td>擅长分类、序列标注等理解任务，但缺乏自回归逐词生成机制</td>
+</tr>
+<tr>
+<td>Encoder-Decoder</td>
+<td>T5、BART</td>
+<td>保留编码器、解码器，源序列与目标序列分离</td>
+<td>兼顾输入双向编码与输出自回归生成，但参数分散于两套异构子网</td>
+</tr>
+<tr>
+<td>Decoder-Only</td>
+<td>GPT、LLaMA</td>
+<td>仅保留解码器并移除交叉注意力，全序列施加单向因果掩码</td>
+<td>将输入提示与目标输出拼入同一序列，以逐词续写统一理解与生成</td>
+</tr>
+</tbody></table>
+<h2 id="单序列解码结构"><a href="#单序列解码结构" class="headerlink" title="单序列解码结构"></a>单序列解码结构</h2><p>以 GPT 为代表的 Decoder-Only 模型将输入提示与目标回复首尾拼接为单条词元序列。解码器内的<a href="&#x2F;2026&#x2F;11&#x2F;09&#x2F;Attention-In-Transformer&#x2F;#掩码自注意力" class="wikilink">因果掩码自注意力</a>在生成后半段回复时，可直接向前检索前半段提示词的全部键值表示，独立的编码器与交叉注意力随之省去。</p>
+<div class="html-card-embed">
+<div class="html-card-controls">
+<button class="html-card-reload" title="Reload" onclick="var i=this.closest('.html-card-embed').querySelector('iframe');i.src=i.src">↻</button>
+<button class="html-card-resize-up" title="Taller" onclick="var i=this.closest('.html-card-embed').querySelector('iframe');i.style.height=(parseInt(i.style.height||712)+80)+'px'">+</button>
+<button class="html-card-resize-down" title="Shorter" onclick="var i=this.closest('.html-card-embed').querySelector('iframe');i.style.height=Math.max(200,(parseInt(i.style.height||712)-80))+'px'">−</button>
+</div>
+<iframe src="/assets/gpt-architecture.html" style="width:100%;height:712px;border:0" loading="lazy"></iframe>
+</div>
+
+<p>省去独立编码器也有明确代价。输入提示内部同样受因果掩码限制，提示词前部无法反向关注后部词元，单层双向表征效率弱于双向编码器。</p>
+<h2 id="为什么-Decoder-Only-胜出？"><a href="#为什么-Decoder-Only-胜出？" class="headerlink" title="为什么 Decoder-Only 胜出？"></a>为什么 Decoder-Only 胜出？</h2><p>尽管提示词内部退化为单向注意力，但当参数与数据向百亿级以上扩展时，Decoder-Only 凭借三项系统优势取代另外两条路线，成为现代大语言模型的通用底座：</p>
+<ol>
+<li><strong>全序列逐位监督且训练推理同构</strong>：因果自回归结构使序列中每个位置都直接参与预测下一词元，监督密度高于仅预测局部遮挡位置的双向编码器。同时训练期的条件续写与推理期的逐词生成完全一致，不存在人工掩码符号引发的分布偏移。</li>
+<li><strong>纯文本接口省去任务专用结构</strong>：输入提示与目标输出共享同一词表空间，任意文本任务均可表示为前缀续写。模型无需像 Encoder-Only 那样针对不同任务外接异构输出头，参数全部集中于单一主干。</li>
+<li><strong>同构堆叠契合分布式扩展与缓存复用</strong>：全网仅重复堆叠同一种解码器层，各层计算量与显存占用一致，便于大规模流水线切分。自回归解码过程天然支持 <a href="&#x2F;2026&#x2F;11&#x2F;09&#x2F;Attention-In-Transformer&#x2F;#KV-Cache" class="wikilink">KV Cache</a> 与 <a href="&#x2F;2026&#x2F;10&#x2F;25&#x2F;vLLM&#x2F;#前缀缓存" class="wikilink">前缀缓存</a>，多轮对话与公共系统提示可直接复用历史键值状态。</li>
+</ol>
+<h1 id="训练流程"><a href="#训练流程" class="headerlink" title="训练流程"></a>训练流程</h1><h2 id="预训练"><a href="#预训练" class="headerlink" title="预训练"></a>预训练</h2><p>传统有监督训练依赖人工标注样本从零更新权重，不仅标注成本高昂，而且每换一类任务都要重学词汇与句法规律。</p>
+<p>现代语言模型因此将训练拆为两步：先在海量无标注语料上习得可复用的通用语言表征，再适配具体下游任务。这一前置阶段即称为<strong>预训练（Pre-training）</strong>。</p>
+<p>由于无标注语料没有人工给定的标签，预训练便通过<a href="&#x2F;2026&#x2F;10&#x2F;27&#x2F;Natural-Language-Processing&#x2F;#预训练范式" class="wikilink">自监督学习</a>由文本自身构造监督信号：人为遮挡或截断部分词元，令模型根据其余上下文预测被隐去的内容。</p>
+<p>其中，GPT 等自回归模型依托 Decoder-Only 结构选择“直接截断后文”的路线，在网页、书籍与代码上执行<strong>下一词元预测（Next-Token Prediction, NTP）</strong>。</p>
+<p>为了将这一“猜下一个词”的任务转化为可优化的数学目标，给定包含起始符 <code>&lt;BOS&gt;</code>（记为 <script type="math/tex">x_0</script>，用于为首词提供预测起点）的词元序列 <script type="math/tex">x_0, x_1, \dots, x_T</script>，模型需要根据真实前缀 <script type="math/tex">x_0, \dots, x_{t-1}</script> 预测第 <script type="math/tex">t</script> 个词元 <script type="math/tex">x_t</script> 的概率分布，并最小化整条序列的平均交叉熵损失：</p>
+<script type="math/tex; mode=display">\mathcal{L}_{\text{NTP}}(\boldsymbol{\theta}) = -\frac{1}{T}\sum_{t=1}^{T} \log P_{\boldsymbol{\theta}}(x_t \mid x_0, \dots, x_{t-1})</script>
+<p>其中 <script type="math/tex">\boldsymbol{\theta}</script> 为模型参数。在训练实现上，借助因果掩码与 <a href="&#x2F;2026&#x2F;11&#x2F;10&#x2F;Decoder-Workflow&#x2F;#Teacher-Forcing" class="wikilink">Teacher Forcing</a> 错位并行机制，上述 <script type="math/tex">T</script> 个位置的预测可在单次前向传播中同步完成，无需像推理时那样逐词串行生成。</p>
+<p>表面上看，该目标只是在“续写下一个词”。但要在包罗万象的真实语料上持续压低逐词交叉熵，仅靠统计局部词频共现远远不够。例如给定前文“法国的首都是”，必须调用事实知识才能提高“巴黎”的概率。</p>
+<p>因此，大规模下一词元预测迫使模型将句法结构、世界知识与逻辑模式共同编码进参数 <script type="math/tex">\boldsymbol{\theta}</script>。这正是预训练能够产出通用表征的原因。完成这一阶段训练的模型称为<strong>基座模型（Base Model）</strong>。</p>
+<p>单一的续写目标也决定了基座模型的局限。它只习惯顺着前文统计规律生成高概率文本，并不具备理解任务意图或充当问答助手的意识。例如，若直接输入孤立问题“法国的首都是哪里？”，基座模型并不会将其视为向自己发起的提问，而是当成某段待补全的文本。受预训练语料中“题干集中罗列、答案附在文末”等试卷排版的影响，它很可能会顺手续写“英国的首都是哪里？”而非给出答案。</p>
+<h2 id="单任务微调"><a href="#单任务微调" class="headerlink" title="单任务微调"></a>单任务微调</h2><p>预训练基座虽然懂语言，但顶层的词表输出头只能输出“下一个词的概率分布”，无法直接输出情感分类、句子关系判断等任务的离散类别标签。</p>
+<p>初代 <strong>GPT-1</strong> 采用“无监督预训练 + 有监督微调”两阶段方案。<strong>微调（Fine-tuning）</strong> 是指不从随机权重开始训练，而是直接以预训练基座的参数 <script type="math/tex">\boldsymbol{\theta}</script> 为起点，使用少量带标签的下游任务数据继续做反向传播，对参数进行小幅更新，使模型适配具体任务。</p>
+<p>具体做法是给基座换一个输出接口：</p>
+<ol>
+<li><strong>拼接输入</strong>：将下游任务的输入整理为单条词元序列（如句子关系判断拼为 <code>&lt;BOS&gt; 前提 &lt;SEP&gt; 假设 &lt;EOS&gt;</code>）。</li>
+<li><strong>替换输出头</strong>：由于因果掩码的限制，只有序列<strong>最后一个位置</strong>的顶层隐藏状态聚合了整段输入的信息。GPT-1 在该位置后外接一个新的线性分类头（例如二分类任务映射到 2 维向量），替代原有的词表输出头。</li>
+<li><strong>联合更新</strong>：利用标注样本计算分类损失，反向传播同时更新新接的分类头与预训练主干参数 <script type="math/tex">\boldsymbol{\theta}</script>。训练时通常还会叠加原有的 NTP 损失作为辅助项，避免模型只顾着刷分类题而退化语言能力。</li>
+</ol>
+<p><img src="/assets/gpt-fine-tuning.svg" alt="600"></p>
+<p>该方案验证了 Decoder-Only 预训练表征的可迁移性，但代价明显：每接入一类新任务，都必须重新收集标注数据、改造输出头，并独立保存一整份微调后的权重。此外，当下游样本较少时，梯度更新容易覆盖基座原有的通用知识，引发<strong>灾难性遗忘</strong>。</p>
+<p>早期按单任务替换输出头的微调模式割裂了模型接口，每换一类需求都要重新训练专用模型。现代的大模型因此用通用的<strong>后训练（Post-training）</strong> 取代了单任务换头微调。</p>
+<h2 id="后训练"><a href="#后训练" class="headerlink" title="后训练"></a>后训练</h2><p>与早期微调不同，<strong>后训练</strong>不再替换顶层的词表输出头，而是将各类任务统一为自然语言的“指令-回答”续写。通过少量高质量数据更新权重，模型便能将“按人类意图作答”内化为默认行为。整个过程通常分为两个递进阶段。</p>
+<h3 id="有监督微调（SFT）"><a href="#有监督微调（SFT）" class="headerlink" title="有监督微调（SFT）"></a>有监督微调（SFT）</h3><p>有监督微调（Supervised Fine-Tuning）使用人工编写的高质量“指令-回答”样本，继续以 NTP 交叉熵作为训练目标。</p>
+<div class="callout callout-note">
+<div class="callout-title"><i class="fa-solid fa-pencil callout-icon"></i><span class="callout-title-text">与预训练的区别</span></div>
+<div class="callout-content"><p>虽然完整的“指令 + 回答”会送入模型做前向传播，但在计算交叉熵损失时，指令部分的预测误差会被屏蔽，仅对回答部分的词元求平均损失并反向传播。这样模型只会学习如何作答，而不会去学习猜测提问。</p>
+</div>
+</div>
+<p>这一步主要负责确立对话格式、激活预训练阶段习得的知识，让模型具备基本的指令遵循能力。</p>
+<h3 id="偏好对齐（RLHF）"><a href="#偏好对齐（RLHF）" class="headerlink" title="偏好对齐（RLHF）"></a>偏好对齐（RLHF）</h3><p>SFT 只要求模型模仿单一参考答案，但在真实场景中，同一个问题往往有多个合理回答。反过来，某些回答虽然语句通顺，却可能包含有害内容或编造事实。仅靠交叉熵损失无法刻画这些优劣差异。</p>
+<p>为此，现代大模型引入了<strong>基于人类反馈的强化学习（RLHF）</strong>，以 SFT 阶段训练好的模型（下称 SFT 模型）为起点继续优化，具体流程分为三步：</p>
+<ol>
+<li>让 SFT 模型对同一指令生成多个候选回答，由人工按质量排出优劣顺序。</li>
+<li>利用这些排序数据训练一个<strong>奖励模型（Reward Model）</strong>，使其能够为任意回答打分。</li>
+<li>将 SFT 模型的权重复制为两份：一份冻结不动，留作<strong>参考模型</strong>。另一份作为待优化模型，以奖励模型的打分为信号，通过强化学习更新参数，引导其生成得分更高的回答。</li>
+</ol>
+<p>需要注意的是，奖励模型并非完美。如果只追求拿高分，待优化模型很容易钻漏洞，通过输出讨好话术甚至无意义文本来骗取高分。因此，强化学习阶段还会加入 <strong>KL 散度惩罚</strong>，用于衡量待优化模型与冻结的参考模型在输出概率分布上的差异。一旦新模型的表达偏离参考模型过远就会被扣分，从而在追求高奖励的同时守住正常表达的底线。</p>
+<p>由于维护独立的奖励模型与强化学习循环开销较高且训练敏感，现代大模型也广泛采用<strong>直接偏好优化（Direct Preference Optimization, DPO）</strong>。该方法利用通过数学等价变换省去了独立的奖励模型，直接在人工排序的优劣回答对上通过对比损失更新模型参数，拉高好回答的概率、压低坏回答的概率。</p>
+<p>至此，语言模型的训练流程由早期的“预训练 + 单任务微调”，演进并收敛为现代通用对话模型的 <strong>“预训练 + 后训练”两阶段</strong> ：预训练在海量无标注文本上注入语言规律与世界知识，后训练则在统一词表头上对齐人类指令与价值偏好。</p>
+<h1 id="上下文学习"><a href="#上下文学习" class="headerlink" title="上下文学习"></a>上下文学习</h1><p>无论是早期的单任务微调还是现代的通用后训练，本质上都是在训练阶段通过反向传播修改参数 <script type="math/tex">\boldsymbol{\theta}</script>。而在<strong>推理阶段</strong>，只要保留统一的词表续写头，当模型规模足够大时，即使完全冻结权重、不计算任何梯度，模型也能仅凭输入前缀直接完成指定任务。</p>
+<p>自然语言预训练语料本身已包含大量由任务说明与问答示例构成的连续文本。<code>1.5B</code> 参数的 <strong>GPT-2</strong> 彻底移除外接任务头，证实仅靠自然语言任务指令即可零样本（Zero-Shot）续写结果。<code>175B</code> 参数的 <strong>GPT-3</strong> 进一步将这一纯推理期的前缀引导方式确立为<strong>上下文学习（In-Context Learning, ICL）</strong>。</p>
+<p>模型完全冻结参数 <script type="math/tex">\boldsymbol{\theta}</script>，将任务描述与少量输入输出示例（Few-Shot）拼入输入序列。以英译中为例，前缀先示范“apple -&gt; 苹果”，再给出待测输入“orange -&gt;”，模型在单次前向推理中便顺着上下文模式直接生成目标词元。</p>
+<p><img src="/assets/gpt-in-context.svg" alt="664"></p>
+<p>训练期的参数微调与推理期的上下文学习，本质上是将任务信息注入了不同载体：</p>
+<table>
+<thead>
+<tr>
+<th>对比维度</th>
+<th>参数微调（Fine-tuning）</th>
+<th>上下文学习（In-Context Learning）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>参数状态</td>
+<td>反向传播更新主干与任务头参数</td>
+<td>参数 <script type="math/tex">\boldsymbol{\theta}</script> 完全冻结，无梯度更新</td>
+</tr>
+<tr>
+<td>切换成本</td>
+<td>需收集标注样本并重新训练权重</td>
+<td>零训练开销，修改输入前缀即可即时切换任务</td>
+</tr>
+<tr>
+<td>推理开销</td>
+<td>任务规律已内化进权重，仅需输入待测样本</td>
+<td>每次请求均需重复拼接指令与示例，挤占单次最大输入长度并增加前向计算量</td>
+</tr>
+<tr>
+<td>生效范围</td>
+<td>持久固化于微调后的模型权重中</td>
+<td>仅对拼接了该前缀的当次推理请求临时生效</td>
+</tr>
+</tbody></table>
+<p>这一机制不仅使预训练基座具备了少样本泛化能力，在完成<strong>后训练</strong>的现代对话模型中同样广泛使用。面对特定输出格式或新规则时，无需重新训练权重，直接在提问前缀中附上几组示例即可即时引导输出，代价是受单次最大输入长度限制，且对示例措辞与排列顺序较为敏感。</p>
+<div class="callout callout-important">
+<div class="callout-title"><i class="fa-solid fa-circle-exclamation callout-icon"></i><span class="callout-title-text">思维链（CoT）</span></div>
+<div class="callout-content"><p>在面对多步算术、逻辑推理等复杂问题时，直接让模型输出最终答案往往容易出错。<strong>思维链（Chain-of-Thought, CoT）</strong> 是上下文学习的一种典型延伸：通过在提示中给出包含推导过程的示例，或直接引导模型“一步步思考”，促使其先写出中间步骤，再得出结论。</p>
+<p>这背后的原因与自回归机制直接相关。模型每生成一个词元，单步前向传播的计算量是固定的，很难在一步之内完成复杂推理。让模型输出中间步骤，相当于把上下文序列变成了一张“草稿纸”，后续词元可以通过注意力机制直接参考前面已经算出的中间结果，从而将一道难题拆解到多次前向计算中逐步完成。</p>
+</div>
+</div>
+<h1 id="Scaling-Law"><a href="#Scaling-Law" class="headerlink" title="Scaling Law"></a>Scaling Law</h1><p>从 GPT-1 到 GPT-3，解码器结构几乎未变，能力跃迁主要来自<strong>参数量 <script type="math/tex">N</script></strong> 与<strong>训练词元数 <script type="math/tex">D</script></strong> 的数量级扩展。实验表明，只要同步扩大规模，预训练的测试损失就会呈可预测的幂律下降，这一经验规律称为 <strong>Scaling Law（缩放法则）</strong>。</p>
+<p>为了定量描述这种下降规律，研究者将测试损失拆解为三个直观的来源，拟合出如下经验公式：</p>
+<script type="math/tex; mode=display">\mathcal{L}(N, D) = E + \frac{A}{N^{\alpha}} + \frac{B}{D^{\beta}}</script>
+<ul>
+<li><strong><script type="math/tex">E</script>（不可约熵下界）</strong>：自然语言本身存在合理多样性（例如“今天天气真___”填“好”或“热”都通顺），因此损失永远无法降到 <script type="math/tex">0</script>。</li>
+<li><strong><script type="math/tex">\frac{A}{N^{\alpha}}</script>（模型容量误差）</strong>：模型“脑容量”不够大导致的误差，参数量 <script type="math/tex">N</script> 越大，这一项越小。</li>
+<li><strong><script type="math/tex">\frac{B}{D^{\beta}}</script>（数据有限误差）</strong>：模型“读过的书”不够多导致的误差，词元数 <script type="math/tex">D</script> 越多，这一项越小。</li>
+</ul>
+<p>（其中 <script type="math/tex">A, B, \alpha, \beta > 0</script> 均为实验拟合出的正常数。）</p>
+<p>可见，只有同时扩大 <script type="math/tex">N</script> 和 <script type="math/tex">D</script>，损失才能持续逼近下界 <script type="math/tex">E</script>。</p>
+<p>当总训练算力预算 <script type="math/tex">C</script> 固定时，参数量 <script type="math/tex">N</script> 与词元数 <script type="math/tex">D</script> 需按最优比例分配。对于每个词元均激活全部参数的稠密 Transformer，单词元前向传播约需 <script type="math/tex">2N</script> 次浮点运算，反向传播约需 <script type="math/tex">4N</script> 次，总训练算力近似满足 <script type="math/tex">C \approx 6ND</script>。</p>
+<p>预算 <script type="math/tex">C</script> 固定意味着 <script type="math/tex">N</script> 与 <script type="math/tex">D</script> 此消彼长。根据优化目标是压低单次训练开销还是长期部署开销，工程上形成两类配比策略：</p>
+<table>
+<thead>
+<tr>
+<th>扩增策略</th>
+<th>优化目标</th>
+<th>核心做法</th>
+<th>典型案例</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Chinchilla 定律</strong></td>
+<td>固定训练算力下使损失最低</td>
+<td>实测 <script type="math/tex">\alpha \approx 0.34</script>、<script type="math/tex">\beta \approx 0.28</script>，二者接近，故 <script type="math/tex">N</script> 与 <script type="math/tex">D</script> 应近似等比例同步放大，经验最优比为 <script type="math/tex">D \approx 20N</script></td>
+<td><code>70B</code> 参数配 <code>1.4T</code> 词元，效果超越欠训练的 GPT-3（<code>175B</code> &#x2F; <code>300B</code>）</td>
+</tr>
+<tr>
+<td><strong>过度训练（Over-training）</strong></td>
+<td>降低上线后的长期推理成本</td>
+<td>推理显存与单步延迟仅取决于参数量 <script type="math/tex">N</script> 而与训练词元数 <script type="math/tex">D</script> 无关，故在训练期投入超额算力，将远超 <script type="math/tex">20N</script> 的语料压进中小模型</td>
+<td><code>8B</code> 参数配 <code>15T</code> 词元</td>
+</tr>
+</tbody></table>
+<p><img src="/assets/gpt-scaling-law.svg" alt="820"></p>
+<p>预训练规模扩展最终受制于两道边界。一是<strong>高质量人类文本存量见顶</strong>，促使数据管线转向合成语料与精细筛选。二是<strong>单步前向的网络层数固定</strong>，模型处理简单输入与复杂难题消耗相同的单步算力，由此推动了<strong>测试时计算扩展（Test-time Scaling）</strong>，即让模型在给出最终答案前先生成中间推导词元，以推理期算力换取求解深度。</p>
+<h1 id="涌现能力（Emergent-Abilities）"><a href="#涌现能力（Emergent-Abilities）" class="headerlink" title="涌现能力（Emergent Abilities）"></a>涌现能力（Emergent Abilities）</h1><p>在少样本上下文学习、多步算术、代码生成等复杂任务上，小模型的准确率往往长期贴近随机猜测，直到规模跨过某个门槛，准确率才突然陡峭上升。这种现象称为<strong>涌现能力</strong>。</p>
+<p>前文提到，预训练的交叉熵损失随规模扩大是<strong>平滑下降</strong>的。之所以在下游任务上看起来像“突然开窍”，很大程度上源于两层放大效应：</p>
+<ol>
+<li><strong>评测标准的“全对才得分”</strong>：许多下游任务采用精确匹配（Exact Match）打分，错一步就归零。假设一道题需要连续走对 <script type="math/tex">k</script> 步，单步正确率 <script type="math/tex">p</script> 随规模平滑提升，整题做对的概率是 <script type="math/tex">p^k</script>。以 <script type="math/tex">k = 10</script> 为例，当 <script type="math/tex">p</script> 从 <script type="math/tex">0.5</script> 提升到 <script type="math/tex">0.9</script> 时，整题得分 <script type="math/tex">p^{10}</script> 会从约 <script type="math/tex">0.001</script> 猛增到约 <script type="math/tex">0.349</script>，画在图表上就是一条陡峭的阶跃曲线。如果改用预测概率或交叉熵损失等连续指标来衡量，增长曲线其实依然平滑。</li>
+<li><strong>多项子能力的木桶效应</strong>：完成复杂任务通常要求意图理解、知识提取、逻辑推演与格式控制同时达标。只要还有一项短板没过线，最终输出就会整体失败；直到最后一块短板随规模补齐，综合准确率才集中显现。</li>
+</ol>
+<p>因此，涌现往往不是模型内部突然发生了某种神秘质变，而是平滑的规模收益在多步、严苛的评测标准下被放大的结果。不过，并非所有能力短板都能靠单纯堆大预训练规模自动消除。</p>
+<h1 id="大模型的局限"><a href="#大模型的局限" class="headerlink" title="大模型的局限"></a>大模型的局限</h1><p>无论参数与数据规模如何扩大，只要底层机制仍是“冻结权重、按概率逐词续写”，大语言模型就存在几项无法仅靠预训练规模彻底消除的局限。</p>
+<ol>
+<li><strong>幻觉（Hallucination）</strong>：模型的训练目标只是预测上下文中最可能出现的下一个词，内部并没有校验事实真伪的机制。当遇到训练语料中较少出现的冷门细节，或提问本身隐含错误前提时，模型往往不会承认不知道，而是顺着高概率句式，生成语句通顺但违背事实的内容。</li>
+<li><strong>知识截断与盲区</strong>：训练结束后，模型参数 <script type="math/tex">\boldsymbol{\theta}</script> 即被冻结，其记忆也停留在语料的截止时间点。模型既无法获知此后发生的新事件，也无法访问未公开的私有数据。</li>
+<li><strong>缺乏精确计算能力</strong>：同样受限于概率续写，模型处理复杂算术或逻辑校验时，本质上是在“猜”最像答案的词元，而非执行严格的运算步骤。一旦超出训练中常见的模式，就容易出错。</li>
+<li><strong>有限的上下文窗口（Context Window）</strong>：上下文窗口指模型单次请求所能处理的词元总数上限（包含输入提示与生成的回复），相当于模型的“工作记忆”。随着序列变长，注意力计算量与 KV Cache 显存占用都会迅速膨胀，超出上限的历史内容会被截断遗忘。即使未超上限，输入过长时模型也容易出现注意力分散，忽略夹在长文中间的关键细节。</li>
+</ol>
+<p>因此，实际应用很少单独依赖裸模型。常见做法是引入两类外部机制来补足短板：</p>
+<ol>
+<li><strong>RAG（检索增强生成）</strong> 在推理前仅检索最相关的最新文档或私有资料拼入前缀，既缓解知识过时与幻觉，也避免把海量文档硬塞进有限的上下文窗口。</li>
+<li><strong>Tool Use（工具调用）</strong> 将精确计算、代码运行等任务交由专门的外部程序执行。</li>
+</ol>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://eliano64.github.io">Eliano</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://eliano64.github.io/2026/12/06/Large-Language-Models/">https://eliano64.github.io/2026/12/06/Large-Language-Models/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://eliano64.github.io" target="_blank">Elian's blog page</a>！</span></div></div><div class="tag_share"><div class="post-share"><div class="social-share" data-image="https://avatars.githubusercontent.com/u/149126004?v=4" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related full-width" href="/2026/11/30/Array-Programming/" title="Array Programming"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">Array Programming</div></div><div class="info-2"><div class="info-item-1">数组编程数组编程（Array Programming） 把多维数组作为基本运算单元，用整组数组算子替代针对坐标下标的显式 for 循环。 编写数值与算法代码时，不再逐步调度循环计数器，而是直接根据输入与输出的下标对应关系选择等价的数组算子，交由底层一次性完成连续访存与并行计算。 1234567// x 为长度为 n 的一维数组// 标量循环：逐次索引与控制流开销for i = 0 to n - 1:    y[i] = 2 * x[i] + 1// 数组表达式：等价的整组逐元素运算y = 2 * x + 1  设 \mathbf{A}, \mathbf{B}, \mathbf{C} 为多维数组，\boldsymbol{u}, \boldsymbol{v}, \boldsymbol{y} 为一维向量，i, j, k 为坐标下标，f 为标量函数，g 为下标映射函数。按输入与输出的下标对应关系，核心数组运算归纳为以下五类：    算子类别 替代的循环模式 下标关系 典型运算    逐元素运算 同形状数组按相同坐标独立计算或分支选择 C_{i,j} = f(A_{i,j},...</div></div></div></a></nav></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="https://avatars.githubusercontent.com/u/149126004?v=4" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Eliano</div><div class="author-info-description"></div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">331</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">12</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/Eliano64"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#Decoder-Only-%E6%9E%B6%E6%9E%84"><span class="toc-text">Decoder-Only 架构</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E7%A7%8D%E6%9E%B6%E6%9E%84%E8%B7%AF%E7%BA%BF"><span class="toc-text">三种架构路线</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%95%E5%BA%8F%E5%88%97%E8%A7%A3%E7%A0%81%E7%BB%93%E6%9E%84"><span class="toc-text">单序列解码结构</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88-Decoder-Only-%E8%83%9C%E5%87%BA%EF%BC%9F"><span class="toc-text">为什么 Decoder-Only 胜出？</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AE%AD%E7%BB%83%E6%B5%81%E7%A8%8B"><span class="toc-text">训练流程</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%A2%84%E8%AE%AD%E7%BB%83"><span class="toc-text">预训练</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%95%E4%BB%BB%E5%8A%A1%E5%BE%AE%E8%B0%83"><span class="toc-text">单任务微调</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%90%8E%E8%AE%AD%E7%BB%83"><span class="toc-text">后训练</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%89%E7%9B%91%E7%9D%A3%E5%BE%AE%E8%B0%83%EF%BC%88SFT%EF%BC%89"><span class="toc-text">有监督微调（SFT）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%81%8F%E5%A5%BD%E5%AF%B9%E9%BD%90%EF%BC%88RLHF%EF%BC%89"><span class="toc-text">偏好对齐（RLHF）</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%B8%8A%E4%B8%8B%E6%96%87%E5%AD%A6%E4%B9%A0"><span class="toc-text">上下文学习</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#Scaling-Law"><span class="toc-text">Scaling Law</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%B6%8C%E7%8E%B0%E8%83%BD%E5%8A%9B%EF%BC%88Emergent-Abilities%EF%BC%89"><span class="toc-text">涌现能力（Emergent Abilities）</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%A4%A7%E6%A8%A1%E5%9E%8B%E7%9A%84%E5%B1%80%E9%99%90"><span class="toc-text">大模型的局限</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/06/Large-Language-Models/" title="Large Language Models">Large Language Models</a><time datetime="2026-12-06T09:15:00.000Z" title="发表于 2026-12-06 17:15:00">2026-12-06</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/30/Array-Programming/" title="Array Programming">Array Programming</a><time datetime="2026-11-30T02:50:00.000Z" title="发表于 2026-11-30 10:50:00">2026-11-30</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/22/Regularization/" title="Regularization">Regularization</a><time datetime="2026-11-22T13:58:08.000Z" title="发表于 2026-11-22 21:58:08">2026-11-22</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/10/Transformer-Architecture/" title="Transformer Architecture">Transformer Architecture</a><time datetime="2026-11-10T05:35:00.000Z" title="发表于 2026-11-10 13:35:00">2026-11-10</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/10/Decoder-Workflow/" title="Decoder Workflow">Decoder Workflow</a><time datetime="2026-11-10T03:45:00.000Z" title="发表于 2026-11-10 11:45:00">2026-11-10</time></div></div></div></div><div class="card-widget card-recently-updated"><div class="item-headline"><i class="fas fa-pen"></i><span>最近修改</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/06/Large-Language-Models/" title="Large Language Models">Large Language Models</a><time datetime="2026-12-06T14:35:53.844Z" title="更新于 2026-12-06 22:35:53">2026-12-06</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/10/Transformer-Architecture/" title="Transformer Architecture">Transformer Architecture</a><time datetime="2026-12-06T09:46:02.136Z" title="更新于 2026-12-06 17:46:02">2026-12-06</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/10/27/Recurrent-Neural-Networks/" title="Recurrent Neural Networks">Recurrent Neural Networks</a><time datetime="2026-12-06T09:46:02.120Z" title="更新于 2026-12-06 17:46:02">2026-12-06</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/09/Position-Encoding/" title="Position Encoding">Position Encoding</a><time datetime="2026-12-06T09:46:02.105Z" title="更新于 2026-12-06 17:46:02">2026-12-06</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/10/26/Norm/" title="Norm">Norm</a><time datetime="2026-12-06T09:46:02.091Z" title="更新于 2026-12-06 17:46:02">2026-12-06</time></div></div></div></div></div></div></main><footer id="footer"><div id="footer-wrap"><div class="copyright">&copy;2025 - 2026 By Eliano</div><div class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.3.5</a></div><div class="footer_custom_text">All Rights Reserved.</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.3.5"></script><script src="/js/main.js?v=5.3.5"></script><div class="js-pjax"><script>(() => {
+  const loadMathjax = () => {
+    if (!window.MathJax) {
+      window.MathJax = {
+        tex: {
+          inlineMath: [['$', '$'], ['\\(', '\\)']],
+          tags: 'none',
+        },
+        chtml: {
+          scale: 1.1
+        },
+        options: {
+          enableMenu: true,
+          renderActions: {
+            findScript: [10, doc => {
+              for (const node of document.querySelectorAll('script[type^="math/tex"]')) {
+                const display = !!node.type.match(/; *mode=display/)
+                const math = new doc.options.MathItem(node.textContent, doc.inputJax[0], display)
+                const text = document.createTextNode('')
+                node.parentNode.replaceChild(text, node)
+                math.start = {node: text, delim: '', n: 0}
+                math.end = {node: text, delim: '', n: 0}
+                doc.math.push(math)
+              }
+            }, '']
+          }
+        }
+      }
+
+      const script = document.createElement('script')
+      script.src = 'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.min.js'
+      script.id = 'MathJax-script'
+      script.async = true
+      document.head.appendChild(script)
+    } else {
+      MathJax.startup.document.state(0)
+      MathJax.texReset()
+      MathJax.typesetPromise()
+    }
+  }
+
+  btf.addGlobalFn('encrypt', loadMathjax, 'mathjax')
+  window.pjax ? loadMathjax() : window.addEventListener('load', loadMathjax)
+})()</script><script>(() => {
+  const runMermaid = ele => {
+    window.loadMermaid = true
+    const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'default'
+
+    ele.forEach((item, index) => {
+      const mermaidSrc = item.firstElementChild
+      const mermaidThemeConfig = `%%{init:{ 'theme':'${theme}'}}%%\n`
+      const mermaidID = `mermaid-${index}`
+      const mermaidDefinition = mermaidThemeConfig + mermaidSrc.textContent
+
+      const renderFn = mermaid.render(mermaidID, mermaidDefinition)
+      const renderMermaid = svg => {
+        mermaidSrc.insertAdjacentHTML('afterend', svg)
+      }
+
+      // mermaid v9 and v10 compatibility
+      typeof renderFn === 'string' ? renderMermaid(renderFn) : renderFn.then(({ svg }) => renderMermaid(svg))
+    })
+  }
+
+  const codeToMermaid = () => {
+    const codeMermaidEle = document.querySelectorAll('pre > code.mermaid')
+    if (codeMermaidEle.length === 0) return
+
+    codeMermaidEle.forEach(ele => {
+      const preEle = document.createElement('pre')
+      preEle.className = 'mermaid-src'
+      preEle.hidden = true
+      preEle.textContent = ele.textContent
+      const newEle = document.createElement('div')
+      newEle.className = 'mermaid-wrap'
+      newEle.appendChild(preEle)
+      ele.parentNode.replaceWith(newEle)
+    })
+  }
+
+  const loadMermaid = () => {
+    if (false) codeToMermaid()
+    const $mermaid = document.querySelectorAll('#article-container .mermaid-wrap')
+    if ($mermaid.length === 0) return
+
+    const runMermaidFn = () => runMermaid($mermaid)
+    btf.addGlobalFn('themeChange', runMermaidFn, 'mermaid')
+    window.loadMermaid ? runMermaidFn() : btf.getScript('https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js').then(runMermaidFn)
+  }
+
+  btf.addGlobalFn('encrypt', loadMermaid, 'mermaid')
+  window.pjax ? loadMermaid() : document.addEventListener('DOMContentLoaded', loadMermaid)
+})()</script></div><script defer="defer" id="fluttering_ribbon" mobile="true" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/dist/canvas-fluttering-ribbon.min.js"></script><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/dist/activate-power-mode.min.js"></script><script>POWERMODE.colorful = true;
+POWERMODE.shake = true;
+POWERMODE.mobile = false;
+document.body.addEventListener('input', POWERMODE);
+</script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><span id="loading-status"></span><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="search-wrap"><div id="local-search-input"><div class="local-search-box"><input class="local-search-box--input" placeholder="搜索文章..." type="text"/></div></div><hr/><div id="local-search-results"></div><div id="local-search-stats-wrap"></div></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.3.5"></script></div></div><script>window.__LOCAL_HTML_CARD_LINKS__={"0-1-Knapsack-DP":"/2025/09/26/0-1-Knapsack-DP/","2024-xv6-Labs-1":"/2025/07/14/2024-xv6-Labs-1/","2024-xv6-labs-2":"/2025/07/21/2024-xv6-labs-2/","2024-xv6-Labs-2":"/2025/07/21/2024-xv6-labs-2/","ARP":"/2026/07/08/ARP/","AOE-Network-And-Critical-Path":"/2026/06/28/AOE-Network-And-Critical-Path/","Adapter":"/2025/10/18/Adapter/","Adjacency-List":"/2026/06/28/Adjacency-List/","Agorithm-Basic-Concepts":"/2026/06/27/Agorithm-Basic-Concepts/","Adjacency-Matrix":"/2026/06/28/Adjacency-Matrix/","Antiderivative-And-Riemann-Integral":"/2026/08/18/Antiderivative-And-Riemann-Integral/","Analytic-Geometry-Of-Space":"/2026/08/24/Analytic-Geometry-Of-Space/","Application-Models":"/2026/07/10/Application-Models/","Arithmetic-Unit-Basics":"/2026/06/30/Arithmetic-Unit-Basics/","Array-Programming":"/2026/11/30/Array-Programming/","Activation-Function-Comparison":"/2026/10/26/Activation-Function-Comparison/","Attention-In-Transformer":"/2026/11/09/Attention-In-Transformer/","Attention":"/2026/10/27/Attention/","Backpropagation-Chain-Rule":"/2026/10/26/Backpropagation-Chain-Rule/","B-Tree-And-B-Plus-Tree":"/2026/06/29/B-Tree-And-B-Plus-Tree/","Backtracking":"/2026/06/24/Backtracking/","Best-Time-To-Buy-And-Sell-Stock":"/2025/10/12/Best-Time-To-Buy-And-Sell-Stock/","Big-Integer-Arithmetic":"/2026/09/15/Big-Integer-Arithmetic/","Balanced-Binary":"/2026/06/29/Balanced-Binary/","Big-Picture-For-Computer-Network":"/2026/08/20/Big-Picture-For-Computer-Network/","Array-Storage":"/2026/06/27/Array-Storage/","Binary-Constraint-Matching":"/2025/11/12/Binary-Constraint-Matching/","Big-Picture-For-IO":"/2026/08/15/Big-Picture-For-IO/","Binary-Tree-Storage":"/2026/06/27/Binary-Tree-Storage/","Binary-Search-Tree":"/2026/06/29/Binary-Search-Tree/","Binary-Tree":"/2026/06/27/Binary-Tree/","Binary-Tree-Traversal":"/2026/06/27/Binary-Tree-Traversal/","Boyer-Moore-Majority-Vote":"/2026/09/15/Boyer-Moore-Majority-Vote/","Bridge":"/2025/10/18/Bridge/","Buffer-Pool-Project-Study":"/2025/08/04/Buffer-Pool-Project-Study/","Builder":"/2025/10/12/Builder/","Bus-Overview":"/2026/07/03/Bus-Overview/","Bus-Performance":"/2026/07/03/Bus-Performance/","CDMA-Code-Division-Multiplexing":"/2026/07/07/CDMA-Code-Division-Multiplexing/","Bus-Timing":"/2026/07/03/Bus-Timing/","C-And-Cpp-Compilation":"/2026/06/24/C-And-Cpp-Compilation/","CISC-And-RISC":"/2026/07/02/CISC-And-RISC/","CPU-Modes":"/2026/07/10/CPU-Modes/","CNN":"/2026/10/27/CNN/","CPU-Multiprocessor-And-Hardware-Multithreading":"/2026/07/03/CPU-Multiprocessor-And-Hardware-Multithreading/","CPU-Datapath":"/2026/07/02/CPU-Datapath/","CPU-Pipeline":"/2026/07/03/CPU-Pipeline/","CPU-Scheduling":"/2026/07/04/CPU-Scheduling/","CPU-Scheduling-Metrics":"/2026/07/04/CPU-Scheduling-Metrics/","CPU-Structure":"/2026/07/10/CPU-Structure/","Chain-Of-Responsibility":"/2025/11/08/Chain-Of-Responsibility/","Cesaro-Mean-Theorem":"/2026/08/25/Cesaro-Mean-Theorem/","Channel-Capacity-Nyquist-Shannon":"/2026/07/07/Channel-Capacity-Nyquist-Shannon/","Cache-Memory":"/2026/07/01/Cache-Memory/","Circular-Linked-List":"/2026/06/27/Circular-Linked-List/","Cigarette-Smokers-Problem":"/2026/07/06/Cigarette-Smokers-Problem/","Circular-Queue":"/2026/06/27/Circular-Queue/","Closest-Equal-Element-Queries":"/2025/11/01/Closest-Equal-Element-Queries/","Combinatorial-Thinking-In-Data-Structures":"/2026/06/30/Combinatorial-Thinking-In-Data-Structures/","Common-Trigonometric-Identities":"/2026/08/18/Common-Trigonometric-Identities/","Command":"/2025/11/08/Command/","Complete-Graph":"/2026/06/28/Complete-Graph/","Computer-Network-Overview":"/2026/07/06/Computer-Network-Overview/","Composite":"/2025/10/25/Composite/","Computer-System-Overview":"/2026/06/30/Computer-System-Overview/","Contiguous-Memory-Allocation":"/2026/07/01/Contiguous-Memory-Allocation/","Counting-Sort":"/2026/06/29/Counting-Sort/","DAG-And-AOV-Network":"/2026/06/28/DAG-And-AOV-Network/","DHCP":"/2026/07/08/DHCP/","Data-Link-Layer-Functions":"/2026/07/07/Data-Link-Layer-Functions/","Data-And-Data-Elements":"/2026/06/27/Data-And-Data-Elements/","Cpp-STL":"/2026/06/24/Cpp-STL/","Data-Preprocessing":"/2026/10/08/Data-Preprocessing/","Data-Structure-Three-Elements":"/2026/06/27/Data-Structure-Three-Elements/","Data-Type-And-ADT":"/2026/06/27/Data-Type-And-ADT/","Deadlock-Basics-And-Necessary-Conditions":"/2026/07/06/Deadlock-Basics-And-Necessary-Conditions/","Decision-Tree":"/2026/10/09/Decision-Tree/","Decorator":"/2025/10/25/Decorator/","Decoder-Workflow":"/2026/11/10/Decoder-Workflow/","Deadlock-Handling-Strategies":"/2026/07/06/Deadlock-Handling-Strategies/","Deep-Learning-Study-Route":"/2026/10/26/Deep-Learning-Study-Route/","Deep-Learning-Training-Pipeline":"/2026/10/26/Deep-Learning-Training-Pipeline/","Deque":"/2026/06/27/Deque/","Dining-Philosophers-Problem":"/2026/07/06/Dining-Philosophers-Problem/","Difference-Array":"/2025/09/26/Difference-Array/","Device-Independence":"/2026/07/03/Device-Independence/","Differential-Equations":"/2026/08/18/Differential-Equations/","Directory":"/2026/07/03/Directory/","Disk-Management":"/2026/07/03/Disk-Management/","Doubly-Linked-List":"/2026/06/27/Doubly-Linked-List/","Docker":"/2025/09/26/Docker/","Distribution-And-Numerical-Characteristics":"/2026/09/05/Distribution-And-Numerical-Characteristics/","Email-System":"/2026/07/10/Email-System/","Domain-Name-System":"/2026/07/10/Domain-Name-System/","Encoder-Decoder-And-Seq2Seq":"/2026/10/27/Encoder-Decoder-And-Seq2Seq/","Encoder-Workflow":"/2026/11/10/Encoder-Workflow/","Dynamic-Programming":"/2026/06/24/Dynamic-Programming/","Encoding-And-Modulation":"/2026/07/07/Encoding-And-Modulation/","Ensemble-Learning":"/2026/10/09/Ensemble-Learning/","Error-Control-Coding":"/2026/07/07/Error-Control-Coding/","Expression-Evaluation-With-Stack":"/2026/06/27/Expression-Evaluation-With-Stack/","Exchange-Sorts":"/2026/06/29/Exchange-Sorts/","Ethernet":"/2026/07/07/Ethernet/","Exception-And-Interrupt":"/2026/07/03/Exception-And-Interrupt/","External-Storage":"/2026/07/03/External-Storage/","File-Transfer-Protocol":"/2026/07/10/File-Transfer-Protocol/","Facade":"/2025/10/25/Facade/","File-System":"/2026/07/03/File-System/","Flow-Control":"/2026/07/07/Flow-Control/","Flyweight":"/2025/10/31/Flyweight/","From-Perceptron-To-MLP":"/2026/10/26/From-Perceptron-To-MLP/","Function-Calls-And-Stack-Frames":"/2026/07/02/Function-Calls-And-Stack-Frames/","File":"/2026/07/03/File/","Function-Limits-And-Continuity":"/2026/07/18/Function-Limits-And-Continuity/","Geometric-Properties-Of-Functions":"/2026/07/20/Geometric-Properties-Of-Functions/","Go-Environment-Management":"/2026/09/15/Go-Environment-Management/","Git-Commands":"/2026/06/24/Git-Commands/","Gradient-Descent":"/2026/10/08/Gradient-Descent/","Graph-Connectivity-And-Components":"/2026/06/28/Graph-Connectivity-And-Components/","Graph-Definition":"/2026/06/28/Graph-Definition/","Floating-Point-Numbers":"/2026/06/30/Floating-Point-Numbers/","Graph-Degree":"/2026/06/28/Graph-Degree/","Graph-Basic-Operations":"/2026/06/28/Graph-Basic-Operations/","Graph-Path-And-Distance":"/2026/06/28/Graph-Path-And-Distance/","Graph-Relation-Concepts-Table":"/2026/06/28/Graph-Relation-Concepts-Table/","Graph-Subgraph":"/2026/06/28/Graph-Subgraph/","Graphs-Of-Functions":"/2026/07/26/Graphs-Of-Functions/","Graph-Traversal":"/2026/06/28/Graph-Traversal/","Higher-Order-Derivatives":"/2026/07/18/Higher-Order-Derivatives/","HTTP":"/2026/09/15/HTTP/","Hardwired-Control-Unit":"/2026/07/02/Hardwired-Control-Unit/","Hash-Table":"/2026/06/29/Hash-Table/","How-To-Calculate-SCC":"/2026/06/28/How-To-Calculate-SCC/","How-To-Read-A-Paper":"/2026/10/22/How-To-Read-A-Paper/","How-To-Calculate-Determinants":"/2026/08/30/How-To-Calculate-Determinants/","How-To-Read-A-Project":"/2026/10/25/How-To-Read-A-Project/","How-To-Calculate-Integrals":"/2026/08/09/How-To-Calculate-Integrals/","Huffman-Tree":"/2026/06/27/Huffman-Tree/","Hungarian-Algorithm":"/2026/06/24/Hungarian-Algorithm/","ICMP":"/2026/07/08/ICMP/","IO-API":"/2026/08/13/IO-API/","IO-Device-And-Controllers":"/2026/07/03/IO-Device-And-Controllers/","IO-Software-Hierarchy":"/2026/07/03/IO-Software-Hierarchy/","IO-Control-Methods":"/2026/07/03/IO-Control-Methods/","IP-Forwarding":"/2026/07/08/IP-Forwarding/","IP-Multicast":"/2026/07/08/IP-Multicast/","IPC":"/2026/07/04/IPC/","IPv4-Datagram":"/2026/07/08/IPv4-Datagram/","IPv6":"/2026/07/08/IPv6/","IPv4-Addressing":"/2026/07/08/IPv4-Addressing/","Implementation-Of-Memory-With-RAM":"/2026/06/30/Implementation-Of-Memory-With-RAM/","Improper-Integral":"/2026/07/26/Improper-Integral/","Instruction-Addressing-Modes":"/2026/07/02/Instruction-Addressing-Modes/","Insertion-Sorts":"/2026/06/29/Insertion-Sorts/","Instruction-Cycle":"/2026/07/10/Instruction-Cycle/","Integer-Multiplication-And-Division":"/2026/06/30/Integer-Multiplication-And-Division/","Inverse-Matrix":"/2026/09/07/Inverse-Matrix/","Iterator":"/2025/11/08/Iterator/","Instruction-System-Basics":"/2026/07/02/Instruction-System-Basics/","JWT":"/2025/11/14/JWT/","Josephus-Problem":"/2026/09/15/Josephus-Problem/","KMP":"/2026/06/27/KMP/","K-Way-Merge":"/2026/06/29/K-Way-Merge/","LAN":"/2026/08/05/LAN/","LCA":"/2026/06/24/LCA/","LSTM-And-GRU":"/2026/10/27/LSTM-And-GRU/","JavaScript":"/2026/06/26/JavaScript/","Learning-Rate-Schedule":"/2026/10/12/Learning-Rate-Schedule/","Large-Language-Models":"/2026/12/06/Large-Language-Models/","Infinite-Series":"/2026/08/25/Infinite-Series/","Linear-List-Definition-And-Operations":"/2026/06/27/Linear-List-Definition-And-Operations/","Linear-Regression":"/2026/10/08/Linear-Regression/","Linear-Space":"/2026/09/06/Linear-Space/","Linked-Queue":"/2026/06/27/Linked-Queue/","Logical-Structure-Types":"/2026/06/27/Logical-Structure-Types/","Linearity-Structural-Search":"/2026/06/28/Linearity-Structural-Search/","Machine-Learning-Overview":"/2026/10/05/Machine-Learning-Overview/","Matrix-Square-Roots":"/2026/09/02/Matrix-Square-Roots/","Linked-Stack":"/2026/06/27/Linked-Stack/","Logistic-Regression":"/2026/10/09/Logistic-Regression/","Maximum-Common-Elements":"/2026/09/15/Maximum-Common-Elements/","Mean-Value-Theorem":"/2026/07/26/Mean-Value-Theorem/","Media-Access-Control":"/2026/07/07/Media-Access-Control/","Mediator":"/2025/11/14/Mediator/","Memento":"/2025/11/14/Memento/","Memory-Management-Overview":"/2026/07/01/Memory-Management-Overview/","Memory-System-Overview":"/2026/06/30/Memory-System-Overview/","Merge-Sort":"/2026/06/29/Merge-Sort/","Microprogrammed-Control-Unit":"/2026/07/02/Microprogrammed-Control-Unit/","Minimum-Spanning-Tree":"/2026/06/28/Minimum-Spanning-Tree/","Mobile-IP":"/2026/07/08/Mobile-IP/","Model-Evaluation":"/2026/10/09/Model-Evaluation/","Model-Memory-Estimation":"/2026/10/30/Model-Memory-Estimation/","Multi-Head-Attention":"/2026/11/10/Multi-Head-Attention/","Monitor":"/2026/07/06/Monitor/","Monotonic-Stack":"/2025/07/21/Monotonic-Stack/","Multiplexing-Technologies":"/2026/07/07/Multiplexing-Technologies/","Multiprocessor-Scheduling":"/2026/07/04/Multiprocessor-Scheduling/","Multivariable-Differentiation":"/2026/08/18/Multivariable-Differentiation/","Multivariable-Function-Property-Relations":"/2026/08/09/Multivariable-Function-Property-Relations/","Naive-Pattern-Matching":"/2026/06/27/Naive-Pattern-Matching/","Natural-Language-Processing":"/2026/10/27/Natural-Language-Processing/","Network-Layered-Architecture":"/2026/07/06/Network-Layered-Architecture/","Network-Performance-Metrics":"/2026/07/10/Network-Performance-Metrics/","Network-Protocols-Services":"/2026/07/06/Network-Protocols-Services/","Network-Switching":"/2026/07/10/Network-Switching/","Network-Congestion-Control":"/2026/07/08/Network-Congestion-Control/","Network-Layer-Services":"/2026/07/08/Network-Layer-Services/","Nginx":"/2025/11/29/Nginx/","Norm":"/2026/10/26/Norm/","Number-In-C":"/2026/07/24/Number-In-C/","Number-In-Machine":"/2026/07/24/Number-In-Machine/","Number-System":"/2026/06/30/Number-System/","OS-Boot":"/2026/07/10/OS-Boot/","OS-Characteristics":"/2026/07/17/OS-Characteristics/","OS-Kernel":"/2026/07/10/OS-Kernel/","OS-Overview":"/2026/07/10/OS-Overview/","OS-VMM":"/2026/07/10/OS-VMM/","On-AI-And-Learning":"/2026/10/25/On-AI-And-Learning/","Observer":"/2025/11/14/Observer/","Orthogonal-List-And-Adjacency-Multilist":"/2026/06/28/Orthogonal-List-And-Adjacency-Multilist/","Output-Sequences":"/2026/06/27/Output-Sequences/","PPP":"/2026/07/07/PPP/","Page-Replacement-Algorithms":"/2026/07/02/Page-Replacement-Algorithms/","Paging-And-Segmentation":"/2026/07/01/Paging-And-Segmentation/","Physical-Layer-Transmission-Media":"/2026/07/07/Physical-Layer-Transmission-Media/","Physical-Layer-Basic-Concepts":"/2026/07/07/Physical-Layer-Basic-Concepts/","Parentheses-Matching":"/2026/06/27/Parentheses-Matching/","Physical-Layer-Transmission-Modes":"/2026/07/07/Physical-Layer-Transmission-Modes/","Position-Encoding":"/2026/11/09/Position-Encoding/","Power-Series":"/2026/08/25/Power-Series/","Prefix-Sum":"/2026/06/24/Prefix-Sum/","Private-Networks":"/2026/07/08/Private-Networks/","Probability":"/2026/09/05/Probability/","Process-Address-Space":"/2026/07/24/Process-Address-Space/","Process-Scheduling":"/2026/07/04/Process-Scheduling/","Process-Synchronization-And-Mutual-Exclusion":"/2026/07/06/Process-Synchronization-And-Mutual-Exclusion/","Process":"/2026/07/04/Process/","Producer-Consumer-Problem":"/2026/07/06/Producer-Consumer-Problem/","Prototype":"/2025/10/17/Prototype/","Proxy":"/2025/10/31/Proxy/","Python-Environment-Management":"/2026/09/15/Python-Environment-Management/","Queue-Applications":"/2026/06/27/Queue-Applications/","Queue-Definition-And-Operations":"/2026/06/27/Queue-Definition-And-Operations/","Radix-Sort":"/2026/06/29/Radix-Sort/","Readers-Writers-Problem":"/2026/07/06/Readers-Writers-Problem/","Realtime-Web-Communication":"/2026/09/15/Realtime-Web-Communication/","Recurrent-Neural-Networks":"/2026/10/27/Recurrent-Neural-Networks/","Rank":"/2026/09/03/Rank/","Recursion-To-Loop-With-Stack":"/2026/04/15/Recursion-To-Loop-With-Stack/","Recursion":"/2026/06/27/Recursion/","Regret-Heap":"/2025/09/26/Regret-Heap/","Regularization":"/2026/11/22/Regularization/","Reliable-Transmission":"/2026/07/07/Reliable-Transmission/","Remote-File-Transfer":"/2026/06/24/Remote-File-Transfer/","Residual-Networks":"/2026/10/27/Residual-Networks/","Replacement-Selection-Sort":"/2026/06/29/Replacement-Selection-Sort/","Optimal-Merge-Tree":"/2026/06/29/Replacement-Selection-Sort/","Reverse-Linked-List":"/2025/09/26/Reverse-Linked-List/","Router-Architecture":"/2026/07/08/Router-Architecture/","Routing-Algorithms-And-Protocols":"/2026/07/08/Routing-Algorithms-And-Protocols/","SSD-And-Flash-Storage":"/2026/07/03/SSD-And-Flash-Storage/","SSH":"/2026/06/24/SSH/","Scheduling-Algorithms":"/2026/07/04/Scheduling-Algorithms/","Selection-Sorts":"/2026/06/29/Selection-Sorts/","Search-Definition":"/2026/06/28/Search-Definition/","Semaphores":"/2026/07/06/Semaphores/","Sequential-List-Search":"/2026/06/27/Sequential-List-Search/","Sequential-List-Insert-Delete":"/2026/06/27/Sequential-List-Insert-Delete/","Sequential-List-Storage":"/2026/06/27/Sequential-List-Storage/","Sequential-Stack":"/2026/06/27/Sequential-Stack/","Sequential-List-VS-Linked-List":"/2026/06/27/Sequential-List-VS-Linked-List/","Shared-Stack":"/2026/06/27/Shared-Stack/","Shortest-Path-Algorithms":"/2026/06/28/Shortest-Path-Algorithms/","Sieve-Of-Eratosthenes":"/2025/08/24/Sieve-Of-Eratosthenes/","Signal":"/2026/07/04/Signal/","Simple-Graph-And-Multigraph":"/2026/06/28/Simple-Graph-And-Multigraph/","Single-Variable-Differentiation":"/2026/07/18/Single-Variable-Differentiation/","Singly-Linked-List-Definition":"/2026/06/27/Singly-Linked-List-Definition/","Singly-Linked-List-Insert-Delete":"/2026/06/27/Singly-Linked-List-Insert-Delete/","Singly-Linked-List-Search-And-Build":"/2026/06/27/Singly-Linked-List-Search-And-Build/","Slider-Window":"/2025/10/12/Slider-Window/","Sequence-Limits":"/2026/07/18/Sequence-Limits/","Sliding-Window":"/2026/07/07/Sliding-Window/","Software-Defined-Networking":"/2026/07/08/Software-Defined-Networking/","Sorting":"/2026/06/29/Sorting/","External-Sorting":"/2026/06/29/Sorting/","Space-Complexity":"/2026/06/27/Space-Complexity/","Sparse-And-Dense-Graph":"/2026/06/28/Sparse-And-Dense-Graph/","Spanning-Tree":"/2026/06/28/Spanning-Tree/","Static-Linked-List":"/2026/06/27/Static-Linked-List/","Stack-Definition-And-Operations":"/2026/06/27/Stack-Definition-And-Operations/","Singleton":"/2025/08/24/Singleton/","State":"/2025/11/22/State/","Statistics":"/2026/09/05/Statistics/","Storage-Structure-Types":"/2026/06/27/Storage-Structure-Types/","Strategy":"/2025/11/22/Strategy/","String-Definition-And-Operations":"/2026/06/27/String-Definition-And-Operations/","String-Storage":"/2026/06/27/String-Storage/","Subsequence-Check":"/2025/09/26/Subsequence-Check/","System-Call":"/2026/07/10/System-Call/","TCP-Connection-Management":"/2026/07/09/TCP-Connection-Management/","TCP-Congestion-Control":"/2026/07/09/TCP-Congestion-Control/","TCP-Reliable-Transmission":"/2026/07/09/TCP-Reliable-Transmission/","TCP-Flow-Control":"/2026/07/09/TCP-Flow-Control/","TCP-Segment":"/2026/07/09/TCP-Segment/","Tarjan-Algorithm":"/2026/06/24/Tarjan-Algorithm/","Template":"/2025/11/22/Template/","Thread":"/2026/07/04/Thread/","Time-Complexity":"/2026/06/27/Time-Complexity/","Threaded-Binary-Tree":"/2026/06/27/Threaded-Binary-Tree/","Topological-Sorting":"/2026/06/28/Topological-Sorting/","Training":"/2026/10/26/Training/","Transformer-Architecture":"/2026/11/10/Transformer-Architecture/","Transport-Layer":"/2026/07/09/Transport-Layer/","Tree-As-Graph-Special-Form":"/2026/06/28/Tree-As-Graph-Special-Form/","Tree-Basic-Concepts":"/2026/06/27/Tree-Basic-Concepts/","Tree-Forest-And-Binary-Tree-Conversion":"/2026/06/27/Tree-Forest-And-Binary-Tree-Conversion/","Trie":"/2025/08/24/Trie/","UDP-Datagram":"/2026/07/09/UDP-Datagram/","Undirected-And-Directed-Graph":"/2026/06/28/Undirected-And-Directed-Graph/","Union-Find":"/2026/06/27/Union-Find/","Unsupervised-Learning":"/2026/10/10/Unsupervised-Learning/","VLAN":"/2026/07/07/VLAN/","Virtual-Memory-And-Demand-Paging":"/2026/07/01/Virtual-Memory-And-Demand-Paging/","Visitor":"/2025/11/29/Visitor/","WLAN":"/2026/07/07/WLAN/","Weight-Initialization-And-Variance":"/2026/10/26/Weight-Initialization-And-Variance/","Word-Embeddings":"/2026/10/27/Word-Embeddings/","Weighted-Graph":"/2026/06/28/Weighted-Graph/","World-Wide-Web":"/2026/09/15/World-Wide-Web/","factory-method-abstract-factory":"/2025/10/03/factory-method-abstract-factory/","Factory-Method-Abstract-Factory":"/2025/10/03/factory-method-abstract-factory/","mmap":"/2026/07/02/mmap/","x86-Assembly-Basics":"/2026/07/02/x86-Assembly-Basics/"};(function(){window.addEventListener('message',function(e){var d=e.data;if(!d||d.type!=='local-html-card-open'||typeof d.file!=='string')return;var links=window.__LOCAL_HTML_CARD_LINKS__||{};var url=links[d.file];if(!url)return;if(d.heading)url+='#'+encodeURIComponent(d.heading);window.location.href=url;});})();</script></body></html>
