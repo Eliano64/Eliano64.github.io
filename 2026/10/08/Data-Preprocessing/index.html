@@ -219,7 +219,7 @@ btf.addGlobalFn('pjaxSend', () => {
 </tbody></table>
 <div class="callout callout-danger">
 <div class="callout-title"><i class="fa-solid fa-bolt callout-icon"></i><span class="callout-title-text">数据泄露（Data Leakage）</span></div>
-<div class="callout-content"><p>若用包含验证集或测试集的全体样本估计缺失值、编码清单或均值方差，测试信息就会提前渗入训练。铁律是**训练集调用 <code>fit</code>（或 <code>fit_transform</code>），验证与测试集只能调用 <code>transform</code>**（K 折交叉验证时必须在每一折的训练子集内部重新 <code>fit</code>）：</p>
+<div class="callout-content"><p>若用包含验证集或测试集的全体样本估计缺失值、编码清单或均值方差，测试信息就会提前渗入训练。铁律是<strong>训练集调用 <code>fit</code>（或 <code>fit_transform</code>），验证与测试集只能调用 <code>transform</code></strong>（K 折交叉验证时必须在每一折的训练子集内部重新 <code>fit</code>）：</p>
 </div>
 </div>
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> sklearn.impute <span class="keyword">import</span> SimpleImputer</span><br><span class="line"></span><br><span class="line">imputer = SimpleImputer(strategy=<span class="string">&quot;median&quot;</span>)</span><br><span class="line">imputer.fit(X_train[[<span class="string">&quot;Age&quot;</span>]])                  <span class="comment"># 仅用训练集估计中位数</span></span><br><span class="line">X_val[[<span class="string">&quot;Age&quot;</span>]] = imputer.transform(X_val[[<span class="string">&quot;Age&quot;</span>]])</span><br><span class="line">X_test[[<span class="string">&quot;Age&quot;</span>]] = imputer.transform(X_test[[<span class="string">&quot;Age&quot;</span>]])</span><br></pre></td></tr></table></figure>
@@ -243,7 +243,7 @@ btf.addGlobalFn('pjaxSend', () => {
 <p>处理关键看<strong>是否能被业务逻辑解释</strong>：</p>
 <ul>
 <li>明确属于录入错误的极少数观测直接修正或删除。</li>
-<li>属于真实极端分布（如高价头等舱票）不应乱删，可直接交给对单调尺度不敏感的树模型（<a href="&#x2F;2026&#x2F;10&#x2F;09&#x2F;Decision-Tree&#x2F;" class="wikilink">Decision-Tree</a>、<a href="&#x2F;2026&#x2F;10&#x2F;09&#x2F;Ensemble-Learning&#x2F;" class="wikilink">Ensemble-Learning</a>）；若用线性模型或神经网络，则做对数变换（先处理零值）或<strong>截尾（Winsorization）</strong>把超阈值极值压回分位边界。</li>
+<li>属于真实极端分布（如高价头等舱票）不应乱删，可直接交给对单调尺度不敏感的树模型（<a href="&#x2F;2026&#x2F;10&#x2F;09&#x2F;Decision-Tree&#x2F;" class="wikilink">Decision-Tree</a>、<a href="&#x2F;2026&#x2F;10&#x2F;09&#x2F;Ensemble-Learning&#x2F;" class="wikilink">Ensemble-Learning</a>）；若用线性模型或神经网络，则做对数变换（先处理零值）或**截尾（Winsorization）**把超阈值极值压回分位边界。</li>
 </ul>
 <h1 id="特征变换"><a href="#特征变换" class="headerlink" title="特征变换"></a>特征变换</h1><h2 id="类别特征编码"><a href="#类别特征编码" class="headerlink" title="类别特征编码"></a>类别特征编码</h2><p>类别编码依据「<strong>是否存在真实大小顺序</strong>」与「<strong>类别基数高低</strong>」选型（例如 <code>OneHotEncoder(handle_unknown=&quot;ignore&quot;)</code> 在推理遇未见类别时自动编码全 0）：</p>
 <table>
@@ -277,7 +277,7 @@ btf.addGlobalFn('pjaxSend', () => {
 </tbody></table>
 <div class="callout callout-warning">
 <div class="callout-title"><i class="fa-solid fa-triangle-exclamation callout-icon"></i><span class="callout-title-text">目标编码的防泄露边界</span></div>
-<div class="callout-content"><p>用同组全体训练样本标签均值做目标编码会把样本自身标签泄漏进特征。工程上除加入全局平滑项外，必须配合<strong>折外估计（Out-of-Fold）</strong>或<strong>有序目标统计量（只用排序靠前样本估计）</strong>。</p>
+<div class="callout-content"><p>用同组全体训练样本标签均值做目标编码会把样本自身标签泄漏进特征。工程上除加入全局平滑项外，必须配合<strong>折外估计（Out-of-Fold）<strong>或</strong>有序目标统计量（只用排序靠前样本估计）</strong>。</p>
 </div>
 </div>
 <h2 id="特征构造"><a href="#特征构造" class="headerlink" title="特征构造"></a>特征构造</h2><p>主要包含三类动作：<strong>合并重组</strong>强信号列（如家庭人数 <code>SibSp + Parch + 1</code>、是否独自出行标记）；从文本中<strong>提取结构</strong>（如从姓名提取头衔映射，字典只由训练集归纳）；提前<strong>删减</strong>推理期不可见或隐含未来结果的列防止目标泄露。</p>

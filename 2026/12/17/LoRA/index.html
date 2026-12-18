@@ -249,7 +249,7 @@ btf.addGlobalFn('pjaxSend', () => {
 </div>
 <h2 id="训练显存"><a href="#训练显存" class="headerlink" title="训练显存"></a>训练显存</h2><p>LoRA 训练时的总显存由三部分构成：</p>
 <ol>
-<li>**冻结基座权重 <script type="math/tex">\mathbf{W}_0</script>**：BF16 存储占 <script type="math/tex">2\Phi</script> 字节（<script type="math/tex">\Phi</script> 为基座总参数量），不产生梯度与优化器状态。</li>
+<li><strong>冻结基座权重 <script type="math/tex">\mathbf{W}_0</script></strong>：BF16 存储占 <script type="math/tex">2\Phi</script> 字节（<script type="math/tex">\Phi</script> 为基座总参数量），不产生梯度与优化器状态。</li>
 <li><strong>LoRA 旁路状态</strong>：按混合精度 AdamW 估算，占约 <script type="math/tex">16 N_{\text{LoRA}}=16\sum_{j=1}^{m} r_j (d_{\text{in},j} + d_{\text{out},j})</script> 字节（含 FP32 主权重、梯度与一二阶矩）。与全部线性层并联虽会使 <script type="math/tex">N_{\text{LoRA}}</script> 比仅与 <script type="math/tex">\mathbf{W}_Q, \mathbf{W}_V</script> 并联增加数倍，但相对庞大的静态基座与激活显存仍占小头。</li>
 <li><strong>前向中间激活</strong>：随批大小、序列长度与网络层数增长，长上下文训练时常需开启梯度检查点来压低峰值。</li>
 </ol>

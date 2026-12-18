@@ -224,7 +224,7 @@ btf.addGlobalFn('pjaxSend', () => {
 </div>
 </div>
 <h1 id="模型状态显存"><a href="#模型状态显存" class="headerlink" title="模型状态显存"></a>模型状态显存</h1><p>训练期间与输入规模无关的<strong>模型状态</strong>包括模型参数、参数梯度与优化器状态。常见 AdamW 实现为每个参数维护 <code>fp32</code> 一阶矩与二阶矩（共 <script type="math/tex">8</script> 字节，状态精度取决于具体实现，并非算法本身强制要求）。</p>
-<p>在纯 <code>fp32</code> 与两种常见<strong>自动混合精度（AMP）</strong>方案下，每参数状态字节数如下（乘以 <script type="math/tex">\Phi</script> 即得对应字节数）：</p>
+<p>在纯 <code>fp32</code> 与两种常见**自动混合精度（AMP）**方案下，每参数状态字节数如下（乘以 <script type="math/tex">\Phi</script> 即得对应字节数）：</p>
 <table>
 <thead>
 <tr>
@@ -573,7 +573,7 @@ btf.addGlobalFn('pjaxSend', () => {
 </tbody></table>
 <ul>
 <li><strong>调小 <script type="math/tex">B</script> 仍 OOM</strong>：<script type="math/tex">B</script> 只缩放动态激活，对模型状态底座无影响。</li>
-<li>**同 token 总数 <script type="math/tex">BN</script> 下拉长序列 <script type="math/tex">N</script>**：线性激活 <script type="math/tex">LBND</script> 与 logits 项 <script type="math/tex">BNV</script> 不变。批内独立的 <script type="math/tex">O(BHN^2)</script> 项随 <script type="math/tex">N</script> 线性放大，跨批共享的 <script type="math/tex">N \times N</script> 显式掩码则按 <script type="math/tex">N^2</script> 增长。</li>
+<li><strong>同 token 总数 <script type="math/tex">BN</script> 下拉长序列 <script type="math/tex">N</script></strong>：线性激活 <script type="math/tex">LBND</script> 与 logits 项 <script type="math/tex">BNV</script> 不变。批内独立的 <script type="math/tex">O(BHN^2)</script> 项随 <script type="math/tex">N</script> 线性放大，跨批共享的 <script type="math/tex">N \times N</script> 显式掩码则按 <script type="math/tex">N^2</script> 增长。</li>
 </ul>
 <p>在标准近似 <script type="math/tex">\Phi_{\text{trunk}} \approx 12 L D^2</script> 下，从主干激活 <script type="math/tex">M_{\text{act}} \propto L B N D</script> 消去层数 <script type="math/tex">L</script>，可得等主干参数量时的激活规律：</p>
 <script type="math/tex; mode=display">M_{\text{act}} \propto \frac{\Phi_{\text{trunk}} B N}{12 D}</script>
@@ -654,8 +654,8 @@ btf.addGlobalFn('pjaxSend', () => {
 <h1 id="实际占用观测"><a href="#实际占用观测" class="headerlink" title="实际占用观测"></a>实际占用观测</h1><p>显存观测存在四层不同口径：</p>
 <ol>
 <li><strong>公式估算值</strong>：仅覆盖被建模的主要张量，忽略框架隐式辅助张量。</li>
-<li>**PyTorch <code>allocated</code>**：当前所有活跃张量的实际净占用，包含未纳入公式的临时张量与小缓冲。</li>
-<li>**PyTorch <code>reserved</code>**：CUDA Caching Allocator 向驱动申请并保留在缓存池中的总显存，包含已释放但未归还驱动的空闲块与内存碎片。</li>
+<li><strong>PyTorch <code>allocated</code></strong>：当前所有活跃张量的实际净占用，包含未纳入公式的临时张量与小缓冲。</li>
+<li><strong>PyTorch <code>reserved</code></strong>：CUDA Caching Allocator 向驱动申请并保留在缓存池中的总显存，包含已释放但未归还驱动的空闲块与内存碎片。</li>
 <li><strong><code>nvidia-smi</code> 进程读数</strong>：在 <code>reserved</code> 之外，还计入 CUDA 上下文、cuBLAS&#x2F;cuDNN 句柄及算子工作区（常占数百 MiB 至逾 1 GiB）。</li>
 </ol>
 <div class="callout callout-warning">
