@@ -1,0 +1,414 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>LoRA | Elian's blog page</title><meta name="author" content="Eliano"><meta name="copyright" content="Eliano"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="e963a3"><meta name="description" content="微调的显存问题对预训练基座模型做下游适配，最直接的做法是全量微调，但很快会带来显存的问题。以 7B 模型为例，FP16 权重本身占约 14\text{ GB}。对于训练，开启全量更新后，计入梯度与 AdamW 优化器状态，模型状态显存高达 16\Phi \approx 112\text{ GB}（\Phi 为模型总参数量）；对于部署，若线上同时服务十个下游业务，全量微调得为每个任务保存一份完整权重">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LoRA">
+<meta property="og:url" content="https://eliano64.github.io/2026/12/17/LoRA/index.html">
+<meta property="og:site_name" content="Elian&#39;s blog page">
+<meta property="og:description" content="微调的显存问题对预训练基座模型做下游适配，最直接的做法是全量微调，但很快会带来显存的问题。以 7B 模型为例，FP16 权重本身占约 14\text{ GB}。对于训练，开启全量更新后，计入梯度与 AdamW 优化器状态，模型状态显存高达 16\Phi \approx 112\text{ GB}（\Phi 为模型总参数量）；对于部署，若线上同时服务十个下游业务，全量微调得为每个任务保存一份完整权重">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://avatars.githubusercontent.com/u/149126004?v=4">
+<meta property="article:published_time" content="2026-12-17T05:20:00.000Z">
+<meta property="article:modified_time" content="2026-12-18T09:38:13.226Z">
+<meta property="article:author" content="Eliano">
+<meta property="article:tag" content="LLM">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://avatars.githubusercontent.com/u/149126004?v=4"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "LoRA",
+  "url": "https://eliano64.github.io/2026/12/17/LoRA/",
+  "image": "https://avatars.githubusercontent.com/u/149126004?v=4",
+  "datePublished": "2026-12-17T05:20:00.000Z",
+  "dateModified": "2026-12-18T09:38:13.226Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Eliano",
+      "url": "https://eliano64.github.io/"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.ico"><link rel="canonical" href="https://eliano64.github.io/2026/12/17/LoRA/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><meta name="google-site-verification" content="eXUzAhZq-zLrX7wVr1rs6ok3OCK-u8L6UqZ-ZTpDito"/><meta name="msvalidate.01" content="eXUzAhZq-zLrX7wVr1rs6ok3OCK-u8L6UqZ-ZTpDito"/><link rel="stylesheet" href="/css/index.css?v=5.3.5"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', 'undefined')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', 'e963a3')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)')
+          const mediaQueryLight = window.matchMedia('(prefers-color-scheme: light)')
+
+          if (theme === undefined) {
+            if (mediaQueryLight.matches) activateLightMode()
+            else if (mediaQueryDark.matches) activateDarkMode()
+            else {
+              const hour = new Date().getHours()
+              const isNight = hour <= 6 || hour >= 18
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            mediaQueryDark.addEventListener('change', () => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else {
+            theme === 'light' ? activateLightMode() : activateDarkMode()
+          }
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.12.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'LoRA',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/obsidian-callout.css"><link rel="stylesheet" href="/css/obsidian-footnotes.css"><link rel="stylesheet" href="/css/obsidian-htmlcard.css"><meta name="generator" content="Hexo 7.3.0"><link rel="alternate" href="/atom.xml" title="Elian's blog page" type="application/atom+xml">
+</head><body><script>window.paceOptions = {
+  restartOnPushState: false
+}
+
+btf.addGlobalFn('pjaxSend', () => {
+  Pace.restart()
+}, 'pace_restart')
+
+</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/themes/blue/pace-theme-minimal.min.css"/><script src="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/pace.min.js"></script><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="https://avatars.githubusercontent.com/u/149126004?v=4" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">319</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">11</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> home</span></a></div><div class="menus_item"><a class="site-page" href="/archives"><i class="fa-fw fas fa-archive"></i><span> archives</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> categories</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> tags</span></a></div><div class="menus_item"><a class="site-page" href="/graph/"><i class="fa-fw fas fa-project-diagram"></i><span> graph</span></a></div><div class="menus_item"><a class="site-page" href="/about"><i class="fa-fw fas fa-user"></i><span> about</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(/img/bg.jpg);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">Elian's blog page</span></a><a class="nav-page-title" href="/"><span class="site-name">LoRA</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> home</span></a></div><div class="menus_item"><a class="site-page" href="/archives"><i class="fa-fw fas fa-archive"></i><span> archives</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> categories</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> tags</span></a></div><div class="menus_item"><a class="site-page" href="/graph/"><i class="fa-fw fas fa-project-diagram"></i><span> graph</span></a></div><div class="menus_item"><a class="site-page" href="/about"><i class="fa-fw fas fa-user"></i><span> about</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">LoRA</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-17T05:20:00.000Z" title="发表于 2026-12-17 13:20:00">2026-12-17</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-18T09:38:13.226Z" title="更新于 2026-12-18 17:38:13">2026-12-18</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/Artificial-Intelligence/">Artificial Intelligence</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">总字数:</span><span class="word-count">4.6k</span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><h1 id="微调的显存问题"><a href="#微调的显存问题" class="headerlink" title="微调的显存问题"></a>微调的显存问题</h1><p>对预训练基座模型做下游适配，最直接的做法是<strong>全量微调</strong>，但很快会带来显存的问题。以 7B 模型为例，FP16 权重本身占约 <script type="math/tex">14\text{ GB}</script>。对于训练，开启全量更新后，计入梯度与 AdamW 优化器状态，<a href="&#x2F;2026&#x2F;10&#x2F;30&#x2F;Model-Memory-Estimation&#x2F;#模型状态显存" class="wikilink">模型状态显存</a>高达 <script type="math/tex">16\Phi \approx 112\text{ GB}</script>（<script type="math/tex">\Phi</script> 为模型总参数量）；对于部署，若线上同时服务十个下游业务，全量微调得为每个任务保存一份完整权重副本，磁盘存储与显存并发驻留成本都难以承受。</p>
+<p>如何减少可训练参数？最直观的尝试是<strong>缩小改动层数</strong>：冻结主干，仅微调末端若干层。这立刻削减了梯度与优化器显存，多任务也只需保存末端权重。</p>
+<p>但在深层模型中，特征与路由信息从浅层到深层逐级重构。浅层表示被完全锁死后，复杂任务的效果明显落后于全量微调。这说明有效微调不能只动末端，往往需要在多个深浅层同时施加改动。</p>
+<p>既然无法靠减少层数省参数，下一步思路是<strong>改写每层的更新形式</strong>，将微调后的权重拆为共享基座与任务增量之和：</p>
+<script type="math/tex; mode=display">\mathbf{W} = \mathbf{W}_0 + \Delta\mathbf{W}</script>
+<p>冻结公共的 <script type="math/tex">\mathbf{W}_0</script>、仅为每个任务学习各层的权重增量 <script type="math/tex">\Delta\mathbf{W}</script> 是一个自然的方向。但<strong>直接</strong>训练完整的 <script type="math/tex">\Delta\mathbf{W} \in \mathbb{R}^{d_{\text{in}} \times d_{\text{out}}}</script> 并不能省下任何开销：它与原权重尺寸完全相同，训练期仍需维护全套梯度与优化器状态，多任务部署时也仍要保存与原模型等大的增量副本。</p>
+<p>所以不能让 <script type="math/tex">\Delta\mathbf{W}</script> 里的每个元素都独立更新，而必须改用远少于原矩阵的参数来间接表示 <script type="math/tex">\Delta\mathbf{W}</script>。</p>
+<p>基于这样的思想，人们便设计出了 <strong>LoRA</strong>。</p>
+<h1 id="LoRA-的原理"><a href="#LoRA-的原理" class="headerlink" title="LoRA 的原理"></a>LoRA 的原理</h1><p><strong>低秩自适应（Low-Rank Adaptation, LoRA）</strong> 是一种面向大模型的<a href="&#x2F;2026&#x2F;12&#x2F;06&#x2F;Large-Language-Models&#x2F;#微调" class="wikilink">参数高效微调</a>方法，目标是在仅更新极少量参数的前提下逼近全量微调效果，且不增加推理延迟。</p>
+<h2 id="权重增量的低秩表示"><a href="#权重增量的低秩表示" class="headerlink" title="权重增量的低秩表示"></a>权重增量的低秩表示</h2><p>线性代数中压缩矩阵最直接的手段是<strong>低秩分解</strong>，即将大矩阵表示为两个小矩阵的乘积。</p>
+<p>把这一手段应用到微调的权重增量 <script type="math/tex">\Delta\mathbf{W}</script> 上，便构成了 <strong>LoRA（Low-Rank Adaptation）</strong> 的核心表示：</p>
+<script type="math/tex; mode=display">\Delta\mathbf{W} = \mathbf{A}\mathbf{B}</script>
+<p>其中 <script type="math/tex">\mathbf{A} \in \mathbb{R}^{d_{\text{in}} \times r}</script> 与 <script type="math/tex">\mathbf{B} \in \mathbb{R}^{r \times d_{\text{out}}}</script> 为可训练矩阵，秩 <script type="math/tex">r</script> 远小于输入与输出维度，即 <script type="math/tex">r \ll \min(d_{\text{in}}, d_{\text{out}})</script>。</p>
+<div class="callout callout-example">
+<div class="callout-title"><i class="fa-solid fa-list-check callout-icon"></i><span class="callout-title-text">矩阵的秩</span></div>
+<div class="callout-content"><p><script type="math/tex">\mathbf{A}</script> 与 <script type="math/tex">\mathbf{B}</script> 自身通常是满秩的（秩均为 <script type="math/tex">r</script>），由<a href="&#x2F;2026&#x2F;09&#x2F;03&#x2F;Rank&#x2F;#乘积的秩" class="wikilink">乘积的秩</a>有 <script type="math/tex">\operatorname{rank}(\mathbf{A}\mathbf{B}) \le r</script>。</p>
+</div>
+</div>
+<p>单个 <script type="math/tex">d_{\text{in}} \times d_{\text{out}}</script> 线性层全量更新需训练 <script type="math/tex">d_{\text{in}} d_{\text{out}}</script> 个参数，低秩分解后只需训练 <script type="math/tex">r(d_{\text{in}} + d_{\text{out}})</script> 个参数。若与模型中 <script type="math/tex">m</script> 个线性层并联 LoRA 旁路，总可训练参数量为：</p>
+<script type="math/tex; mode=display">N_{\text{LoRA}} = \sum_{j=1}^{m} r_j (d_{\text{in},j} + d_{\text{out},j})</script>
+<p>其中 <script type="math/tex">r_j</script>、<script type="math/tex">d_{\text{in},j}</script> 与 <script type="math/tex">d_{\text{out},j}</script> 分别为第 <script type="math/tex">j</script> 个并联线性层的秩与输入输出维度。</p>
+<h2 id="低本征秩假设"><a href="#低本征秩假设" class="headerlink" title="低本征秩假设"></a>低本征秩假设</h2><p>将权重增量的秩与可训练参数量砍掉两个数量级后，微调效果凭什么仍能逼近全量更新？</p>
+<p><strong>低本征秩假设（Low Intrinsic Rank）</strong> 认为，预训练基座已经习得通用语言表征，面向特定下游任务适配时，权重增量 <script type="math/tex">\Delta\mathbf{W}</script> 的有效变化集中在一个维度极低的子空间内，仅在低秩空间内更新就足以逼近全量微调的效果。这里的低秩指的不是 <script type="math/tex">\Delta\mathbf{W}</script> 的秩一定较低，而是有效更新集中在少数大奇异值对应的主方向上，丢弃其余微小奇异值后仍能近似原更新。</p>
+<p>对增量做奇异值分解：</p>
+<script type="math/tex; mode=display">\Delta\mathbf{W} = \sum_{i=1}^{k} \sigma_i \boldsymbol{u}_i \boldsymbol{v}_i^{\top}</script>
+<p>其中 <script type="math/tex">k = \min(d_{\text{in}}, d_{\text{out}})</script>，<script type="math/tex">\sigma_1 \ge \sigma_2 \ge \dots \ge \sigma_k \ge 0</script> 为奇异值，<script type="math/tex">\boldsymbol{u}_i</script> 与 <script type="math/tex">\boldsymbol{v}_i</script> 为左右奇异向量。</p>
+<p>这与<a href="&#x2F;2026&#x2F;10&#x2F;10&#x2F;Unsupervised-Learning&#x2F;#主成分分析" class="wikilink">主成分分析（PCA）</a>降维相同：高维数据在数学上往往满秩，但只要绝大部分方差集中在少数主方向上，保留前 <script type="math/tex">r</script> 个主成分就能还原主要信息。</p>
+<div class="callout callout-question">
+<div class="callout-title"><i class="fa-solid fa-circle-question callout-icon"></i><span class="callout-title-text">如果全量微调的 $\Delta\mathbf{W}_{\text{full}}$ 奇异值衰减很慢，LoRA 就一定无效吗？</span></div>
+<div class="callout-content"><p>不一定。实际上，微调并不存在唯一最优解，许多不同的权重增量都能把任务损失降到相近水平。<br>LoRA 并不去拟合 <script type="math/tex">\Delta\mathbf{W}_{\text{full}}</script>，而是从训练起点就只在低秩矩阵集合中寻找使任务损失最小的解。只要众多好解中存在低秩解，LoRA 就能直接找到它，无须与全量微调停在同一个矩阵上。</p>
+</div>
+</div>
+<p>但是，如果下游任务需要注入大量全新领域知识（如学习一门新语言或大规模事实记忆），所需的独立变化方向远超小秩 <script type="math/tex">r</script>，低秩瓶颈仍会使其弱于全量微调。</p>
+<h1 id="LoRA-的实现"><a href="#LoRA-的实现" class="headerlink" title="LoRA 的实现"></a>LoRA 的实现</h1><h2 id="旁路结构"><a href="#旁路结构" class="headerlink" title="旁路结构"></a>旁路结构</h2><p>将低秩增量写成前向计算，并引入缩放系数 <script type="math/tex">\gamma_r</script> 后，单个线性层在训练期的前向传播为：</p>
+<script type="math/tex; mode=display">\boldsymbol{h} = \boldsymbol{x}\mathbf{W}_0 + \gamma_r\boldsymbol{x}\mathbf{A}\mathbf{B}</script>
+<p>其中 <script type="math/tex">\boldsymbol{x} \in \mathbb{R}^{1 \times d_{\text{in}}}</script> 与 <script type="math/tex">\boldsymbol{h} \in \mathbb{R}^{1 \times d_{\text{out}}}</script> 分别为输入与输出行向量，<script type="math/tex">\mathbf{W}_0 \in \mathbb{R}^{d_{\text{in}} \times d_{\text{out}}}</script> 为冻结的预训练权重，<script type="math/tex">\mathbf{A} \in \mathbb{R}^{d_{\text{in}} \times r}</script> 与 <script type="math/tex">\mathbf{B} \in \mathbb{R}^{r \times d_{\text{out}}}</script> 为可训练旁路矩阵，与被选中的具体投影矩阵（如某层的所有 <code>nn.Linear</code>）并联。</p>
+<p>在固定参数预算下，<strong>优先增加被并联的矩阵，再按任务难度提高秩 <script type="math/tex">r</script></strong> 通常收益更高，所以一般选择与全部线性层并联。</p>
+<p><img src="/assets/lora-architecture.svg" alt="515"></p>
+<p>记第 <script type="math/tex">l</script> 层的输入与输出分别为 <script type="math/tex">\boldsymbol{x}^{(l)}</script> 与 <script type="math/tex">\boldsymbol{h}^{(l)}</script>，相邻两层满足 <script type="math/tex">\boldsymbol{x}^{(l+1)} = \boldsymbol{h}^{(l)}</script>。主干权重 <script type="math/tex">\mathbf{W}_0^{(l)}</script> 冻结后，反向传播跳过 <script type="math/tex">\frac{\partial \mathcal{L}}{\partial \mathbf{W}_0^{(l)}}</script>，只需为本层可训练旁路计算参数梯度：</p>
+<script type="math/tex; mode=display">\frac{\partial \mathcal{L}}{\partial \mathbf{A}^{(l)}} = \gamma_r(\boldsymbol{x}^{(l)})^{\top}\frac{\partial \mathcal{L}}{\partial \boldsymbol{h}^{(l)}}(\mathbf{B}^{(l)})^{\top}, \qquad
+\frac{\partial \mathcal{L}}{\partial \mathbf{B}^{(l)}} = \gamma_r(\mathbf{A}^{(l)})^{\top}(\boldsymbol{x}^{(l)})^{\top}\frac{\partial \mathcal{L}}{\partial \boldsymbol{h}^{(l)}}</script>
+<p>这两项梯度都依赖 <script type="math/tex">\frac{\partial \mathcal{L}}{\partial \boldsymbol{h}^{(l)}}</script>。为了拿到 <script type="math/tex">\frac{\partial \mathcal{L}}{\partial \boldsymbol{h}^{(l)}}</script>，第 <script type="math/tex">l+1</script> 层必须计算损失 <script type="math/tex">\mathcal{L}</script> 对本层输入 <script type="math/tex">\boldsymbol{x}^{(l+1)}</script> 的梯度：</p>
+<script type="math/tex; mode=display">\frac{\partial \mathcal{L}}{\partial \boldsymbol{h}^{(l)}} = \frac{\partial \mathcal{L}}{\partial \boldsymbol{x}^{(l+1)}} = \frac{\partial \mathcal{L}}{\partial \boldsymbol{h}^{(l+1)}} \left(\mathbf{W}_0^{(l+1)} + \gamma_r\mathbf{A}^{(l+1)}\mathbf{B}^{(l+1)}\right)^{\top}</script>
+<p>特殊地，最后一层（第 <script type="math/tex">L</script> 层）的 <script type="math/tex">\frac{\partial \mathcal{L}}{\partial \boldsymbol{h}^{(L)}}</script> 由损失函数 <script type="math/tex">\mathcal{L}</script> 对模型输出求导得到。</p>
+<h2 id="初始化"><a href="#初始化" class="headerlink" title="初始化"></a>初始化</h2><p>训练开始时需满足 <script type="math/tex">\Delta \mathbf{W} = \mathbf{A}\mathbf{B} = \mathbf{0}</script>，保证初始输出与预训练基座一致，避免随机噪声破坏已有表示。</p>
+<p>但不能将 <script type="math/tex">\mathbf{A}</script> 与 <script type="math/tex">\mathbf{B}</script> 同时初始化为零。由上一节的旁路梯度公式可知，若初始时 <script type="math/tex">\mathbf{A} = \mathbf{0}</script> 且 <script type="math/tex">\mathbf{B} = \mathbf{0}</script>，<script type="math/tex">\frac{\partial \mathcal{L}}{\partial \mathbf{A}}</script> 与 <script type="math/tex">\frac{\partial \mathcal{L}}{\partial \mathbf{B}}</script> 会同时为零，参数彻底停滞。</p>
+<p>LoRA 因此采用非对称初始化：<script type="math/tex">\mathbf{A}</script> 使用零均值高斯随机初始化，<script type="math/tex">\mathbf{B}</script> 初始化为全零。由此初始仍有 <script type="math/tex">\mathbf{A}\mathbf{B} = \mathbf{0}</script>。第 1 步反向传播时，<script type="math/tex">\mathbf{B}</script> 因 <script type="math/tex">\mathbf{A} \ne \mathbf{0}</script> 率先更新为非零矩阵。到第 2 步，<script type="math/tex">\mathbf{B}</script> 不再为零，<script type="math/tex">\mathbf{A}</script> 也能收到非零梯度，两个矩阵从此正常更新。</p>
+<h2 id="缩放系数-gamma-r"><a href="#缩放系数-gamma-r" class="headerlink" title="缩放系数 \gamma_r"></a>缩放系数 <script type="math/tex">\gamma_r</script></h2><p>训练中常常需要调整秩 <script type="math/tex">r</script>（例如从 <script type="math/tex">8</script> 增至 <script type="math/tex">64</script>）。如果只改变 <script type="math/tex">r</script> 而保持其他超参数不变，单步更新幅度会如何随 <script type="math/tex">r</script> 变化？</p>
+<p>初始第 0 步时 <script type="math/tex">\mathbf{B}_0 = \mathbf{0}</script>，而 <script type="math/tex">\mathbf{A}_0</script> 的随机初始化方差仅依赖输入维度 <script type="math/tex">d_{\text{in}}</script>、与 <script type="math/tex">r</script> 无关。以学习率 <script type="math/tex">\eta</script> 执行第 1 步梯度下降，因 <script type="math/tex">\mathbf{B}_0 = \mathbf{0}</script> 导致 <script type="math/tex">\frac{\partial \mathcal{L}}{\partial \mathbf{A}} = \mathbf{0}</script>，故 <script type="math/tex">\mathbf{A}_1 = \mathbf{A}_0</script>，而 <script type="math/tex">\mathbf{B}</script> 更新为：</p>
+<script type="math/tex; mode=display">\mathbf{B}_1 = \mathbf{B}_0 - \eta \frac{\partial \mathcal{L}}{\partial \mathbf{B}} = -\eta \gamma_r \mathbf{A}_0^{\top}\boldsymbol{x}^{\top}\frac{\partial \mathcal{L}}{\partial \boldsymbol{h}}</script>
+<p>将 <script type="math/tex">\mathbf{A}_1 = \mathbf{A}_0</script> 与 <script type="math/tex">\mathbf{B}_1</script> 代入第 2 步前向旁路，得到的单步输出变化为：</p>
+<script type="math/tex; mode=display">\Delta\boldsymbol{h}_1 = \gamma_r \boldsymbol{x}\mathbf{A}_1\mathbf{B}_1 = -\eta \gamma_r^2 (\boldsymbol{x}\mathbf{A}_0\mathbf{A}_0^{\top}\boldsymbol{x}^{\top})\frac{\partial \mathcal{L}}{\partial \boldsymbol{h}} = -\eta \gamma_r^2 \left(\sum_{k=1}^{r} (\boldsymbol{x}\boldsymbol{a}_k)^2\right) \frac{\partial \mathcal{L}}{\partial \boldsymbol{h}}</script>
+<p>其中 <script type="math/tex">\boldsymbol{a}_k</script> 为 <script type="math/tex">\mathbf{A}_0</script> 的第 <script type="math/tex">k</script> 列，<script type="math/tex">\boldsymbol{x}\mathbf{A}_0</script> 是长度为 <script type="math/tex">r</script> 的行向量，故 <script type="math/tex">\boldsymbol{x}\mathbf{A}_0\mathbf{A}_0^{\top}\boldsymbol{x}^{\top} = \|\boldsymbol{x}\mathbf{A}_0\|_2^2 = \sum_{k=1}^{r} (\boldsymbol{x}\boldsymbol{a}_k)^2</script>。由于 <script type="math/tex">\mathbf{A}_0</script> 各列方差与 <script type="math/tex">r</script> 无关，这 <script type="math/tex">r</script> 个非负平方项之和的期望按 <script type="math/tex">O(r)</script> 线性增长，单步有效更新幅度满足 <script type="math/tex">\|\Delta\boldsymbol{h}_1\| \propto \eta \cdot \gamma_r^2 \cdot r</script>。</p>
+<p>若不加缩放（<script type="math/tex">\gamma_r = 1</script>），更新幅度正比于 <script type="math/tex">\eta r</script>，把 <script type="math/tex">r</script> 从 <script type="math/tex">8</script> 增至 <script type="math/tex">64</script> 会使有效步幅放大 <script type="math/tex">8</script> 倍，相当于学习率暗中变成了 <script type="math/tex">8\eta</script>。要实现改变 <script type="math/tex">r</script> 时直接沿用原学习率且不牵连非 LoRA 参数，数学条件正是让 <script type="math/tex">\gamma_r^2 r</script> 与 <script type="math/tex">r</script> 无关，从而把 <script type="math/tex">r</script> 从有效步幅中彻底约掉。</p>
+<div class="callout callout-note">
+<div class="callout-title"><i class="fa-solid fa-pencil callout-icon"></i><span class="callout-title-text">理论值 $\frac{\alpha}{\sqrt{r}}$ 与经验值 $\frac{\alpha}{r}$</span></div>
+<div class="callout-content"><p>按 <script type="math/tex">\gamma_r^2 r = \text{const}</script> 求解，严格约掉 <script type="math/tex">r</script> 的缩放因子应为 <script type="math/tex">\gamma_r = \frac{\alpha}{\sqrt{r}}</script></p>
+<p>但实际上 LoRA 根据经验，采用了 <script type="math/tex">\gamma_r = \frac{\alpha}{r}</script>。这在中小秩的情景下表现良好。</p>
+<p>但当 <script type="math/tex">r</script> 很大（如 <script type="math/tex">128</script> 或 <script type="math/tex">256</script>）时，将 <script type="math/tex">\frac{\alpha}{r}</script> 代回得 <script type="math/tex">\eta \frac{\alpha^2}{r}</script>，有效步幅会按 <script type="math/tex">1/r</script> 衰减导致收敛变慢。此时必须将缩放因子修正回 <script type="math/tex">\frac{\alpha}{\sqrt{r}}</script>，使高秩配置保持尺度稳定。</p>
+</div>
+</div>
+<h2 id="训练显存"><a href="#训练显存" class="headerlink" title="训练显存"></a>训练显存</h2><p>LoRA 训练时的总显存由三部分构成：</p>
+<ol>
+<li>**冻结基座权重 <script type="math/tex">\mathbf{W}_0</script>**：BF16 存储占 <script type="math/tex">2\Phi</script> 字节（<script type="math/tex">\Phi</script> 为基座总参数量），不产生梯度与优化器状态。</li>
+<li><strong>LoRA 旁路状态</strong>：按混合精度 AdamW 估算，占约 <script type="math/tex">16 N_{\text{LoRA}}=16\sum_{j=1}^{m} r_j (d_{\text{in},j} + d_{\text{out},j})</script> 字节（含 FP32 主权重、梯度与一二阶矩）。与全部线性层并联虽会使 <script type="math/tex">N_{\text{LoRA}}</script> 比仅与 <script type="math/tex">\mathbf{W}_Q, \mathbf{W}_V</script> 并联增加数倍，但相对庞大的静态基座与激活显存仍占小头。</li>
+<li><strong>前向中间激活</strong>：随批大小、序列长度与网络层数增长，长上下文训练时常需开启梯度检查点来压低峰值。</li>
+</ol>
+<h2 id="超参数"><a href="#超参数" class="headerlink" title="超参数"></a>超参数</h2><p>以下为 7B 至 8B 规模模型做有监督微调（SFT）时的常见起步配置：</p>
+<table>
+<thead>
+<tr>
+<th>配置项</th>
+<th>常见起步值</th>
+<th>取值依据</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>并联位置</td>
+<td>全部线性层（Attention 与 FFN）</td>
+<td>同预算下优先覆盖路由与特征变换全部环节</td>
+</tr>
+<tr>
+<td>秩 <script type="math/tex">r</script></td>
+<td><script type="math/tex">8</script>、<script type="math/tex">16</script> 或 <script type="math/tex">32</script></td>
+<td>格式对齐与简单任务取 <script type="math/tex">8</script> 至 <script type="math/tex">16</script>，复杂推理或代码任务增至 <script type="math/tex">32</script> 至 <script type="math/tex">64</script></td>
+</tr>
+<tr>
+<td>缩放系数 <script type="math/tex">\alpha</script></td>
+<td><script type="math/tex">r</script> 或 <script type="math/tex">2r</script></td>
+<td>维持 <script type="math/tex">\frac{\alpha}{r} \in [1, 2]</script>，若 <script type="math/tex">r \ge 64</script> 可改用 rsLoRA 缩放 <script type="math/tex">\frac{\alpha}{\sqrt{r}}</script></td>
+</tr>
+<tr>
+<td>学习率</td>
+<td><script type="math/tex">1\times 10^{-4}</script> 至 <script type="math/tex">2\times 10^{-4}</script></td>
+<td>仅更新低秩旁路，常比全量微调（<script type="math/tex">1\times 10^{-5}</script> 至 <script type="math/tex">2\times 10^{-5}</script>）高一个数量级</td>
+</tr>
+<tr>
+<td>LoRA Dropout</td>
+<td><script type="math/tex">0.05</script> 左右</td>
+<td>小数据集下施加在旁路输入端，用于抑制过拟合</td>
+</tr>
+</tbody></table>
+<h1 id="LoRA-的部署"><a href="#LoRA-的部署" class="headerlink" title="LoRA 的部署"></a>LoRA 的部署</h1><h2 id="静态合并部署"><a href="#静态合并部署" class="headerlink" title="静态合并部署"></a>静态合并部署</h2><p>推理部署时，由于旁路不含非线性激活函数，由矩阵乘法分配律可直接将旁路合并回主干：</p>
+<script type="math/tex; mode=display">\mathbf{W}_{\text{merged}} = \mathbf{W}_0 + \gamma_r\mathbf{A}\mathbf{B}</script>
+<p>合并后前向退化为单次线性变换 <script type="math/tex">\boldsymbol{h} = \boldsymbol{x}\mathbf{W}_{\text{merged}}</script>，计算图与原模型完全一致。静态合并部署不增加任何算子或计算量，实现了<strong>推理零额外延迟</strong>。</p>
+<h2 id="动态旁路部署"><a href="#动态旁路部署" class="headerlink" title="动态旁路部署"></a>动态旁路部署</h2><p>若线上需要同时服务多个不同任务的微调模型，静态合并仍需在显存中保存多份完整权重。</p>
+<p><strong>动态旁路部署</strong>让显存只常驻一份冻结的 <script type="math/tex">\mathbf{W}_0</script>，按请求动态挂载对应的轻量级 <script type="math/tex">(\mathbf{A}, \mathbf{B})</script> 计算旁路并与主干结果相加。</p>
+<p>动态旁路部署虽然大幅节省了多任务显存占用，但因为未合并权重，推理期仍需额外执行旁路矩阵乘与路由调度，并不具备零额外延迟。</p>
+<p>所以单任务高吞吐场景选静态合并，多租户低显存场景选动态切换。</p>
+<h1 id="QLoRA"><a href="#QLoRA" class="headerlink" title="QLoRA"></a>QLoRA</h1><h2 id="量化"><a href="#量化" class="headerlink" title="量化"></a>量化</h2><p><strong>量化（Quantization）</strong> 是将高精度浮点数（如 16-bit 的 BF16）按缩放常数映射到低比特离散刻度（如 4-bit 仅 <script type="math/tex">2^4 = 16</script> 个档位）的有损压缩过程，能成倍缩小权重存储体积。计算时再按刻度乘回缩放常数恢复近似浮点数，称为<strong>反量化（Dequantization）</strong>。</p>
+<p>LoRA 砍掉了基座权重的梯度与优化器状态，但冻结的 <script type="math/tex">\mathbf{W}_0</script> 本身仍以 BF16 常驻显存，占去 <script type="math/tex">2\Phi</script> 字节。单张 24 GB 显卡连 30B 模型约 <script type="math/tex">60\text{ GB}</script> 的静态权重都装不下。</p>
+<p>既然 <script type="math/tex">\mathbf{W}_0</script> 在训练期只读不更新，它其实没必要一直以高精度存储在显存里。</p>
+<p><strong>QLoRA（Quantized LoRA）</strong> 正是借此将<strong>存储精度</strong>与<strong>计算精度</strong>解耦。存储时，<script type="math/tex">\mathbf{W}_0</script> 以 4-bit 压缩格式常驻显存，30B 模型的静态权重随之压至约 <script type="math/tex">15\text{ GB}</script>。前向计算 <script type="math/tex">\boldsymbol{x}\mathbf{W}_0</script> 或反向回传输入梯度 <script type="math/tex">\frac{\partial \mathcal{L}}{\partial \boldsymbol{h}}\mathbf{W}_0^{\top}</script> 时，再逐层临时反量化为 BF16 参与矩阵乘法，算完立刻释放。整个过程中 LoRA 旁路 <script type="math/tex">(\mathbf{A}, \mathbf{B})</script> 始终保持 BF16 计算与高精度更新，在压低显存的同时保住了训练精度。</p>
+<h2 id="双重量化"><a href="#双重量化" class="headerlink" title="双重量化"></a>双重量化</h2><p>量化前需将权重除以最大绝对值（即<strong>缩放常数</strong>），统一缩放到 <script type="math/tex">[-1, 1]</script> 区间。若整张矩阵共用一个缩放常数，只要混入极少数离群值，就会把其余正常权重压扁在 <script type="math/tex">0</script> 附近的极窄范围内。</p>
+<p>QLoRA 因此采用<strong>分块量化</strong>。每 <script type="math/tex">64</script> 个权重划为一块，各自记录一个 FP32 缩放常数，让离群值最多只影响同块的另外 <script type="math/tex">63</script> 个权重。但是分块太细时，这些 FP32 常数本身就会带来不小的显存占用，平摊开销为 <script type="math/tex">32 / 64 = 0.5\text{ bit/参数}</script>。</p>
+<p>为了进一步压低显存占用，<strong>双重量化（Double Quantization）</strong> 在分块量化的基础上，对这些缩放常数再做一次量化。每 <script type="math/tex">256</script> 个 FP32 缩放常数组成二阶块，量化为 FP8，并为这些被量化的缩放常数再配一个二阶 FP32 缩放常数。平摊开销随之降至 <script type="math/tex">\frac{8}{64} + \frac{32}{64 \times 256} \approx 0.127\text{ bit/参数}</script>。</p>
+<h2 id="NF4-分位数量化"><a href="#NF4-分位数量化" class="headerlink" title="NF4 分位数量化"></a>NF4 分位数量化</h2><p>将 <script type="math/tex">\mathbf{W}_0</script> 压缩为 4-bit 后，若直接采用常规均匀整数量化（INT4），模型效果会明显退化。预训练权重近似服从零均值正态分布，绝大多数参数密集落在 <script type="math/tex">0</script> 附近，只有极少数离群值位于两端。均匀量化将区间等距切分为 <script type="math/tex">16</script> 档，离群值会把量程拉宽。大量编码刻度浪费在稀疏尾部，<script type="math/tex">0</script> 附近最密集的权重反而被挤进少数档位。</p>
+<p><img src="/assets/qlora-nf4-vs-int4.svg" alt="760"></p>
+<p>利用权重近似正态分布的特点，QLoRA 提出 <strong>NF4（4-bit NormalFloat）</strong>。它按标准正态分布的等概率分位数确定 <script type="math/tex">16</script> 个量化刻度，使每个刻度落入的权重期望数量相等。<script type="math/tex">0</script> 附近刻度密集、两端稀疏，从编码角度最大化了 4-bit 码字的信息熵。</p>
+<p>为精确表示数值 <script type="math/tex">0</script>，NF4 采用不对称切分，正半轴取 <script type="math/tex">8</script> 档、负半轴取 <script type="math/tex">7</script> 档，外加精确零点。</p>
+<h2 id="分页优化器"><a href="#分页优化器" class="headerlink" title="分页优化器"></a>分页优化器</h2><p>即便静态权重顺利装入显存，超长序列样本仍可能在前向或反向瞬间拉高激活显存，触发 OOM。</p>
+<p><strong>分页优化器（Paged Optimizers）</strong> 借鉴操作系统的<a href="&#x2F;2026&#x2F;07&#x2F;01&#x2F;Virtual-Memory-And-Demand-Paging&#x2F;#请求分页" class="wikilink">请求分页</a>机制，依托统一内存自动在显存告急时将优化器状态换出至主机内存，待显存峰值回落后再按需换回。</p>
+<p>之所以换出优化器状态而非权重或激活，是因为权重与激活在前反向计算期间全程高频读写，而优化器状态（如 AdamW 的一、二阶矩）只在每步末尾更新参数时才用到，在激活峰值区间完全处于空闲状态。</p>
+<p>但 GPU 显存与主机内存之间经 PCIe 搬运存在传输延迟，因此分页优化器只适合兜底偶发的长序列尖峰。若几乎每步都在频繁换入换出，就会出现类似操作系统的<strong>颠簸（Thrashing）</strong>，导致训练吞吐骤降。</p>
+<div class="callout callout-warning">
+<div class="callout-title"><i class="fa-solid fa-triangle-exclamation callout-icon"></i><span class="callout-title-text">量化后合并的两类误差取舍</span></div>
+<div class="callout-content"><p>QLoRA 训练时，旁路拟合的是 4-bit 反量化基座 <script type="math/tex">\tilde{\mathbf{W}}_0</script> 的误差，而非原始 BF16 基座 <script type="math/tex">\mathbf{W}_0</script>。部署合并时面临两类不同误差：若合并回反量化基座后再重新量化为 4-bit，会引入<strong>再次量化误差</strong>；若直接合并回原始未量化的 BF16 基座，则会引入 <script type="math/tex">\mathbf{W}_0</script> 与 <script type="math/tex">\tilde{\mathbf{W}}_0</script> 之间的<strong>基座偏移</strong>。工程上通常单独保存 BF16 的 <script type="math/tex">(\mathbf{A}, \mathbf{B})</script>，显存允许时优先合并回原始 BF16 基座并在验证集复核指标，多数任务下基座偏移远小于二次量化损失。</p>
+</div>
+</div>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://eliano64.github.io">Eliano</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://eliano64.github.io/2026/12/17/LoRA/">https://eliano64.github.io/2026/12/17/LoRA/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://eliano64.github.io" target="_blank">Elian's blog page</a>！</span></div></div><div class="tag_share"><div class="post-share"><div class="social-share" data-image="https://avatars.githubusercontent.com/u/149126004?v=4" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related full-width" href="/2026/12/06/Large-Language-Models/" title="Large Language Models"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">Large Language Models</div></div><div class="info-2"><div class="info-item-1">Decoder-Only 架构主流生成式大语言模型（Large Language Model, LLM） 是在海量文本上训练的大规模自回归语言模型。它们普遍沿用 GPT（Generative Pre-trained Transformer） 开创的 Decoder-Only Transformer 路线，将各类自然语言任务统一归约为单条信息元（Token）序列的逐信息元条件续写。 三种架构路线原始 Transformer...</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/2026/12/06/Large-Language-Models/" title="Large Language Models"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-06</div><div class="info-item-2">Large Language Models</div></div><div class="info-2"><div class="info-item-1">Decoder-Only 架构主流生成式大语言模型（Large Language Model, LLM） 是在海量文本上训练的大规模自回归语言模型。它们普遍沿用 GPT（Generative Pre-trained Transformer） 开创的 Decoder-Only Transformer 路线，将各类自然语言任务统一归约为单条信息元（Token）序列的逐信息元条件续写。 三种架构路线原始 Transformer...</div></div></div></a></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="https://avatars.githubusercontent.com/u/149126004?v=4" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Eliano</div><div class="author-info-description"></div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">319</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">11</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/Eliano64"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%BE%AE%E8%B0%83%E7%9A%84%E6%98%BE%E5%AD%98%E9%97%AE%E9%A2%98"><span class="toc-text">微调的显存问题</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#LoRA-%E7%9A%84%E5%8E%9F%E7%90%86"><span class="toc-text">LoRA 的原理</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9D%83%E9%87%8D%E5%A2%9E%E9%87%8F%E7%9A%84%E4%BD%8E%E7%A7%A9%E8%A1%A8%E7%A4%BA"><span class="toc-text">权重增量的低秩表示</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BD%8E%E6%9C%AC%E5%BE%81%E7%A7%A9%E5%81%87%E8%AE%BE"><span class="toc-text">低本征秩假设</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#LoRA-%E7%9A%84%E5%AE%9E%E7%8E%B0"><span class="toc-text">LoRA 的实现</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%97%81%E8%B7%AF%E7%BB%93%E6%9E%84"><span class="toc-text">旁路结构</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%88%9D%E5%A7%8B%E5%8C%96"><span class="toc-text">初始化</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BC%A9%E6%94%BE%E7%B3%BB%E6%95%B0-gamma-r"><span class="toc-text">缩放系数 \gamma_r</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%AE%AD%E7%BB%83%E6%98%BE%E5%AD%98"><span class="toc-text">训练显存</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%B6%85%E5%8F%82%E6%95%B0"><span class="toc-text">超参数</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#LoRA-%E7%9A%84%E9%83%A8%E7%BD%B2"><span class="toc-text">LoRA 的部署</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%9D%99%E6%80%81%E5%90%88%E5%B9%B6%E9%83%A8%E7%BD%B2"><span class="toc-text">静态合并部署</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8A%A8%E6%80%81%E6%97%81%E8%B7%AF%E9%83%A8%E7%BD%B2"><span class="toc-text">动态旁路部署</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#QLoRA"><span class="toc-text">QLoRA</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%87%8F%E5%8C%96"><span class="toc-text">量化</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%8C%E9%87%8D%E9%87%8F%E5%8C%96"><span class="toc-text">双重量化</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#NF4-%E5%88%86%E4%BD%8D%E6%95%B0%E9%87%8F%E5%8C%96"><span class="toc-text">NF4 分位数量化</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%88%86%E9%A1%B5%E4%BC%98%E5%8C%96%E5%99%A8"><span class="toc-text">分页优化器</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/17/LoRA/" title="LoRA">LoRA</a><time datetime="2026-12-17T05:20:00.000Z" title="发表于 2026-12-17 13:20:00">2026-12-17</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/06/Large-Language-Models/" title="Large Language Models">Large Language Models</a><time datetime="2026-12-06T09:15:00.000Z" title="发表于 2026-12-06 17:15:00">2026-12-06</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/10/Transformer-Architecture/" title="Transformer Architecture">Transformer Architecture</a><time datetime="2026-11-10T05:35:00.000Z" title="发表于 2026-11-10 13:35:00">2026-11-10</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/10/Decoder-Workflow/" title="Decoder Workflow">Decoder Workflow</a><time datetime="2026-11-10T03:45:00.000Z" title="发表于 2026-11-10 11:45:00">2026-11-10</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/10/Encoder-Workflow/" title="Encoder Workflow">Encoder Workflow</a><time datetime="2026-11-10T03:20:00.000Z" title="发表于 2026-11-10 11:20:00">2026-11-10</time></div></div></div></div><div class="card-widget card-recently-updated"><div class="item-headline"><i class="fas fa-pen"></i><span>最近修改</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/17/LoRA/" title="LoRA">LoRA</a><time datetime="2026-12-18T09:38:13.226Z" title="更新于 2026-12-18 17:38:13">2026-12-18</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/10/08/Gradient-Descent/" title="Gradient Descent">Gradient Descent</a><time datetime="2026-12-18T03:57:51.640Z" title="更新于 2026-12-18 11:57:51">2026-12-18</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/06/Large-Language-Models/" title="Large Language Models">Large Language Models</a><time datetime="2026-12-17T07:18:49.573Z" title="更新于 2026-12-17 15:18:49">2026-12-17</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/10/27/Encoder-Decoder-And-Seq2Seq/" title="Encoder Decoder And Seq2Seq">Encoder Decoder And Seq2Seq</a><time datetime="2026-12-17T07:17:36.788Z" title="更新于 2026-12-17 15:17:36">2026-12-17</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/10/Transformer-Architecture/" title="Transformer Architecture">Transformer Architecture</a><time datetime="2026-12-17T04:47:47.615Z" title="更新于 2026-12-17 12:47:47">2026-12-17</time></div></div></div></div></div></div></main><footer id="footer"><div id="footer-wrap"><div class="copyright">&copy;2025 - 2026 By Eliano</div><div class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.3.5</a></div><div class="footer_custom_text">All Rights Reserved.</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.3.5"></script><script src="/js/main.js?v=5.3.5"></script><div class="js-pjax"><script>(() => {
+  const loadMathjax = () => {
+    if (!window.MathJax) {
+      window.MathJax = {
+        tex: {
+          inlineMath: [['$', '$'], ['\\(', '\\)']],
+          tags: 'none',
+        },
+        chtml: {
+          scale: 1.1
+        },
+        options: {
+          enableMenu: true,
+          renderActions: {
+            findScript: [10, doc => {
+              for (const node of document.querySelectorAll('script[type^="math/tex"]')) {
+                const display = !!node.type.match(/; *mode=display/)
+                const math = new doc.options.MathItem(node.textContent, doc.inputJax[0], display)
+                const text = document.createTextNode('')
+                node.parentNode.replaceChild(text, node)
+                math.start = {node: text, delim: '', n: 0}
+                math.end = {node: text, delim: '', n: 0}
+                doc.math.push(math)
+              }
+            }, '']
+          }
+        }
+      }
+
+      const script = document.createElement('script')
+      script.src = 'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.min.js'
+      script.id = 'MathJax-script'
+      script.async = true
+      document.head.appendChild(script)
+    } else {
+      MathJax.startup.document.state(0)
+      MathJax.texReset()
+      MathJax.typesetPromise()
+    }
+  }
+
+  btf.addGlobalFn('encrypt', loadMathjax, 'mathjax')
+  window.pjax ? loadMathjax() : window.addEventListener('load', loadMathjax)
+})()</script><script>(() => {
+  const runMermaid = ele => {
+    window.loadMermaid = true
+    const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'default'
+
+    ele.forEach((item, index) => {
+      const mermaidSrc = item.firstElementChild
+      const mermaidThemeConfig = `%%{init:{ 'theme':'${theme}'}}%%\n`
+      const mermaidID = `mermaid-${index}`
+      const mermaidDefinition = mermaidThemeConfig + mermaidSrc.textContent
+
+      const renderFn = mermaid.render(mermaidID, mermaidDefinition)
+      const renderMermaid = svg => {
+        mermaidSrc.insertAdjacentHTML('afterend', svg)
+      }
+
+      // mermaid v9 and v10 compatibility
+      typeof renderFn === 'string' ? renderMermaid(renderFn) : renderFn.then(({ svg }) => renderMermaid(svg))
+    })
+  }
+
+  const codeToMermaid = () => {
+    const codeMermaidEle = document.querySelectorAll('pre > code.mermaid')
+    if (codeMermaidEle.length === 0) return
+
+    codeMermaidEle.forEach(ele => {
+      const preEle = document.createElement('pre')
+      preEle.className = 'mermaid-src'
+      preEle.hidden = true
+      preEle.textContent = ele.textContent
+      const newEle = document.createElement('div')
+      newEle.className = 'mermaid-wrap'
+      newEle.appendChild(preEle)
+      ele.parentNode.replaceWith(newEle)
+    })
+  }
+
+  const loadMermaid = () => {
+    if (false) codeToMermaid()
+    const $mermaid = document.querySelectorAll('#article-container .mermaid-wrap')
+    if ($mermaid.length === 0) return
+
+    const runMermaidFn = () => runMermaid($mermaid)
+    btf.addGlobalFn('themeChange', runMermaidFn, 'mermaid')
+    window.loadMermaid ? runMermaidFn() : btf.getScript('https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js').then(runMermaidFn)
+  }
+
+  btf.addGlobalFn('encrypt', loadMermaid, 'mermaid')
+  window.pjax ? loadMermaid() : document.addEventListener('DOMContentLoaded', loadMermaid)
+})()</script></div><script defer="defer" id="fluttering_ribbon" mobile="true" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/dist/canvas-fluttering-ribbon.min.js"></script><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/dist/activate-power-mode.min.js"></script><script>POWERMODE.colorful = true;
+POWERMODE.shake = true;
+POWERMODE.mobile = false;
+document.body.addEventListener('input', POWERMODE);
+</script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><span id="loading-status"></span><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="search-wrap"><div id="local-search-input"><div class="local-search-box"><input class="local-search-box--input" placeholder="搜索文章..." type="text"/></div></div><hr/><div id="local-search-results"></div><div id="local-search-stats-wrap"></div></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.3.5"></script></div></div></body></html>

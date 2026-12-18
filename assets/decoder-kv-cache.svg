@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 370" role="img" aria-labelledby="title-kv desc-kv">
+  <title id="title-kv">KV Cache 两阶段推理数据流</title>
+  <desc id="desc-kv">左栏展示预填充阶段并行写入 KV Cache，右栏展示逐词解码阶段仅计算单步查询并与历史 KV Cache 计算注意力。</desc>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --panel: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --q-fill: #e0f2fe;
+      --q-stroke: #0284c7;
+      --kv-fill: #dcfce7;
+      --kv-stroke: #16a34a;
+      --cache-fill: #f0fdf4;
+      --cache-hist: #bbf7d0;
+      --cache-new: #86efac;
+      --attn-fill: #fef3c7;
+      --attn-stroke: #d97706;
+      --out-fill: #ede9fe;
+      --out-stroke: #7c3aed;
+      --token-fill: #f1f5f9;
+      --arrow: #64748b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --panel: #1e293b;
+        --border: #475569;
+        --text: #f1f5f9;
+        --muted: #cbd5e1;
+        --q-fill: #0c4a6e;
+        --q-stroke: #38bdf8;
+        --kv-fill: #14532d;
+        --kv-stroke: #4ade80;
+        --cache-fill: #052e16;
+        --cache-hist: #166534;
+        --cache-new: #15803d;
+        --attn-fill: #78350f;
+        --attn-stroke: #fbbf24;
+        --out-fill: #4c1d95;
+        --out-stroke: #a78bfa;
+        --token-fill: #334155;
+        --arrow: #94a3b8;
+      }
+    }
+    svg { background: var(--bg); font-family: system-ui, -apple-system, "Noto Sans SC", "Microsoft YaHei", sans-serif; }
+    .panel { fill: var(--panel); stroke: var(--border); stroke-width: 1.4; }
+    .title { fill: var(--text); font-size: 14px; font-weight: 700; }
+    .label { fill: var(--text); font-size: 12px; font-weight: 600; }
+    .sub { fill: var(--muted); font-size: 11px; }
+    .mono { fill: var(--text); font-family: Consolas, "Courier New", monospace; font-size: 10.5px; }
+    .mono-sm { fill: var(--text); font-family: Consolas, "Courier New", monospace; font-size: 9.5px; }
+    .tok { fill: var(--token-fill); stroke: var(--border); stroke-width: 1.1; }
+    .qbox { fill: var(--q-fill); stroke: var(--q-stroke); stroke-width: 1.3; }
+    .kvbox { fill: var(--kv-fill); stroke: var(--kv-stroke); stroke-width: 1.3; }
+    .cache-wrap { fill: var(--cache-fill); stroke: var(--kv-stroke); stroke-width: 1.4; stroke-dasharray: 5 3; }
+    .cache-hist { fill: var(--cache-hist); stroke: var(--kv-stroke); stroke-width: 1.1; }
+    .cache-new { fill: var(--cache-new); stroke: var(--kv-stroke); stroke-width: 1.3; }
+    .attn { fill: var(--attn-fill); stroke: var(--attn-stroke); stroke-width: 1.3; }
+    .out { fill: var(--out-fill); stroke: var(--out-stroke); stroke-width: 1.3; }
+    .arrow { stroke: var(--arrow); stroke-width: 1.4; fill: none; marker-end: url(#ah); }
+    .arrow-kv { stroke: var(--kv-stroke); stroke-width: 1.5; fill: none; marker-end: url(#ah-kv); }
+    .arrow-q { stroke: var(--q-stroke); stroke-width: 1.5; fill: none; marker-end: url(#ah-q); }
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="var(--arrow)"/>
+    </marker>
+    <marker id="ah-kv" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="var(--kv-stroke)"/>
+    </marker>
+    <marker id="ah-q" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L8,4 L0,8 Z" fill="var(--q-stroke)"/>
+    </marker>
+  </defs>
+
+  <!-- Left Panel: Prefill -->
+  <rect class="panel" x="12" y="12" width="380" height="346" rx="10"/>
+  <text class="title" x="28" y="38">阶段 1：预填充 Prefill（计算密集）</text>
+
+  <!-- Input X_{1:L} -->
+  <rect class="tok" x="34" y="54" width="336" height="44" rx="7"/>
+  <text class="label" x="48" y="73">并行输入提示词</text>
+  <text class="mono" x="48" y="89">X_{1:L} (L x d_model)</text>
+  <rect class="panel" x="192" y="61" width="52" height="28" rx="4"/>
+  <text class="mono" x="218" y="79" text-anchor="middle">&lt;BOS&gt;</text>
+  <rect class="panel" x="250" y="61" width="44" height="28" rx="4"/>
+  <text class="label" x="272" y="79" text-anchor="middle">我</text>
+  <rect class="panel" x="300" y="61" width="44" height="28" rx="4"/>
+  <text class="label" x="322" y="79" text-anchor="middle">爱</text>
+
+  <!-- Arrows from input to Q and K, V -->
+  <path class="arrow" d="M 110 98 L 110 120"/>
+  <path class="arrow" d="M 278 98 L 278 120"/>
+
+  <!-- Q (L x d_k) & K, V (L x d_k) -->
+  <rect class="qbox" x="34" y="124" width="144" height="46" rx="6"/>
+  <text class="label" x="106" y="144" text-anchor="middle">查询 Q</text>
+  <text class="mono" x="106" y="161" text-anchor="middle">(L x d_k)</text>
+
+  <rect class="kvbox" x="206" y="124" width="164" height="46" rx="6"/>
+  <text class="label" x="288" y="144" text-anchor="middle">键 K 与值 V</text>
+  <text class="mono" x="288" y="161" text-anchor="middle">各 (L x d_k)</text>
+
+  <!-- K, V write into KV Cache -->
+  <path class="arrow-kv" d="M 288 170 L 288 194"/>
+  <rect class="cache-wrap" x="196" y="198" width="180" height="58" rx="7"/>
+  <text class="label" x="286" y="217" text-anchor="middle">写入 KV Cache</text>
+  <rect class="cache-new" x="206" y="226" width="160" height="22" rx="4"/>
+  <text class="mono-sm" x="286" y="241" text-anchor="middle">K_{1:L}, V_{1:L} (L x d_k)</text>
+
+  <!-- Q + KV into Causal Attention -->
+  <path class="arrow-q" d="M 106 170 L 106 196"/>
+  <path class="arrow-kv" d="M 196 227 L 182 227"/>
+
+  <rect class="attn" x="34" y="200" width="144" height="56" rx="6"/>
+  <text class="label" x="106" y="222" text-anchor="middle">因果掩码注意力</text>
+  <text class="mono" x="106" y="240" text-anchor="middle">分数矩阵 (L x L)</text>
+
+  <!-- Output l_L -> AI -->
+  <path class="arrow" d="M 106 256 L 106 280"/>
+  <rect class="out" x="34" y="284" width="336" height="56" rx="7"/>
+  <text class="label" x="50" y="307">仅取末行输出得分</text>
+  <text class="mono" x="50" y="325">l_L (1 x |V|) -> 采样第 1 个新词 AI</text>
+
+  <!-- Right Panel: Decode step t -->
+  <rect class="panel" x="408" y="12" width="380" height="346" rx="10"/>
+  <text class="title" x="424" y="38">阶段 2：逐词解码 Decode 第 t 步（访存密集）</text>
+
+  <!-- Input x_t -->
+  <rect class="tok" x="430" y="54" width="336" height="44" rx="7"/>
+  <text class="label" x="444" y="73">仅输入最新单个词元</text>
+  <text class="mono" x="444" y="89">x_t (1 x d_model)</text>
+  <rect class="panel" x="668" y="61" width="64" height="28" rx="4"/>
+  <text class="label" x="700" y="79" text-anchor="middle">AI</text>
+
+  <!-- Arrows from x_t to q_t and k_t, v_t -->
+  <path class="arrow" d="M 506 98 L 506 120"/>
+  <path class="arrow" d="M 674 98 L 674 120"/>
+
+  <!-- q_t (1 x d_k) & k_t, v_t (1 x d_k) -->
+  <rect class="qbox" x="430" y="124" width="144" height="46" rx="6"/>
+  <text class="label" x="502" y="143" text-anchor="middle">单行查询 q_t</text>
+  <text class="sub" x="502" y="160" text-anchor="middle">仅当步使用，不缓存</text>
+
+  <rect class="kvbox" x="602" y="124" width="164" height="46" rx="6"/>
+  <text class="label" x="684" y="143" text-anchor="middle">单行 k_t 与 v_t</text>
+  <text class="mono" x="684" y="160" text-anchor="middle">各 (1 x d_k)</text>
+
+  <!-- Append k_t, v_t to KV Cache -->
+  <path class="arrow-kv" d="M 684 170 L 684 194"/>
+  <rect class="cache-wrap" x="592" y="198" width="180" height="72" rx="7"/>
+  <text class="label" x="682" y="216" text-anchor="middle">KV Cache 追加复用</text>
+  <rect class="cache-hist" x="600" y="224" width="110" height="22" rx="4"/>
+  <text class="mono-sm" x="655" y="239" text-anchor="middle">K_{1:t-1}, V_{1:t-1}</text>
+  <rect class="cache-new" x="716" y="224" width="48" height="22" rx="4"/>
+  <text class="mono-sm" x="740" y="239" text-anchor="middle">k_t, v_t</text>
+  <text class="mono-sm" x="682" y="262" text-anchor="middle">总长 (t x d_k)</text>
+
+  <!-- q_t + KV Cache -> Single-row attention -->
+  <path class="arrow-q" d="M 502 170 L 502 196"/>
+  <path class="arrow-kv" d="M 592 234 L 578 234"/>
+
+  <rect class="attn" x="430" y="200" width="144" height="56" rx="6"/>
+  <text class="label" x="502" y="221" text-anchor="middle">单行注意力 (1 x t)</text>
+  <text class="sub" x="502" y="240" text-anchor="middle">无需因果掩码</text>
+
+  <!-- Output l_t -->
+  <path class="arrow" d="M 502 256 L 502 280"/>
+  <rect class="out" x="430" y="284" width="336" height="56" rx="7"/>
+  <text class="label" x="446" y="307">直接输出当前步得分</text>
+  <text class="mono" x="446" y="325">l_t (1 x |V|) -> 采样第 t+1 个词元</text>
+</svg>

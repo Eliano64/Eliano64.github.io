@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 390" role="img" aria-labelledby="t d">
+  <title id="t">LoRA 训练期旁路结构与推理期权重合并</title>
+  <desc id="d">左侧展示训练期冻结预训练权重 W0 并联低秩降维矩阵 A 与升维矩阵 B，右侧展示推理期合并为单一权重 W_merged，消除额外延迟。</desc>
+  <style>
+    :root{
+      --bg:#ffffff;--fg:#1b2330;--muted:#5b6572;--line:#c8d0da;--panel:#f6f8fc;
+      --freeze-bg:#eef2f7;--freeze-bd:#7f8fa6;
+      --lora-bg:#e8f0ff;--lora-bd:#3b5bdb;
+      --merge-bg:#e8f5ec;--merge-bd:#2f855a;
+      --box:#ffffff;--badge:#fff4e6;--badge-bd:#d97706;--badge-fg:#92400e;
+    }
+    @media (prefers-color-scheme:dark){
+      :root{
+        --bg:#1f2733;--fg:#eef2f7;--muted:#b4c0d0;--line:#5b697d;--panel:#283344;
+        --freeze-bg:#2e3a4c;--freeze-bd:#8fa1b8;
+        --lora-bg:#29395a;--lora-bd:#7aa2ff;
+        --merge-bg:#223a2e;--merge-bd:#68d391;
+        --box:#2d394b;--badge:#423320;--badge-bd:#f59e0b;--badge-fg:#fcd34d;
+      }
+    }
+    text{font-family:system-ui,-apple-system,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:var(--fg)}
+    .panel{fill:var(--panel);stroke:var(--line);stroke-width:1.2}
+    .freeze{fill:var(--freeze-bg);stroke:var(--freeze-bd);stroke-width:1.4}
+    .lora{fill:var(--lora-bg);stroke:var(--lora-bd);stroke-width:1.5}
+    .merge{fill:var(--merge-bg);stroke:var(--merge-bd);stroke-width:1.5}
+    .box{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+    .badge{fill:var(--badge);stroke:var(--badge-bd);stroke-width:1.1}
+    .ttl{font-size:15px;font-weight:700}
+    .sub{font-size:12px;font-weight:600}
+    .lbl{font-size:11.5px}
+    .sm{font-size:10px;fill:var(--muted)}
+    .arw{stroke:var(--muted);stroke-width:1.4;fill:none;marker-end:url(#a)}
+    .arw-lora{stroke:var(--lora-bd);stroke-width:1.5;fill:none;marker-end:url(#ab)}
+    .arw-merge{stroke:var(--merge-bd);stroke-width:1.5;fill:none;marker-end:url(#ag)}
+    .dash{stroke:var(--line);stroke-width:1.3;stroke-dasharray:5 4}
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="var(--muted)"/></marker>
+    <marker id="ab" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="var(--lora-bd)"/></marker>
+    <marker id="ag" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="var(--merge-bd)"/></marker>
+  </defs>
+
+  <rect width="880" height="390" fill="var(--bg)"/>
+
+  <!-- Left panel: Training -->
+  <rect class="panel" x="20" y="20" width="490" height="350" rx="10"/>
+  <text class="ttl" x="38" y="48">训练期：冻结主干，仅更新低秩旁路</text>
+  <text class="sm" x="38" y="66">无非线性激活函数，仅更新 A 与 B 的参数</text>
+
+  <!-- Input x -->
+  <rect class="box" x="195" y="316" width="140" height="34" rx="6"/>
+  <text class="sub" x="265" y="337" text-anchor="middle">输入 x (1 × d_in)</text>
+
+  <!-- Branch split -->
+  <path class="arw" d="M230,316 L230,295 L145,295 L145,260"/>
+  <path class="arw-lora" d="M300,316 L300,295 L385,295 L385,274"/>
+
+  <!-- W0 frozen -->
+  <rect class="freeze" x="65" y="152" width="160" height="106" rx="8"/>
+  <text class="sub" x="145" y="188" text-anchor="middle">预训练权重 W0</text>
+  <text class="sm" x="145" y="208" text-anchor="middle">形状 d_in × d_out</text>
+  <rect class="box" x="99" y="220" width="92" height="24" rx="12"/>
+  <text class="sm" x="145" y="236" text-anchor="middle">冻结（无梯度）</text>
+
+  <!-- Low-rank A (trapezoid narrowing upward) -->
+  <polygon class="lora" points="325,272 445,272 412,226 358,226"/>
+  <text class="sub" x="385" y="253" text-anchor="middle">A (d_in × r)</text>
+  <text class="sm" x="454" y="253">高斯初始化</text>
+
+  <!-- Bottleneck arrow -->
+  <path class="arw-lora" d="M385,226 L385,204"/>
+  <text class="sm" x="424" y="218">秩 r ≪ d</text>
+
+  <!-- Low-rank B (trapezoid widening upward) -->
+  <polygon class="lora" points="358,202 412,202 445,156 325,156"/>
+  <text class="sub" x="385" y="183" text-anchor="middle">B (r × d_out)</text>
+  <text class="sm" x="454" y="183">全零初始化</text>
+
+  <!-- Scaling badge -->
+  <path class="arw-lora" d="M385,156 L385,134"/>
+  <rect class="badge" x="348" y="106" width="74" height="26" rx="13"/>
+  <text class="lbl" x="385" y="123" text-anchor="middle" style="fill:var(--badge-fg);font-weight:700">× γ<tspan dy="3" font-size="9">r</tspan></text>
+
+  <!-- Sum circle -->
+  <circle class="box" cx="265" cy="119" r="16"/>
+  <text class="ttl" x="265" y="125" text-anchor="middle">+</text>
+
+  <path class="arw" d="M145,152 L145,119 L247,119"/>
+  <path class="arw-lora" d="M348,119 L283,119"/>
+
+  <!-- Output h -->
+  <path class="arw" d="M265,103 L265,86"/>
+  <text class="sub" x="265" y="80" text-anchor="middle">输出 h = xW0 + γ<tspan dy="3" font-size="9">r</tspan><tspan dy="-3">xAB</tspan></text>
+
+  <!-- Divider arrow -->
+  <path class="arw-merge" d="M520,195 L572,195"/>
+  <text class="sm" x="546" y="183" text-anchor="middle">部署合并</text>
+  <text class="sm" x="546" y="213" text-anchor="middle">分配律</text>
+
+  <!-- Right panel: Inference -->
+  <rect class="panel" x="580" y="20" width="280" height="350" rx="10"/>
+  <text class="ttl" x="598" y="48">推理期：权重合并，零延迟</text>
+  <text class="sm" x="598" y="66">计算图与原模型完全一致</text>
+
+  <rect class="box" x="650" y="316" width="140" height="34" rx="6"/>
+  <text class="sub" x="720" y="337" text-anchor="middle">输入 x (1 × d_in)</text>
+
+  <path class="arw-merge" d="M720,316 L720,256"/>
+
+  <rect class="merge" x="615" y="144" width="210" height="110" rx="8"/>
+  <text class="sub" x="720" y="176" text-anchor="middle">合并权重 W_merged</text>
+  <text class="lbl" x="720" y="200" text-anchor="middle">W0 + γ<tspan dy="3" font-size="9">r</tspan><tspan dy="-3">AB</tspan></text>
+  <text class="sm" x="720" y="224" text-anchor="middle">形状仍为 d_in × d_out</text>
+  <text class="sm" x="720" y="240" text-anchor="middle">单次线性矩阵乘法</text>
+
+  <path class="arw-merge" d="M720,144 L720,90"/>
+  <text class="sub" x="720" y="82" text-anchor="middle">输出 h = xW_merged</text>
+</svg>
