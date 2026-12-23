@@ -1,0 +1,481 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Normalization | Elian's blog page</title><meta name="author" content="Eliano"><meta name="copyright" content="Eliano"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="e963a3"><meta name="description" content="权重初始化的局限权重初始化可以通过设定权重方差维持各层前向激活与反向梯度的尺度稳定。但初始化只作用于训练起点，一旦开始梯度下降，各层权重不断更新，初始化时维持的方差平衡随即被打破。若每层将激活方差持续放大或缩小，经过多层连乘后，前向数值会指数级膨胀或坍缩，使激活函数落入饱和区，并在 反向传播 时诱发梯度爆炸或梯度消失。 一个直观的方法是在每次更新后对权重做 L2 归一化 \boldsymbol{w">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Normalization">
+<meta property="og:url" content="https://eliano64.github.io/2026/10/27/Normalization/index.html">
+<meta property="og:site_name" content="Elian&#39;s blog page">
+<meta property="og:description" content="权重初始化的局限权重初始化可以通过设定权重方差维持各层前向激活与反向梯度的尺度稳定。但初始化只作用于训练起点，一旦开始梯度下降，各层权重不断更新，初始化时维持的方差平衡随即被打破。若每层将激活方差持续放大或缩小，经过多层连乘后，前向数值会指数级膨胀或坍缩，使激活函数落入饱和区，并在 反向传播 时诱发梯度爆炸或梯度消失。 一个直观的方法是在每次更新后对权重做 L2 归一化 \boldsymbol{w">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://avatars.githubusercontent.com/u/149126004?v=4">
+<meta property="article:published_time" content="2026-10-27T03:08:00.000Z">
+<meta property="article:modified_time" content="2026-12-21T07:21:29.043Z">
+<meta property="article:author" content="Eliano">
+<meta property="article:tag" content="DeepLearning">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://avatars.githubusercontent.com/u/149126004?v=4"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Normalization",
+  "url": "https://eliano64.github.io/2026/10/27/Normalization/",
+  "image": "https://avatars.githubusercontent.com/u/149126004?v=4",
+  "datePublished": "2026-10-27T03:08:00.000Z",
+  "dateModified": "2026-12-21T07:21:29.043Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Eliano",
+      "url": "https://eliano64.github.io/"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.ico"><link rel="canonical" href="https://eliano64.github.io/2026/10/27/Normalization/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><meta name="google-site-verification" content="eXUzAhZq-zLrX7wVr1rs6ok3OCK-u8L6UqZ-ZTpDito"/><meta name="msvalidate.01" content="eXUzAhZq-zLrX7wVr1rs6ok3OCK-u8L6UqZ-ZTpDito"/><link rel="stylesheet" href="/css/index.css?v=5.3.5"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', 'undefined')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', 'e963a3')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)')
+          const mediaQueryLight = window.matchMedia('(prefers-color-scheme: light)')
+
+          if (theme === undefined) {
+            if (mediaQueryLight.matches) activateLightMode()
+            else if (mediaQueryDark.matches) activateDarkMode()
+            else {
+              const hour = new Date().getHours()
+              const isNight = hour <= 6 || hour >= 18
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            mediaQueryDark.addEventListener('change', () => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else {
+            theme === 'light' ? activateLightMode() : activateDarkMode()
+          }
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.12.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'Normalization',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/obsidian-callout.css"><link rel="stylesheet" href="/css/obsidian-footnotes.css"><link rel="stylesheet" href="/css/obsidian-htmlcard.css"><meta name="generator" content="Hexo 7.3.0"><link rel="alternate" href="/atom.xml" title="Elian's blog page" type="application/atom+xml">
+</head><body><script>window.paceOptions = {
+  restartOnPushState: false
+}
+
+btf.addGlobalFn('pjaxSend', () => {
+  Pace.restart()
+}, 'pace_restart')
+
+</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/themes/blue/pace-theme-minimal.min.css"/><script src="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/pace.min.js"></script><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="https://avatars.githubusercontent.com/u/149126004?v=4" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">322</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">11</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> home</span></a></div><div class="menus_item"><a class="site-page" href="/archives"><i class="fa-fw fas fa-archive"></i><span> archives</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> categories</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> tags</span></a></div><div class="menus_item"><a class="site-page" href="/graph/"><i class="fa-fw fas fa-project-diagram"></i><span> graph</span></a></div><div class="menus_item"><a class="site-page" href="/about"><i class="fa-fw fas fa-user"></i><span> about</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(/img/bg.jpg);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">Elian's blog page</span></a><a class="nav-page-title" href="/"><span class="site-name">Normalization</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> home</span></a></div><div class="menus_item"><a class="site-page" href="/archives"><i class="fa-fw fas fa-archive"></i><span> archives</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> categories</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> tags</span></a></div><div class="menus_item"><a class="site-page" href="/graph/"><i class="fa-fw fas fa-project-diagram"></i><span> graph</span></a></div><div class="menus_item"><a class="site-page" href="/about"><i class="fa-fw fas fa-user"></i><span> about</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">Normalization</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-10-27T03:08:00.000Z" title="发表于 2026-10-27 11:08:00">2026-10-27</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-21T07:21:29.043Z" title="更新于 2026-12-21 15:21:29">2026-12-21</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/Artificial-Intelligence/">Artificial Intelligence</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">总字数:</span><span class="word-count">4k</span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><h1 id="权重初始化的局限"><a href="#权重初始化的局限" class="headerlink" title="权重初始化的局限"></a>权重初始化的局限</h1><p><a href="&#x2F;2026&#x2F;10&#x2F;26&#x2F;Weight-Initialization&#x2F;#前向方差传播" class="wikilink">权重初始化</a>可以通过设定权重方差维持各层前向激活与反向梯度的尺度稳定。但初始化只作用于训练起点，一旦开始梯度下降，各层权重不断更新，初始化时维持的方差平衡随即被打破。若每层将激活方差持续放大或缩小，经过多层连乘后，前向数值会指数级膨胀或坍缩，使激活函数落入饱和区，并在 <a href="&#x2F;2026&#x2F;10&#x2F;26&#x2F;Backpropagation-Chain-Rule&#x2F;" class="wikilink">反向传播</a> 时诱发梯度爆炸或梯度消失。</p>
+<p>一个直观的方法是在每次更新后对权重做 L2 归一化 <script type="math/tex">\boldsymbol{w} \leftarrow \boldsymbol{w} / \|\boldsymbol{w}\|_2</script>，维持 <script type="math/tex">\sum_{i=1}^{D} w_i^2 = 1</script>。但对单层线性变换 <script type="math/tex">z = \sum_{i=1}^{D} w_i x_i + b</script>，等式 <script type="math/tex">\operatorname{Var}(z) = \sum_{i=1}^{D} w_i^2</script> 依赖两个前提：</p>
+<ul>
+<li>每个输入特征的方差均为 <script type="math/tex">1</script>。</li>
+<li>各个输入特征独立。</li>
+</ul>
+<p>在深层网络的中间层，这两个前提进入训练后均难以维持。即使本层权重保持不变或始终归一化，只要浅层参数发生更新，传入本层的特征均值与方差就会随之改变，特征间也会产生相关性。仅靠约束本层权重，无法维持中间层的输出尺度。</p>
+<div class="callout callout-danger">
+<div class="callout-title"><i class="fa-solid fa-bolt callout-icon"></i><span class="callout-title-text">特征归一化操作的是中间特征，不是权重矩阵</span></div>
+<div class="callout-content"><p>权重 <script type="math/tex">\mathbf{W}</script> 是跨输入共享的模型参数，冻结参数后 <script type="math/tex">\mathbf{W}</script> 不再变化。中间特征 <script type="math/tex">\mathbf{Z}</script> 是模型根据当前输入实时算出的激活值，每次前向传播都在变化。</p>
+<p>深度学习中主流的 BatchNorm、LayerNorm 与 RMSNorm 均属于<strong>特征归一化</strong>，操作对象是中间特征 <script type="math/tex">\mathbf{Z}</script>，而非权重矩阵 <script type="math/tex">\mathbf{W}</script>。</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>操作对象</th>
+<th>操作时机</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>权重初始化（Xavier &#x2F; He）</td>
+<td>权重 <script type="math/tex">\mathbf{W}</script></td>
+<td>训练开始前</td>
+</tr>
+<tr>
+<td>特征归一化（BatchNorm &#x2F; LayerNorm &#x2F; RMSNorm）</td>
+<td>中间特征 <script type="math/tex">\mathbf{Z}</script></td>
+<td>前向传播时</td>
+</tr>
+</tbody></table>
+</div>
+</div>
+<p>既然输出分布同时取决于本层权重与前层输入，更直接的做法是在前向传播中直接对每一层的<strong>中间特征</strong>做标准化。以全连接层为例，常见顺序是在线性变换之后、激活函数之前插入归一化层：</p>
+<script type="math/tex; mode=display">\mathbf{Z} = \mathbf{XW} + \boldsymbol{b}, \qquad \hat{\mathbf{Z}} = \operatorname{Norm}(\mathbf{Z}), \qquad \mathbf{H} = f(\hat{\mathbf{Z}})</script>
+<p>其中 <script type="math/tex">\mathbf{X} \in \mathbb{R}^{B \times D_{\text{in}}}</script> 为当前批次输入，<script type="math/tex">\mathbf{W} \in \mathbb{R}^{D_{\text{in}} \times D}</script> 与 <script type="math/tex">\boldsymbol{b}</script> 为本层权重与偏置，<script type="math/tex">\mathbf{Z}, \hat{\mathbf{Z}} \in \mathbb{R}^{B \times D}</script> 分别为归一化前后的中间特征，<script type="math/tex">f</script> 为激活函数。</p>
+<h1 id="可学习参数"><a href="#可学习参数" class="headerlink" title="可学习参数"></a>可学习参数</h1><p>将中间特征强制变换为零均值、单位方差，虽然约束了数值尺度，但也剥夺了网络自主调节激活分布的能力。例如某神经元需要利用 <a href="&#x2F;2026&#x2F;10&#x2F;26&#x2F;Activation-Function-Comparison&#x2F;#Sigmoid" class="wikilink">Sigmoid</a> 的饱和区实现近似二值开关，它原本可以通过放大权重将输入推离零点，而强制标准化会把输出重新映射回零点附近。</p>
+<p>因此，归一化层在标准化之后追加一步可学习的仿射变换（Scale and Shift）：</p>
+<script type="math/tex; mode=display">\hat{x} = \frac{x - \mu}{\sqrt{\sigma^2 + \epsilon}}, \qquad y = \gamma \hat{x} + \beta</script>
+<p>其中 <script type="math/tex">\mu</script> 与 <script type="math/tex">\sigma^2</script> 为按规定维度算出的均值与方差，<script type="math/tex">\epsilon</script> 为防止除零的极小正数，<script type="math/tex">\gamma</script> 与 <script type="math/tex">\beta</script> 为可学习的缩放与平移参数，通常分别初始化为 <script type="math/tex">1</script> 与 <script type="math/tex">0</script>。若某层确实需要恢复原分布，模型只需学到 <script type="math/tex">\gamma = \sigma</script> 与 <script type="math/tex">\beta = \mu</script> 即可。</p>
+<div class="callout callout-question">
+<div class="callout-title"><i class="fa-solid fa-circle-question callout-icon"></i><span class="callout-title-text">引入 $\gamma$ 和 $\beta$ 是否抵消了标准化的作用？</span></div>
+<div class="callout-content"><p>并未抵消，因为<strong>决定归一化层输出 <script type="math/tex">y</script> 均值与标准差的来源彻底改变了</strong>。</p>
+<p>进入本层的特征 <script type="math/tex">x</script> 均值与标准差受前面所有层权重的影响，训练中只要浅层权重更新，<script type="math/tex">x</script> 的均值与标准差就会随之剧烈波动。进而本层输出 <script type="math/tex">y</script> 也会因此而波动。</p>
+<p>加入标准化与 <script type="math/tex">\gamma, \beta</script> 后，设本层学到 <script type="math/tex">\beta = 3</script>、<script type="math/tex">\gamma = 2</script>。无论输入的 <script type="math/tex">x</script> 是均值 <script type="math/tex">5</script>、标准差 <script type="math/tex">10</script>，还是均值 <script type="math/tex">-100</script>、标准差 <script type="math/tex">0.01</script>，标准化都会先将其变换为零均值、单位方差的 <script type="math/tex">\hat{x}</script>，再经 <script type="math/tex">y = 2\hat{x} + 3</script> 稳定输出均值 <script type="math/tex">3</script>、标准差 <script type="math/tex">2</script>。</p>
+<p>标准化并非强迫特征永远保持零均值与单位方差，而是切断了前层权重波动对输出 <script type="math/tex">y</script> 尺度的直接干扰，将 <script type="math/tex">y</script> 的均值与标准差单独交给 <script type="math/tex">\beta</script> 与 <script type="math/tex">\gamma</script> 控制。</p>
+</div>
+</div>
+<p>但仿射参数无法恢复标准化过程中已经丢失的原始差异。忽略 <script type="math/tex">\epsilon</script>，对任意正数 <script type="math/tex">a > 0</script> 与实数 <script type="math/tex">b</script>，标准化满足：</p>
+<script type="math/tex; mode=display">\operatorname{Norm}(a\boldsymbol{x} + b) = \operatorname{Norm}(\boldsymbol{x})</script>
+<p>以 <script type="math/tex">\boldsymbol{x}_1 = [1, 2, 3]</script> 与 <script type="math/tex">\boldsymbol{x}_2 = [11, 12, 13]</script> 为例，两者标准化后均变为 <script type="math/tex">[-1.225, 0, 1.225]</script>。经过跨样本共享的同一组 <script type="math/tex">\gamma</script> 与 <script type="math/tex">\beta</script> 变换后，它们依然完全相等。</p>
+<p>究竟保留了哪类相对关系、丢弃了哪类信息，取决于均值与方差沿形状为 <script type="math/tex">B \times D</script> 的特征矩阵 <script type="math/tex">\mathbf{Z}</script> 的哪一维统计。</p>
+<h1 id="BatchNorm"><a href="#BatchNorm" class="headerlink" title="BatchNorm"></a>BatchNorm</h1><p><strong>BatchNorm（Batch Normalization）</strong> 沿批次维（按列）统计。它将输入端的特征缩放直接推广到每个隐藏层，对同一特征在当前批次 <script type="math/tex">B</script> 个样本上的取值计算均值 <script type="math/tex">\mu_B</script> 与方差 <script type="math/tex">\sigma_B^2</script>：</p>
+<script type="math/tex; mode=display">\mu_{B,j} = \frac{1}{B}\sum_{i=1}^{B} Z_{i,j}, \qquad \sigma_{B,j}^2 = \frac{1}{B}\sum_{i=1}^{B} (Z_{i,j} - \mu_{B,j})^2</script>
+<p>其中 <script type="math/tex">Z_{i,j}</script> 表示第 <script type="math/tex">i</script> 个样本的第 <script type="math/tex">j</script> 个特征，<script type="math/tex">j = 1, \dots, D</script>。每个特征通道各自配有一对可学习参数 <script type="math/tex">\gamma_j</script> 与 <script type="math/tex">\beta_j</script>。</p>
+<p>按列标准化保留了同一特征在不同样本之间的相对大小，消除的是该特征在整个批次上的偏移与尺度。但它引入了<strong>样本间耦合</strong>。</p>
+<div class="callout callout-example">
+<div class="callout-title"><i class="fa-solid fa-list-check callout-icon"></i><span class="callout-title-text">样本间耦合</span></div>
+<div class="callout-content"></div>
+</div>
+<p>考虑如下特征矩阵 <script type="math/tex">\mathbf{Z}</script>，行对应样本，列对应特征。忽略 <script type="math/tex">\gamma</script>、<script type="math/tex">\beta</script> 与 <script type="math/tex">\epsilon</script>，按列标准化得到 <script type="math/tex">\hat{\mathbf{Z}}</script>：</p>
+<blockquote>
+<script type="math/tex; mode=display">\mathbf{Z} = \begin{bmatrix}
+1 & 2 & 3 \\
+11 & 12 & 13 \\
+21 & 22 & 23 \\
+31 & 32 & 33
+\end{bmatrix}
+\longrightarrow
+\hat{\mathbf{Z}} \approx \begin{bmatrix}
+-1.34 & -1.34 & -1.34 \\
+-0.45 & -0.45 & -0.45 \\
+0.45 & 0.45 & 0.45 \\
+1.34 & 1.34 & 1.34
+\end{bmatrix}</script>
+<p>若保持第 1 个样本 <script type="math/tex">[1, 2, 3]</script> 不变，将其余 3 个样本替换为负数 <script type="math/tex">[-9, -8, -7]</script>、<script type="math/tex">[-19, -18, -17]</script>、<script type="math/tex">[-29, -28, -27]</script>，第 1 个样本的输出会从 <script type="math/tex">[-1.34, -1.34, -1.34]</script> 翻转为 <script type="math/tex">[1.34, 1.34, 1.34]</script>。模型参数未变，样本输出却取决于同批次的其他样本。</p>
+</blockquote>
+<p>按当前批次计算均值与方差的做法，在部署推理时会直接失效。线上推理常逐条处理单样本（<script type="math/tex">B = 1</script>），此时每列只有一个数，均值等于自身，方差为 <script type="math/tex">0</script>，分子 <script type="math/tex">x - \mu = 0</script>，标准化输出会全部归零。</p>
+<p>为解决单样本推理问题，BatchNorm 在训练期在线累积历史统计量，供推理期直接调用。</p>
+<p>训练初期参数尚未收敛，早期批次的统计量无法代表最终模型的特征分布。因此框架不采用简单算术平均，而是在每个批次前向计算时，以<strong>指数移动平均（Exponential Moving Average, EMA）</strong> 更新滑动均值与滑动方差：</p>
+<script type="math/tex; mode=display">\mu_{\text{running}} \leftarrow (1 - \alpha)\mu_{\text{running}} + \alpha \mu_B, \qquad
+\sigma_{\text{running}}^2 \leftarrow (1 - \alpha)\sigma_{\text{running}}^2 + \alpha s_B^2</script>
+<p>其中 <script type="math/tex">\alpha</script> 为当前批次的更新权重（PyTorch 默认 <script type="math/tex">\alpha = 0.1</script>，历史批次权重按 <script type="math/tex">(1-\alpha)^k</script> 指数衰减），<script type="math/tex">s_B^2 = \frac{B}{B-1}\sigma_B^2</script> 为当前批次的无偏样本方差。</p>
+<p>推理阶段不再计算当前输入统计量，而是直接代入滑动估计：</p>
+<script type="math/tex; mode=display">y = \gamma \frac{x - \mu_{\text{running}}}{\sqrt{\sigma_{\text{running}}^2 + \epsilon}} + \beta</script>
+<p>一个 BatchNorm 层因此维护四组状态：通过梯度下降更新的 <script type="math/tex">\gamma, \beta</script>，以及通过移动平均更新的 <script type="math/tex">\mu_{\text{running}}, \sigma_{\text{running}}^2</script>。</p>
+<p>在推理阶段，上述四组量全部固定，BatchNorm 层退化为普通的仿射变换 <script type="math/tex">y = ax + b</script>：</p>
+<script type="math/tex; mode=display">y = \underbrace{\frac{\gamma}{\sqrt{\sigma_{\text{running}}^2 + \epsilon}}}_{a} x + \underbrace{\left(\beta - \frac{\gamma \mu_{\text{running}}}{\sqrt{\sigma_{\text{running}}^2 + \epsilon}}\right)}_{b}</script>
+<p>记前一层的线性变换为 <script type="math/tex">x = w_1 u + b_1</script>，串联 BatchNorm 后展开为 <script type="math/tex">y = (a w_1) u + (a b_1 + b)</script>。部署时只需用 <script type="math/tex">a w_1</script> 与 <script type="math/tex">a b_1 + b</script> 替换原层的权重与偏置，即可直接移除 BatchNorm 层。</p>
+<p>这意味着凡是带 BatchNorm 的网络能算出的函数，未加 BatchNorm 的原网络换一组权重同样能表示。因此 BatchNorm 并没有扩大网络能表示的函数范围，它的作用发生在训练阶段，即帮助梯度下降更稳定地找到这组参数。</p>
+<p>尽管移动平均解决了推理期单样本问题，BatchNorm 在<strong>训练期</strong>依然受制于批次本身。当显存受限导致训练批次只能取 <script type="math/tex">1</script>、<script type="math/tex">2</script> 或 <script type="math/tex">4</script> 时，少量样本算出的 <script type="math/tex">\mu_B</script> 与 <script type="math/tex">\sigma_B^2</script> 噪声极大，难以代表真实分布。</p>
+<p>在自然语言处理等变长序列任务中，跨样本按位置对齐统计同样行不通。不同句子的同一位置并无固定的特征含义，将这些位置强行归为一列求均值和方差会引入大量噪声。</p>
+<h1 id="LayerNorm"><a href="#LayerNorm" class="headerlink" title="LayerNorm"></a>LayerNorm</h1><p>为彻底摆脱对批次大小和同批样本的依赖，<strong>LayerNorm（Layer Normalization）</strong> 改为沿特征维（按行）统计。它对单个样本自身的 <script type="math/tex">D</script> 个特征计算均值与方差：</p>
+<script type="math/tex; mode=display">\mu_i = \frac{1}{D}\sum_{j=1}^{D} Z_{i,j}, \qquad \sigma_i^2 = \frac{1}{D}\sum_{j=1}^{D} (Z_{i,j} - \mu_i)^2</script>
+<p>每个特征维度依然配有一组跨样本共享的可学习参数 <script type="math/tex">\gamma_j</script> 与 <script type="math/tex">\beta_j</script>。由于统计量完全来自样本内部，LayerNorm 不受批次大小影响，训练与推理阶段的计算逻辑完全一致。</p>
+<table>
+<thead>
+<tr>
+<th>对比维度</th>
+<th>BatchNorm</th>
+<th>LayerNorm</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>统计范围</td>
+<td>同一特征的不同样本（按列）</td>
+<td>同一样本的不同特征（按行）</td>
+</tr>
+<tr>
+<td>保留的相对关系</td>
+<td>样本之间</td>
+<td>特征之间</td>
+</tr>
+<tr>
+<td>消除的偏移与尺度</td>
+<td>单特征在批次内的偏移与尺度</td>
+<td>单样本内部的偏移与尺度</td>
+</tr>
+<tr>
+<td>批次依赖性</td>
+<td>强依赖，小批量下估计噪声大</td>
+<td>无依赖，单样本即可训练</td>
+</tr>
+<tr>
+<td>训练与推理一致性</td>
+<td>不一致，推理改用滑动统计量</td>
+<td>完全一致</td>
+</tr>
+</tbody></table>
+<div class="callout callout-example">
+<div class="callout-title"><i class="fa-solid fa-list-check callout-icon"></i><span class="callout-title-text">同一个元素按列算还是按行算？</span></div>
+<div class="callout-content"><p>设输入特征矩阵的每行对应一个样本，每列对应一个特征。观察第 2 个样本的第 2 个特征，原值为 <script type="math/tex">7</script>：</p>
+<script type="math/tex; mode=display">\mathbf{Z} = \begin{bmatrix}
+1 & 5 & 2 \\
+4 & \mathbf{7} & 3 \\
+2 & 6 & 9 \\
+8 & 9 & 4
+\end{bmatrix}</script>
+<p>暂不考虑仿射变换与 <script type="math/tex">\epsilon</script>：</p>
+<ul>
+<li><strong>BatchNorm</strong> 在训练期取第 2 列 <script type="math/tex">[5, 7, 6, 9]</script>，标准化后为 <script type="math/tex">(7 - 6.75) / 1.479 \approx 0.169</script>。</li>
+<li><strong>LayerNorm</strong> 取第 2 行 <script type="math/tex">[4, 7, 3]</script>，标准化后为 <script type="math/tex">(7 - 4.667) / 1.700 \approx 1.373</script>。</li>
+</ul>
+<p>若仅将第 4 个样本的第 2 个特征从 <script type="math/tex">9</script> 改为 <script type="math/tex">90</script>，只有 BatchNorm 的结果会改变，因为该元素位于第 2 列，却不在第 2 行。</p>
+</div>
+</div>
+<div class="html-card-embed">
+<div class="html-card-controls">
+<button class="html-card-reload" title="Reload" onclick="var i=this.closest('.html-card-embed').querySelector('iframe');i.src=i.src">↻</button>
+<button class="html-card-resize-up" title="Taller" onclick="var i=this.closest('.html-card-embed').querySelector('iframe');i.style.height=(parseInt(i.style.height||380)+80)+'px'">+</button>
+<button class="html-card-resize-down" title="Shorter" onclick="var i=this.closest('.html-card-embed').querySelector('iframe');i.style.height=Math.max(200,(parseInt(i.style.height||380)-80))+'px'">−</button>
+</div>
+<iframe src="/assets/dl-norm-statistics.html" style="width:100%;height:380px;border:0" loading="lazy"></iframe>
+</div>
+
+<p>按行标准化规避了批次依赖，代价是消除了样本自身的整体偏移与模长差异。从几何视角看，LayerNorm 对单个样本向量 <script type="math/tex">\boldsymbol{x} \in \mathbb{R}^{D}</script> 依次执行两步变换：</p>
+<ol>
+<li><strong>去均值（重新中心化）</strong>：减去 <script type="math/tex">\mu \boldsymbol{1}</script> 。</li>
+<li><strong>除标准差（重新缩放）</strong>：将中心化后的向量统一缩放到固定长度 <script type="math/tex">\sqrt{D}</script>。</li>
+</ol>
+<p>因此，LayerNorm 保留的不是原始元素间的比例，而是中心化后的向量方向。若三个样本分别为 <script type="math/tex">\boldsymbol{x}_1 = [1, 2, 3]</script>、<script type="math/tex">\boldsymbol{x}_2 = [11, 12, 13]</script>、<script type="math/tex">\boldsymbol{x}_3 = [2, 4, 6]</script>，经过 LayerNorm 后输出完全相同。</p>
+<p>在深层架构中，通常借助 <a href="&#x2F;2026&#x2F;10&#x2F;27&#x2F;Residual-Networks&#x2F;#残差连接" class="wikilink">残差连接</a> 为未经归一化的原始信号保留直通通道，避免网络彻底丧失幅值与偏移信息。</p>
+<h1 id="RMSNorm"><a href="#RMSNorm" class="headerlink" title="RMSNorm"></a>RMSNorm</h1><p>LayerNorm 每次前向都需要先计算均值再计算方差。若以控制数值尺度为主要目标，去均值这一步并非必需。</p>
+<p><strong>RMSNorm（Root Mean Square Layer Normalization）</strong> 保留按行统计，但省去了减去均值的操作，直接用样本特征的均方根（RMS）做缩放：</p>
+<script type="math/tex; mode=display">\hat{\boldsymbol{x}} = \frac{\boldsymbol{x}}{\operatorname{RMS}(\boldsymbol{x})}, \qquad \operatorname{RMS}(\boldsymbol{x}) = \sqrt{\frac{1}{D}\sum_{j=1}^{D} x_j^2 + \epsilon}</script>
+<p>随后仅乘以可学习的缩放参数 <script type="math/tex">\boldsymbol{\gamma}</script>（通常不再保留平移项 <script type="math/tex">\boldsymbol{\beta}</script>）。</p>
+<div class="callout callout-important">
+<div class="callout-title"><i class="fa-solid fa-circle-exclamation callout-icon"></i><span class="callout-title-text">为何不直接用 L2 归一化</span></div>
+<div class="callout-content"><p>将 RMSNorm 的分母展开，可见它等价于把向量模长固定为 <script type="math/tex">\sqrt{D}</script>：</p>
+<script type="math/tex; mode=display">\operatorname{RMSNorm}(\boldsymbol{x}) = \sqrt{D}\frac{\boldsymbol{x}}{\|\boldsymbol{x}\|_2}</script>
+<p>若改用普通 L2 归一化将模长固定为 <script type="math/tex">1</script>，单个特征的平方均值会退化为 <script type="math/tex">1/D</script>。代入下一层线性变换 <script type="math/tex">z = \sum_{i=1}^{D} w_i x_i</script>（权重按均值为 <script type="math/tex">0</script>、方差为 <script type="math/tex">1/D</script> 独立初始化），输出方差为：</p>
+<script type="math/tex; mode=display">\operatorname{Var}(z) = \sum_{i=1}^{D} x_i^2 \operatorname{Var}(w_i) = \frac{\|\boldsymbol{x}\|_2^2}{D}</script>
+<p>使用普通 L2 归一化时 <script type="math/tex">\|\boldsymbol{x}\|_2^2 = 1</script>，下一层输出方差直接缩小为 <script type="math/tex">1/D</script>。当 <script type="math/tex">D = 4096</script> 时，输出标准差只有 RMSNorm 的 <script type="math/tex">1/64</script>。乘上 <script type="math/tex">\sqrt{D}</script> 后，无论隐藏层维度多大，单维特征的平方均值与下一层输出方差均保持为 <script type="math/tex">1</script>。</p>
+</div>
+</div>
+<div class="callout callout-question">
+<div class="callout-title"><i class="fa-solid fa-circle-question callout-icon"></i><span class="callout-title-text">省去中心化后，数值尺度与反向梯度是否会失控？</span></div>
+<div class="callout-content"><p>忽略 <script type="math/tex">\epsilon</script>，由方差恒等式<script type="math/tex">\operatorname{Var}(X) = \mathbb{E}[X^2] - \mathbb{E}^{2}[X]</script> 可得：</p>
+<script type="math/tex; mode=display">\operatorname{RMS}(\boldsymbol{x}) = \sqrt{\sigma^2 + \mu^2}</script>
+<p>分母同时包含了方差与均值对尺度的贡献。归一化后的特征必然满足 <script type="math/tex">\hat{\sigma}^2 + \hat{\mu}^2 = 1</script>，从而同时约束了均值与方差的上界：<script type="math/tex">|\hat{\mu}| \le 1</script> 且 <script type="math/tex">\hat{\sigma}^2 \le 1</script>。即便输入均值高达 <script type="math/tex">1000</script>，输出也不会出现数值爆炸。</p>
+<p>反向传播同样具备尺度自适应调节能力。记 <script type="math/tex">r = \sqrt{\frac{1}{D}\boldsymbol{x}^{\top}\boldsymbol{x}}</script>，则 <script type="math/tex">\hat{\boldsymbol{x}} = \boldsymbol{x} / r</script> 对输入 <script type="math/tex">\boldsymbol{x}</script> 的雅可比矩阵为：</p>
+<script type="math/tex; mode=display">\mathbf{J} = \frac{1}{r}\left(\mathbf{I} - \frac{\boldsymbol{x}\boldsymbol{x}^{\top}}{\boldsymbol{x}^{\top}\boldsymbol{x}}\right)</script>
+<p>其中 <script type="math/tex">\mathbf{I} - \frac{\boldsymbol{x}\boldsymbol{x}^{\top}}{\boldsymbol{x}^{\top}\boldsymbol{x}}</script> 将上游传回的梯度投影到与 <script type="math/tex">\boldsymbol{x}</script> 正交的超平面，剔除沿输入方向的分量，再由因子 <script type="math/tex">1/r</script> 统一缩放。当输入幅值过大时，<script type="math/tex">r</script> 增大并缩小梯度；当输入幅值过小时，<script type="math/tex">r</script> 减小并放大正交梯度分量。</p>
+</div>
+</div>
+<p>不减去均值的真正代价是<strong>大均值背景下的特征差异压缩</strong>。取 <script type="math/tex">\boldsymbol{x} = [999, 1000, 1001]</script>，LayerNorm 输出为 <script type="math/tex">[-1.225, 0, 1.225]</script>，而 RMSNorm 输出为 <script type="math/tex">[0.999, 1, 1.001]</script>。由于归一化后方差满足：</p>
+<script type="math/tex; mode=display">\operatorname{Var}(\hat{x}) = \frac{\sigma^2}{\sigma^2 + \mu^2}</script>
+<p>当 <script type="math/tex">\mu^2 \gg \sigma^2</script> 时，特征间的细微差异会被压缩到几乎无法分辨。</p>
+<div class="callout callout-question">
+<div class="callout-title"><i class="fa-solid fa-circle-question callout-icon"></i><span class="callout-title-text">既然存在差异压缩风险，RMSNorm 为何在实际模型中依然有效？</span></div>
+<div class="callout-content"><p>真正决定去均值影响大小的是它在总尺度中的占比 <script type="math/tex">\rho = \frac{\mu^2}{\sigma^2 + \mu^2}</script>。</p>
+<p>例如均值 <script type="math/tex">10</script>、标准差 <script type="math/tex">1000</script> 的样本，其 <script type="math/tex">\operatorname{RMS} \approx 1000.05</script>，是否减去均值对结果几乎没有影响；相反，均值仅 <script type="math/tex">0.1</script>、标准差 <script type="math/tex">0.001</script> 的样本虽均值很小，却满足 <script type="math/tex">\mu^2 \gg \sigma^2</script>，特征差异会被严重压缩。</p>
+<p>从几何上看，设样本向量 <script type="math/tex">\boldsymbol{x}</script> 与全 1 向量 <script type="math/tex">\boldsymbol{1} = [1, 1, \dots, 1]^{\top}</script> 的夹角为 <script type="math/tex">\theta</script>，由余弦定义可得：</p>
+<script type="math/tex; mode=display">\cos\theta = \frac{\boldsymbol{x}^{\top}\boldsymbol{1}}{\|\boldsymbol{x}\|_2 \|\boldsymbol{1}\|_2} = \frac{D\mu}{\sqrt{D(\sigma^2 + \mu^2)}\cdot\sqrt{D}} = \frac{\mu}{\sqrt{\sigma^2 + \mu^2}}</script>
+<p>因此 <script type="math/tex">\rho = \cos^2\theta</script>。只要高维隐藏向量近似垂直于 <script type="math/tex">\boldsymbol{1}</script> 这一特定方向，去均值的影响就很小，这并不要求各特征彼此独立（例如 <script type="math/tex">\boldsymbol{x} = [a, -a, a, -a, \dots]</script> 各维完全线性相关，但均值仍严格为 <script type="math/tex">0</script>）。</p>
+</div>
+</div>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://eliano64.github.io">Eliano</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://eliano64.github.io/2026/10/27/Normalization/">https://eliano64.github.io/2026/10/27/Normalization/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://eliano64.github.io" target="_blank">Elian's blog page</a>！</span></div></div><div class="tag_share"><div class="post-share"><div class="social-share" data-image="https://avatars.githubusercontent.com/u/149126004?v=4" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related" href="/2026/10/26/Weight-Initialization/" title="Weight Initialization"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">Weight Initialization</div></div><div class="info-2"><div class="info-item-1">初始化的目标权重初始化决定训练第 0 步的参数取值，需同时满足三个目标：  打破对称性：同层不同单元能学出不同特征，不退化为重复副本。 维持前向方差：信号逐层传递时不呈指数膨胀或衰减至零。 稳定反向梯度：误差连乘时不出现剧烈爆炸或归零。  训练开始后的分布漂移不归初始化控制，相关机制见 Normalization。 对称性若同层各单元的输入权重向量、输出连接、偏置与优化器状态完全相同，则各单元在前向输出与反向梯度上完全一致，参数更新后依然相同，整层退化为单一单元。实践中通过随机初始化权重打破输入侧对称性；偏置通常直接初始化为 0，因为各单元的权重已不相同，同一输入下的预激活与梯度自然分开。全零初始化仅在无隐藏单元区分需求的单层线性或逻辑回归模型上可行。 前向方差传播考虑线性层中单个输出单元的预激活：设 \text{fan\_in}（记作 n）为该单元接收的输入个数，\text{fan\_out} 为本层输出单元个数，输入分量 x_j 与权重 w_{ij} 均零均值、相互独立且同层各坐标同方差，预激活 z_i 的方差满足： z_i = \sum_{j=1}^{n} w_{ij}...</div></div></div></a><a class="pagination-related" href="/2026/10/27/CNN/" title="CNN"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">CNN</div></div><div class="info-2"><div class="info-item-1">全连接的局限若直接用全连接层处理图像，必须先把 C\times H\times W 的三维网格展平为长度 n_{\text{in}} = CHW 的一维向量；当下一隐藏层有 n_{\text{out}} 个神经元时，每个神经元都要为全部 n_{\text{in}} 个输入像素各配一个权重再加 1 个偏置，单层参数量就达到 n_{\text{out}}(n_{\text{in}} + 1)。 除参数随像素数急剧膨胀外，展平还打碎了像素原本的上下左右邻近关系：同一条边缘换到画面另一位置出现时，全连接层无法复用已学到的检测规则，只能在新位置上重新训练一套独立权重。 卷积神经网络（Convolutional Neural Network, CNN） 的提出正是为了解决这些问题。 整体结构卷积神经网络（Convolutional Neural Network, CNN） 由前半段的特征提取主干与末端的分类头串联而成。输入图像是一个包含通道数 C、高 H、宽 W 的三维网格（记作 C\times H\times W）；主干交替堆叠卷积层、逐元素非线性激活（如...</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/2026/10/26/Activation-Function-Comparison/" title="Activation Function Comparison"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-10-26</div><div class="info-item-2">Activation Function Comparison</div></div><div class="info-2"><div class="info-item-1">激活函数仿射层的线性输出称为预激活，激活函数把预激活映射为下一层的非线性输入。对单层神经元，设输入向量 \boldsymbol{x} 各分量为 x_i，权重向量 \boldsymbol{w} 对应分量为 w_i，偏置为 b，预激活 z 与输出激活 a 写为： z = \sum_i w_i x_i + b = \boldsymbol{w}^{\top}\boldsymbol{x} + b, \qquad a = \sigma(z) 若去掉 \sigma，任意多层仿射变换相乘展开后仍然等价于单次仿射映射，堆叠深度不增加任何非线性表达能力（推导见 为什么不能只堆线性变换）。 神经网络不直接把线性映射改成多项式（如 x \mapsto W x^2 + b），而是将矩阵乘与逐点非线性分开：一方面连续幂次映射会使激活尺度呈指数失控（如平方映射连叠 L 层得 x^{2^L}），另一方面矩阵乘法拥有成熟硬件内核、外积梯度形态极简单。反向传播沿路径连乘各层雅可比矩阵，其中既含权重缩放也含激活函数导数...</div></div></div></a><a class="pagination-related" href="/2026/11/30/Array-Programming/" title="Array Programming"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-11-30</div><div class="info-item-2">Array Programming</div></div><div class="info-2"><div class="info-item-1">数组编程对大尺度数值数组执行逐元素变换，最直接的做法是编写显式 for 循环遍历每个坐标下标。但在解释型语言中，每轮迭代都要承担类型检查与循环控制的解释开销。在具备向量指令（SIMD）或 GPU 并行架构的硬件上，逐次标量访问也难以充分利用连续内存带宽与大规模数据并行能力。 数组编程（Array Programming） 将多维数组作为基本运算单元，用整组数组算子替代针对坐标下标的显式循环。编写数值与算法代码时，核心思维不再是逐步调度循环计数器，而是识别输入与输出的下标对应关系。将整段循环映射为等价的数组算子后，即可交由底层一次性完成连续访存与并行执行。 1234567// x 为长度为 n 的一维数组// 标量循环：每次迭代均伴随索引与控制流开销for i = 0 to n - 1:    y[i] = 2 * x[i] + 1// 数组表达式：等价的整组逐元素运算y = 2 * x + 1  按底层的计算与访存模式，核心数组操作可正交划分为四类：    算子类别 替代的循环模式 下标关系 典型运算    逐元素运算 按相同坐标独立计算或分支选择 C_{i,j} =...</div></div></div></a><a class="pagination-related" href="/2026/10/26/Backpropagation-Chain-Rule/" title="Backpropagation Chain Rule"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-10-26</div><div class="info-item-2">Backpropagation Chain Rule</div></div><div class="info-2"><div class="info-item-1">计算复杂度反向传播（Backpropagation） 沿计算图从标量损失出发逆序遍历，利用链式法则一次前向加一次反向即可算出网络中全部参数的梯度。设模型总参数数为 P（例如 20 万），若用数值差分逐参数扰动求导，前向差分需 P+1 次前向、中心差分需 2P 次前向；反向传播复用共享中间结果，计算量不随参数量呈平方级膨胀。 符号约定设 L 为标量损失，l 为网络层序号，\mathbf{Z}^{(l)}、\mathbf{A}^{(l)} 分别为第 l 层的预激活矩阵与激活矩阵，\mathbf{W}^{(l)}、\boldsymbol{b}^{(l)} 分别为该层的权重矩阵与偏置列向量，\sigma 为逐元素激活函数。下文记梯度张量 \mathrm{d}\mathbf{A}^{(l)} := \partial L/\partial \mathbf{A}^{(l)}、\mathrm{d}\mathbf{Z}^{(l)} := \partial L/\partial \mathbf{Z}^{(l)}、\mathrm{d}\mathbf{W}^{(l)} := \partial...</div></div></div></a><a class="pagination-related" href="/2026/10/26/From-Perceptron-To-MLP/" title="From Perceptron To MLP"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-10-26</div><div class="info-item-2">From Perceptron To MLP</div></div><div class="info-2"><div class="info-item-1">感知机模型结构感知机（Perceptron） 是最基础的线性二分类单元：对输入特征做加权求和加偏置得到预激活 z，再经阶跃阈值函数输出 0 或 1。设输入维数为 n，输入特征向量为 \boldsymbol{x}=(x_1,\dots,x_n)^{\top}，权重向量为 \boldsymbol{w}=(w_1,\dots,w_n)^{\top}，偏置为 b，输出为 a： z = \sum_{i=1}^{n} w_i x_i + b = \boldsymbol{w}^{\top}\boldsymbol{x} + b, \qquad a = \operatorname{step}(z) = \begin{cases} 1, & z \ge 0 \\ 0, & z < 0 \end{cases} 方程 \boldsymbol{w}^{\top}\boldsymbol{x} + b = 0 在输入空间定义了一个超平面（二维平面下即一条直线），将空间切为 z \ge 0 与 z < 0...</div></div></div></a><a class="pagination-related" href="/2026/10/30/Model-Memory-Estimation/" title="Model Memory Estimation"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-10-30</div><div class="info-item-2">Model Memory Estimation</div></div><div class="info-2"><div class="info-item-1">显存占用的计算模型运行时的张量显存占用取决于三条规律：单个张量的大小等于元素个数乘以单元素字节数，张量是否占用显存取决于它是否已分配且尚未释放，显存峰值取决于同一时刻有哪些张量同时驻留。 暂不计存储共享、缓存分配器与非张量开销，时刻 t 的张量总显存为： M(t) = \sum_{i \in S(t)} n_i b_i 其中 S(t) 为时刻 t 仍驻留显存的张量集合，n_i 为第 i 个张量的元素个数，b_i 为单元素字节数。整个运行过程的张量显存峰值为： M_{\text{peak}} = \max_t M(t) 一切显存优化最终都作用于上述三个量：减少 n_i、降低 b_i、缩短存活区间以缩小 S(t)、错开大张量的驻留时段，或将张量卸载至其他设备。 参数量计算模型的总参数量 \Phi 等于网络中所有独立可学习张量的元素总数。同一个参数张量无论在前向传播中被复用多少次，都只计入一次。 对带偏置的线性层 \mathbf{Y} = \mathbf{XW} + \boldsymbol{b}，设输入维数为 D_{\text{in}}、输出维数为...</div></div></div></a><a class="pagination-related" href="/2026/12/03/PyTorch/" title="PyTorch"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-03</div><div class="info-item-2">PyTorch</div></div><div class="info-2"><div class="info-item-1">张量运行时属性torch.Tensor 是 PyTorch 的基本数据单元。除记录各轴长度的 shape 外，每个张量绑定三项运行时属性：    属性 常见取值 职责与约束    dtype torch.float32、torch.bfloat16、torch.long、torch.bool 权重与激活使用浮点类型，离散信息元（Token）下标与类别标签必须为 torch.long（int64），掩码使用 torch.bool   device cpu、cuda:0 区分主机内存与加速卡显存，不同设备上的张量不能直接运算   requires_grad True、False 标记是否纳入自动微分追踪，模型参数默认为 True，输入数据默认为 False   跨设备搬运或转换精度时，x.to(device) 是非原地操作，必须用返回值覆盖原变量。在模块内部构造辅助张量时，应通过 device=x.device 或 *_like 工厂函数继承上游张量的设备与类型，避免硬编码设备名： 12pos = torch.arange(L, device=x.device)         ...</div></div></div></a></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="https://avatars.githubusercontent.com/u/149126004?v=4" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Eliano</div><div class="author-info-description"></div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">322</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">11</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/Eliano64"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%9D%83%E9%87%8D%E5%88%9D%E5%A7%8B%E5%8C%96%E7%9A%84%E5%B1%80%E9%99%90"><span class="toc-text">权重初始化的局限</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%8F%AF%E5%AD%A6%E4%B9%A0%E5%8F%82%E6%95%B0"><span class="toc-text">可学习参数</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#BatchNorm"><span class="toc-text">BatchNorm</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#LayerNorm"><span class="toc-text">LayerNorm</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#RMSNorm"><span class="toc-text">RMSNorm</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/20/Number-In-LLM/" title="Number In LLM">Number In LLM</a><time datetime="2026-12-20T14:05:00.000Z" title="发表于 2026-12-20 22:05:00">2026-12-20</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/17/LoRA/" title="LoRA">LoRA</a><time datetime="2026-12-17T05:20:00.000Z" title="发表于 2026-12-17 13:20:00">2026-12-17</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/06/Large-Language-Models/" title="Large Language Models">Large Language Models</a><time datetime="2026-12-06T09:15:00.000Z" title="发表于 2026-12-06 17:15:00">2026-12-06</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/03/PyTorch/" title="PyTorch">PyTorch</a><time datetime="2026-12-03T07:05:00.000Z" title="发表于 2026-12-03 15:05:00">2026-12-03</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/30/Array-Programming/" title="Array Programming">Array Programming</a><time datetime="2026-11-30T02:50:00.000Z" title="发表于 2026-11-30 10:50:00">2026-11-30</time></div></div></div></div><div class="card-widget card-recently-updated"><div class="item-headline"><i class="fas fa-pen"></i><span>最近修改</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/06/Large-Language-Models/" title="Large Language Models">Large Language Models</a><time datetime="2026-12-21T10:20:26.667Z" title="更新于 2026-12-21 18:20:26">2026-12-21</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/03/PyTorch/" title="PyTorch">PyTorch</a><time datetime="2026-12-21T09:37:21.238Z" title="更新于 2026-12-21 17:37:21">2026-12-21</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/30/Array-Programming/" title="Array Programming">Array Programming</a><time datetime="2026-12-21T08:32:09.628Z" title="更新于 2026-12-21 16:32:09">2026-12-21</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/09/Position-Encoding/" title="Position Encoding">Position Encoding</a><time datetime="2026-12-21T08:06:22.547Z" title="更新于 2026-12-21 16:06:22">2026-12-21</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/10/Multi-Head-Attention/" title="Multi Head Attention">Multi Head Attention</a><time datetime="2026-12-21T08:06:22.542Z" title="更新于 2026-12-21 16:06:22">2026-12-21</time></div></div></div></div></div></div></main><footer id="footer"><div id="footer-wrap"><div class="copyright">&copy;2025 - 2026 By Eliano</div><div class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.3.5</a></div><div class="footer_custom_text">All Rights Reserved.</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.3.5"></script><script src="/js/main.js?v=5.3.5"></script><div class="js-pjax"><script>(() => {
+  const loadMathjax = () => {
+    if (!window.MathJax) {
+      window.MathJax = {
+        tex: {
+          inlineMath: [['$', '$'], ['\\(', '\\)']],
+          tags: 'none',
+        },
+        chtml: {
+          scale: 1.1
+        },
+        options: {
+          enableMenu: true,
+          renderActions: {
+            findScript: [10, doc => {
+              for (const node of document.querySelectorAll('script[type^="math/tex"]')) {
+                const display = !!node.type.match(/; *mode=display/)
+                const math = new doc.options.MathItem(node.textContent, doc.inputJax[0], display)
+                const text = document.createTextNode('')
+                node.parentNode.replaceChild(text, node)
+                math.start = {node: text, delim: '', n: 0}
+                math.end = {node: text, delim: '', n: 0}
+                doc.math.push(math)
+              }
+            }, '']
+          }
+        }
+      }
+
+      const script = document.createElement('script')
+      script.src = 'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.min.js'
+      script.id = 'MathJax-script'
+      script.async = true
+      document.head.appendChild(script)
+    } else {
+      MathJax.startup.document.state(0)
+      MathJax.texReset()
+      MathJax.typesetPromise()
+    }
+  }
+
+  btf.addGlobalFn('encrypt', loadMathjax, 'mathjax')
+  window.pjax ? loadMathjax() : window.addEventListener('load', loadMathjax)
+})()</script><script>(() => {
+  const runMermaid = ele => {
+    window.loadMermaid = true
+    const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'default'
+
+    ele.forEach((item, index) => {
+      const mermaidSrc = item.firstElementChild
+      const mermaidThemeConfig = `%%{init:{ 'theme':'${theme}'}}%%\n`
+      const mermaidID = `mermaid-${index}`
+      const mermaidDefinition = mermaidThemeConfig + mermaidSrc.textContent
+
+      const renderFn = mermaid.render(mermaidID, mermaidDefinition)
+      const renderMermaid = svg => {
+        mermaidSrc.insertAdjacentHTML('afterend', svg)
+      }
+
+      // mermaid v9 and v10 compatibility
+      typeof renderFn === 'string' ? renderMermaid(renderFn) : renderFn.then(({ svg }) => renderMermaid(svg))
+    })
+  }
+
+  const codeToMermaid = () => {
+    const codeMermaidEle = document.querySelectorAll('pre > code.mermaid')
+    if (codeMermaidEle.length === 0) return
+
+    codeMermaidEle.forEach(ele => {
+      const preEle = document.createElement('pre')
+      preEle.className = 'mermaid-src'
+      preEle.hidden = true
+      preEle.textContent = ele.textContent
+      const newEle = document.createElement('div')
+      newEle.className = 'mermaid-wrap'
+      newEle.appendChild(preEle)
+      ele.parentNode.replaceWith(newEle)
+    })
+  }
+
+  const loadMermaid = () => {
+    if (false) codeToMermaid()
+    const $mermaid = document.querySelectorAll('#article-container .mermaid-wrap')
+    if ($mermaid.length === 0) return
+
+    const runMermaidFn = () => runMermaid($mermaid)
+    btf.addGlobalFn('themeChange', runMermaidFn, 'mermaid')
+    window.loadMermaid ? runMermaidFn() : btf.getScript('https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js').then(runMermaidFn)
+  }
+
+  btf.addGlobalFn('encrypt', loadMermaid, 'mermaid')
+  window.pjax ? loadMermaid() : document.addEventListener('DOMContentLoaded', loadMermaid)
+})()</script></div><script defer="defer" id="fluttering_ribbon" mobile="true" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/dist/canvas-fluttering-ribbon.min.js"></script><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/dist/activate-power-mode.min.js"></script><script>POWERMODE.colorful = true;
+POWERMODE.shake = true;
+POWERMODE.mobile = false;
+document.body.addEventListener('input', POWERMODE);
+</script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><span id="loading-status"></span><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="search-wrap"><div id="local-search-input"><div class="local-search-box"><input class="local-search-box--input" placeholder="搜索文章..." type="text"/></div></div><hr/><div id="local-search-results"></div><div id="local-search-stats-wrap"></div></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.3.5"></script></div></div><script>window.__LOCAL_HTML_CARD_LINKS__={"2024-xv6-labs-2":"/2025/07/21/2024-xv6-labs-2/","2024-xv6-Labs-2":"/2025/07/21/2024-xv6-labs-2/","0-1-Knapsack-DP":"/2025/09/26/0-1-Knapsack-DP/","2024-xv6-Labs-1":"/2025/07/14/2024-xv6-Labs-1/","ARP":"/2026/07/08/ARP/","Adapter":"/2025/10/18/Adapter/","AOE-Network-And-Critical-Path":"/2026/06/28/AOE-Network-And-Critical-Path/","Activation-Function-Comparison":"/2026/10/26/Activation-Function-Comparison/","Adjacency-List":"/2026/06/28/Adjacency-List/","Agorithm-Basic-Concepts":"/2026/06/27/Agorithm-Basic-Concepts/","Application-Models":"/2026/07/10/Application-Models/","Analytic-Geometry-Of-Space":"/2026/08/24/Analytic-Geometry-Of-Space/","Adjacency-Matrix":"/2026/06/28/Adjacency-Matrix/","Antiderivative-And-Riemann-Integral":"/2026/08/18/Antiderivative-And-Riemann-Integral/","Arithmetic-Unit-Basics":"/2026/06/30/Arithmetic-Unit-Basics/","Array-Storage":"/2026/06/27/Array-Storage/","Attention-In-Transformer":"/2026/11/09/Attention-In-Transformer/","Array-Programming":"/2026/11/30/Array-Programming/","B-Tree-And-B-Plus-Tree":"/2026/06/29/B-Tree-And-B-Plus-Tree/","Backpropagation-Chain-Rule":"/2026/10/26/Backpropagation-Chain-Rule/","Attention":"/2026/10/27/Attention/","Backtracking":"/2026/06/24/Backtracking/","Best-Time-To-Buy-And-Sell-Stock":"/2025/10/12/Best-Time-To-Buy-And-Sell-Stock/","Big-Picture-For-Computer-Network":"/2026/08/20/Big-Picture-For-Computer-Network/","Balanced-Binary":"/2026/06/29/Balanced-Binary/","Big-Integer-Arithmetic":"/2026/09/15/Big-Integer-Arithmetic/","Big-Picture-For-IO":"/2026/08/15/Big-Picture-For-IO/","Binary-Tree-Storage":"/2026/06/27/Binary-Tree-Storage/","Binary-Search-Tree":"/2026/06/29/Binary-Search-Tree/","Binary-Constraint-Matching":"/2025/11/12/Binary-Constraint-Matching/","Binary-Tree-Traversal":"/2026/06/27/Binary-Tree-Traversal/","Binary-Tree":"/2026/06/27/Binary-Tree/","Boyer-Moore-Majority-Vote":"/2026/09/15/Boyer-Moore-Majority-Vote/","Bridge":"/2025/10/18/Bridge/","Buffer-Pool-Project-Study":"/2025/08/04/Buffer-Pool-Project-Study/","Builder":"/2025/10/12/Builder/","Bus-Overview":"/2026/07/03/Bus-Overview/","Bus-Performance":"/2026/07/03/Bus-Performance/","C-And-Cpp-Compilation":"/2026/06/24/C-And-Cpp-Compilation/","CISC-And-RISC":"/2026/07/02/CISC-And-RISC/","Bus-Timing":"/2026/07/03/Bus-Timing/","CDMA-Code-Division-Multiplexing":"/2026/07/07/CDMA-Code-Division-Multiplexing/","CNN":"/2026/10/27/CNN/","CPU-Datapath":"/2026/07/02/CPU-Datapath/","CPU-Multiprocessor-And-Hardware-Multithreading":"/2026/07/03/CPU-Multiprocessor-And-Hardware-Multithreading/","CPU-Pipeline":"/2026/07/03/CPU-Pipeline/","CPU-Scheduling-Metrics":"/2026/07/04/CPU-Scheduling-Metrics/","CPU-Structure":"/2026/07/10/CPU-Structure/","CPU-Scheduling":"/2026/07/04/CPU-Scheduling/","Cesaro-Mean-Theorem":"/2026/08/25/Cesaro-Mean-Theorem/","Cache-Memory":"/2026/07/01/Cache-Memory/","Circular-Linked-List":"/2026/06/27/Circular-Linked-List/","Chain-Of-Responsibility":"/2025/11/08/Chain-Of-Responsibility/","Cigarette-Smokers-Problem":"/2026/07/06/Cigarette-Smokers-Problem/","CPU-Modes":"/2026/07/10/CPU-Modes/","Channel-Capacity-Nyquist-Shannon":"/2026/07/07/Channel-Capacity-Nyquist-Shannon/","Closest-Equal-Element-Queries":"/2025/11/01/Closest-Equal-Element-Queries/","Circular-Queue":"/2026/06/27/Circular-Queue/","Combinatorial-Thinking-In-Data-Structures":"/2026/06/30/Combinatorial-Thinking-In-Data-Structures/","Command":"/2025/11/08/Command/","Complete-Graph":"/2026/06/28/Complete-Graph/","Common-Trigonometric-Identities":"/2026/08/18/Common-Trigonometric-Identities/","Composite":"/2025/10/25/Composite/","Computer-Network-Overview":"/2026/07/06/Computer-Network-Overview/","Computer-System-Overview":"/2026/06/30/Computer-System-Overview/","Contiguous-Memory-Allocation":"/2026/07/01/Contiguous-Memory-Allocation/","DHCP":"/2026/07/08/DHCP/","DAG-And-AOV-Network":"/2026/06/28/DAG-And-AOV-Network/","Counting-Sort":"/2026/06/29/Counting-Sort/","Data-And-Data-Elements":"/2026/06/27/Data-And-Data-Elements/","Data-Link-Layer-Functions":"/2026/07/07/Data-Link-Layer-Functions/","Data-Preprocessing":"/2026/10/08/Data-Preprocessing/","Data-Structure-Three-Elements":"/2026/06/27/Data-Structure-Three-Elements/","Data-Type-And-ADT":"/2026/06/27/Data-Type-And-ADT/","Deadlock-Basics-And-Necessary-Conditions":"/2026/07/06/Deadlock-Basics-And-Necessary-Conditions/","Deadlock-Handling-Strategies":"/2026/07/06/Deadlock-Handling-Strategies/","Decision-Tree":"/2026/10/09/Decision-Tree/","Decorator":"/2025/10/25/Decorator/","Decoder-Workflow":"/2026/11/10/Decoder-Workflow/","Deque":"/2026/06/27/Deque/","Difference-Array":"/2025/09/26/Difference-Array/","Device-Independence":"/2026/07/03/Device-Independence/","Differential-Equations":"/2026/08/18/Differential-Equations/","Dining-Philosophers-Problem":"/2026/07/06/Dining-Philosophers-Problem/","Directory":"/2026/07/03/Directory/","Disk-Management":"/2026/07/03/Disk-Management/","Domain-Name-System":"/2026/07/10/Domain-Name-System/","Doubly-Linked-List":"/2026/06/27/Doubly-Linked-List/","Docker":"/2025/09/26/Docker/","Distribution-And-Numerical-Characteristics":"/2026/09/05/Distribution-And-Numerical-Characteristics/","Encoder-Decoder-And-Seq2Seq":"/2026/10/27/Encoder-Decoder-And-Seq2Seq/","Email-System":"/2026/07/10/Email-System/","Encoder-Workflow":"/2026/11/10/Encoder-Workflow/","Dynamic-Programming":"/2026/06/24/Dynamic-Programming/","Encoding-And-Modulation":"/2026/07/07/Encoding-And-Modulation/","Ensemble-Learning":"/2026/10/09/Ensemble-Learning/","Error-Control-Coding":"/2026/07/07/Error-Control-Coding/","Exchange-Sorts":"/2026/06/29/Exchange-Sorts/","Expression-Evaluation-With-Stack":"/2026/06/27/Expression-Evaluation-With-Stack/","Exception-And-Interrupt":"/2026/07/03/Exception-And-Interrupt/","Ethernet":"/2026/07/07/Ethernet/","Facade":"/2025/10/25/Facade/","File-System":"/2026/07/03/File-System/","File-Transfer-Protocol":"/2026/07/10/File-Transfer-Protocol/","External-Storage":"/2026/07/03/External-Storage/","Flyweight":"/2025/10/31/Flyweight/","Floating-Point-Numbers":"/2026/06/30/Floating-Point-Numbers/","Flow-Control":"/2026/07/07/Flow-Control/","File":"/2026/07/03/File/","From-Perceptron-To-MLP":"/2026/10/26/From-Perceptron-To-MLP/","Function-Calls-And-Stack-Frames":"/2026/07/02/Function-Calls-And-Stack-Frames/","Geometric-Properties-Of-Functions":"/2026/07/20/Geometric-Properties-Of-Functions/","Function-Limits-And-Continuity":"/2026/07/18/Function-Limits-And-Continuity/","Git-Commands":"/2026/06/24/Git-Commands/","Graph-Connectivity-And-Components":"/2026/06/28/Graph-Connectivity-And-Components/","Gradient-Descent":"/2026/10/08/Gradient-Descent/","Graph-Definition":"/2026/06/28/Graph-Definition/","Graph-Basic-Operations":"/2026/06/28/Graph-Basic-Operations/","Graph-Degree":"/2026/06/28/Graph-Degree/","Graph-Path-And-Distance":"/2026/06/28/Graph-Path-And-Distance/","Graph-Subgraph":"/2026/06/28/Graph-Subgraph/","Graph-Relation-Concepts-Table":"/2026/06/28/Graph-Relation-Concepts-Table/","Graphs-Of-Functions":"/2026/07/26/Graphs-Of-Functions/","Graph-Traversal":"/2026/06/28/Graph-Traversal/","Hardwired-Control-Unit":"/2026/07/02/Hardwired-Control-Unit/","HTTP":"/2026/09/15/HTTP/","Hash-Table":"/2026/06/29/Hash-Table/","How-To-Calculate-Determinants":"/2026/08/30/How-To-Calculate-Determinants/","Higher-Order-Derivatives":"/2026/07/18/Higher-Order-Derivatives/","How-To-Calculate-Integrals":"/2026/08/09/How-To-Calculate-Integrals/","How-To-Calculate-SCC":"/2026/06/28/How-To-Calculate-SCC/","Huffman-Tree":"/2026/06/27/Huffman-Tree/","Hungarian-Algorithm":"/2026/06/24/Hungarian-Algorithm/","ICMP":"/2026/07/08/ICMP/","IO-API":"/2026/08/13/IO-API/","IO-Control-Methods":"/2026/07/03/IO-Control-Methods/","IO-Device-And-Controllers":"/2026/07/03/IO-Device-And-Controllers/","IO-Software-Hierarchy":"/2026/07/03/IO-Software-Hierarchy/","IP-Forwarding":"/2026/07/08/IP-Forwarding/","IP-Multicast":"/2026/07/08/IP-Multicast/","IPC":"/2026/07/04/IPC/","IPv4-Addressing":"/2026/07/08/IPv4-Addressing/","IPv4-Datagram":"/2026/07/08/IPv4-Datagram/","IPv6":"/2026/07/08/IPv6/","Implementation-Of-Memory-With-RAM":"/2026/06/30/Implementation-Of-Memory-With-RAM/","Improper-Integral":"/2026/07/26/Improper-Integral/","Infinite-Series":"/2026/08/25/Infinite-Series/","Insertion-Sorts":"/2026/06/29/Insertion-Sorts/","Instruction-Addressing-Modes":"/2026/07/02/Instruction-Addressing-Modes/","Instruction-System-Basics":"/2026/07/02/Instruction-System-Basics/","Instruction-Cycle":"/2026/07/10/Instruction-Cycle/","Iterator":"/2025/11/08/Iterator/","Inverse-Matrix":"/2026/09/07/Inverse-Matrix/","JWT":"/2025/11/14/JWT/","K-Way-Merge":"/2026/06/29/K-Way-Merge/","Josephus-Problem":"/2026/09/15/Josephus-Problem/","KMP":"/2026/06/27/KMP/","LCA":"/2026/06/24/LCA/","LAN":"/2026/08/05/LAN/","Integer-Multiplication-And-Division":"/2026/06/30/Integer-Multiplication-And-Division/","LSTM-And-GRU":"/2026/10/27/LSTM-And-GRU/","Learning-Rate-Schedule":"/2026/10/12/Learning-Rate-Schedule/","Large-Language-Models":"/2026/12/06/Large-Language-Models/","Linear-List-Definition-And-Operations":"/2026/06/27/Linear-List-Definition-And-Operations/","Linear-Space":"/2026/09/06/Linear-Space/","Linear-Regression":"/2026/10/08/Linear-Regression/","Linearity-Structural-Search":"/2026/06/28/Linearity-Structural-Search/","Linked-Queue":"/2026/06/27/Linked-Queue/","LoRA":"/2026/12/17/LoRA/","Linked-Stack":"/2026/06/27/Linked-Stack/","Logical-Structure-Types":"/2026/06/27/Logical-Structure-Types/","Machine-Learning-Overview":"/2026/10/05/Machine-Learning-Overview/","Logistic-Regression":"/2026/10/09/Logistic-Regression/","Matrix-Square-Roots":"/2026/09/02/Matrix-Square-Roots/","Mean-Value-Theorem":"/2026/07/26/Mean-Value-Theorem/","Memento":"/2025/11/14/Memento/","Maximum-Common-Elements":"/2026/09/15/Maximum-Common-Elements/","Media-Access-Control":"/2026/07/07/Media-Access-Control/","Mediator":"/2025/11/14/Mediator/","Memory-System-Overview":"/2026/06/30/Memory-System-Overview/","Memory-Management-Overview":"/2026/07/01/Memory-Management-Overview/","Merge-Sort":"/2026/06/29/Merge-Sort/","Microprogrammed-Control-Unit":"/2026/07/02/Microprogrammed-Control-Unit/","Mobile-IP":"/2026/07/08/Mobile-IP/","Minimum-Spanning-Tree":"/2026/06/28/Minimum-Spanning-Tree/","Model-Evaluation":"/2026/10/09/Model-Evaluation/","Monitor":"/2026/07/06/Monitor/","Model-Memory-Estimation":"/2026/10/30/Model-Memory-Estimation/","Monotonic-Stack":"/2025/07/21/Monotonic-Stack/","Multi-Head-Attention":"/2026/11/10/Multi-Head-Attention/","Multiplexing-Technologies":"/2026/07/07/Multiplexing-Technologies/","Multiprocessor-Scheduling":"/2026/07/04/Multiprocessor-Scheduling/","Multivariable-Differentiation":"/2026/08/18/Multivariable-Differentiation/","Multivariable-Function-Property-Relations":"/2026/08/09/Multivariable-Function-Property-Relations/","Naive-Pattern-Matching":"/2026/06/27/Naive-Pattern-Matching/","Natural-Language-Processing":"/2026/10/27/Natural-Language-Processing/","Network-Congestion-Control":"/2026/07/08/Network-Congestion-Control/","Network-Layer-Services":"/2026/07/08/Network-Layer-Services/","Network-Layered-Architecture":"/2026/07/06/Network-Layered-Architecture/","Network-Protocols-Services":"/2026/07/06/Network-Protocols-Services/","Network-Switching":"/2026/07/10/Network-Switching/","Nginx":"/2025/11/29/Nginx/","Normalization":"/2026/10/27/Normalization/","Number-In-C":"/2026/07/24/Number-In-C/","Number-In-LLM":"/2026/12/20/Number-In-LLM/","Number-System":"/2026/06/30/Number-System/","Number-In-Machine":"/2026/07/24/Number-In-Machine/","OS-Characteristics":"/2026/07/17/OS-Characteristics/","OS-Boot":"/2026/07/10/OS-Boot/","OS-Kernel":"/2026/07/10/OS-Kernel/","OS-Overview":"/2026/07/10/OS-Overview/","OS-VMM":"/2026/07/10/OS-VMM/","Observer":"/2025/11/14/Observer/","Output-Sequences":"/2026/06/27/Output-Sequences/","Orthogonal-List-And-Adjacency-Multilist":"/2026/06/28/Orthogonal-List-And-Adjacency-Multilist/","PPP":"/2026/07/07/PPP/","Network-Performance-Metrics":"/2026/07/10/Network-Performance-Metrics/","Page-Replacement-Algorithms":"/2026/07/02/Page-Replacement-Algorithms/","Paging-And-Segmentation":"/2026/07/01/Paging-And-Segmentation/","Parentheses-Matching":"/2026/06/27/Parentheses-Matching/","Physical-Layer-Basic-Concepts":"/2026/07/07/Physical-Layer-Basic-Concepts/","Physical-Layer-Transmission-Media":"/2026/07/07/Physical-Layer-Transmission-Media/","Physical-Layer-Transmission-Modes":"/2026/07/07/Physical-Layer-Transmission-Modes/","Position-Encoding":"/2026/11/09/Position-Encoding/","Power-Series":"/2026/08/25/Power-Series/","Prefix-Sum":"/2026/06/24/Prefix-Sum/","Private-Networks":"/2026/07/08/Private-Networks/","Probability":"/2026/09/05/Probability/","Process-Address-Space":"/2026/07/24/Process-Address-Space/","Process-Scheduling":"/2026/07/04/Process-Scheduling/","Process-Synchronization-And-Mutual-Exclusion":"/2026/07/06/Process-Synchronization-And-Mutual-Exclusion/","Process":"/2026/07/04/Process/","Producer-Consumer-Problem":"/2026/07/06/Producer-Consumer-Problem/","Proxy":"/2025/10/31/Proxy/","Prototype":"/2025/10/17/Prototype/","PyTorch":"/2026/12/03/PyTorch/","Queue-Applications":"/2026/06/27/Queue-Applications/","Queue-Definition-And-Operations":"/2026/06/27/Queue-Definition-And-Operations/","Rank":"/2026/09/03/Rank/","Readers-Writers-Problem":"/2026/07/06/Readers-Writers-Problem/","Realtime-Web-Communication":"/2026/09/15/Realtime-Web-Communication/","Radix-Sort":"/2026/06/29/Radix-Sort/","Recurrent-Neural-Networks":"/2026/10/27/Recurrent-Neural-Networks/","Recursion-To-Loop-With-Stack":"/2026/04/15/Recursion-To-Loop-With-Stack/","Recursion":"/2026/06/27/Recursion/","Regret-Heap":"/2025/09/26/Regret-Heap/","Regularization":"/2026/10/12/Regularization/","Reliable-Transmission":"/2026/07/07/Reliable-Transmission/","Residual-Networks":"/2026/10/27/Residual-Networks/","Replacement-Selection-Sort":"/2026/06/29/Replacement-Selection-Sort/","Optimal-Merge-Tree":"/2026/06/29/Replacement-Selection-Sort/","Reverse-Linked-List":"/2025/09/26/Reverse-Linked-List/","Routing-Algorithms-And-Protocols":"/2026/07/08/Routing-Algorithms-And-Protocols/","Router-Architecture":"/2026/07/08/Router-Architecture/","SSD-And-Flash-Storage":"/2026/07/03/SSD-And-Flash-Storage/","Search-Definition":"/2026/06/28/Search-Definition/","Scheduling-Algorithms":"/2026/07/04/Scheduling-Algorithms/","Semaphores":"/2026/07/06/Semaphores/","Selection-Sorts":"/2026/06/29/Selection-Sorts/","Sequence-Limits":"/2026/07/18/Sequence-Limits/","Sequential-List-Search":"/2026/06/27/Sequential-List-Search/","Sequential-List-Insert-Delete":"/2026/06/27/Sequential-List-Insert-Delete/","Sequential-List-VS-Linked-List":"/2026/06/27/Sequential-List-VS-Linked-List/","Sequential-Stack":"/2026/06/27/Sequential-Stack/","Shared-Stack":"/2026/06/27/Shared-Stack/","Shortest-Path-Algorithms":"/2026/06/28/Shortest-Path-Algorithms/","Sieve-Of-Eratosthenes":"/2025/08/24/Sieve-Of-Eratosthenes/","Signal":"/2026/07/04/Signal/","Single-Variable-Differentiation":"/2026/07/18/Single-Variable-Differentiation/","Simple-Graph-And-Multigraph":"/2026/06/28/Simple-Graph-And-Multigraph/","Singleton":"/2025/08/24/Singleton/","Singly-Linked-List-Definition":"/2026/06/27/Singly-Linked-List-Definition/","Singly-Linked-List-Insert-Delete":"/2026/06/27/Singly-Linked-List-Insert-Delete/","Singly-Linked-List-Search-And-Build":"/2026/06/27/Singly-Linked-List-Search-And-Build/","Software-Defined-Networking":"/2026/07/08/Software-Defined-Networking/","Sliding-Window":"/2026/07/07/Sliding-Window/","Slider-Window":"/2025/10/12/Slider-Window/","Sorting":"/2026/06/29/Sorting/","External-Sorting":"/2026/06/29/Sorting/","Sequential-List-Storage":"/2026/06/27/Sequential-List-Storage/","Sparse-And-Dense-Graph":"/2026/06/28/Sparse-And-Dense-Graph/","Spanning-Tree":"/2026/06/28/Spanning-Tree/","Space-Complexity":"/2026/06/27/Space-Complexity/","Stack-Definition-And-Operations":"/2026/06/27/Stack-Definition-And-Operations/","Static-Linked-List":"/2026/06/27/Static-Linked-List/","State":"/2025/11/22/State/","Statistics":"/2026/09/05/Statistics/","Storage-Structure-Types":"/2026/06/27/Storage-Structure-Types/","Strategy":"/2025/11/22/Strategy/","String-Storage":"/2026/06/27/String-Storage/","String-Definition-And-Operations":"/2026/06/27/String-Definition-And-Operations/","Subsequence-Check":"/2025/09/26/Subsequence-Check/","System-Call":"/2026/07/10/System-Call/","TCP-Congestion-Control":"/2026/07/09/TCP-Congestion-Control/","TCP-Flow-Control":"/2026/07/09/TCP-Flow-Control/","TCP-Segment":"/2026/07/09/TCP-Segment/","TCP-Connection-Management":"/2026/07/09/TCP-Connection-Management/","TCP-Reliable-Transmission":"/2026/07/09/TCP-Reliable-Transmission/","Tarjan-Algorithm":"/2026/06/24/Tarjan-Algorithm/","Template":"/2025/11/22/Template/","Thread":"/2026/07/04/Thread/","Threaded-Binary-Tree":"/2026/06/27/Threaded-Binary-Tree/","Time-Complexity":"/2026/06/27/Time-Complexity/","Topological-Sorting":"/2026/06/28/Topological-Sorting/","Transformer-Architecture":"/2026/11/10/Transformer-Architecture/","Transport-Layer":"/2026/07/09/Transport-Layer/","Tree-As-Graph-Special-Form":"/2026/06/28/Tree-As-Graph-Special-Form/","Tree-Basic-Concepts":"/2026/06/27/Tree-Basic-Concepts/","Tree-Forest-And-Binary-Tree-Conversion":"/2026/06/27/Tree-Forest-And-Binary-Tree-Conversion/","Trie":"/2025/08/24/Trie/","Undirected-And-Directed-Graph":"/2026/06/28/Undirected-And-Directed-Graph/","UDP-Datagram":"/2026/07/09/UDP-Datagram/","Union-Find":"/2026/06/27/Union-Find/","Unsupervised-Learning":"/2026/10/10/Unsupervised-Learning/","VLAN":"/2026/07/07/VLAN/","Virtual-Memory-And-Demand-Paging":"/2026/07/01/Virtual-Memory-And-Demand-Paging/","Visitor":"/2025/11/29/Visitor/","WLAN":"/2026/07/07/WLAN/","Weighted-Graph":"/2026/06/28/Weighted-Graph/","Weight-Initialization":"/2026/10/26/Weight-Initialization/","World-Wide-Web":"/2026/09/15/World-Wide-Web/","Word-Embeddings":"/2026/10/27/Word-Embeddings/","factory-method-abstract-factory":"/2025/10/03/factory-method-abstract-factory/","Factory-Method-Abstract-Factory":"/2025/10/03/factory-method-abstract-factory/","x86-Assembly-Basics":"/2026/07/02/x86-Assembly-Basics/","mmap":"/2026/07/02/mmap/"};(function(){window.addEventListener('message',function(e){var d=e.data;if(!d||d.type!=='local-html-card-open'||typeof d.file!=='string')return;var links=window.__LOCAL_HTML_CARD_LINKS__||{};var url=links[d.file];if(!url)return;if(d.heading)url+='#'+encodeURIComponent(d.heading);window.location.href=url;});})();</script></body></html>

@@ -1,0 +1,521 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>PyTorch | Elian's blog page</title><meta name="author" content="Eliano"><meta name="copyright" content="Eliano"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="e963a3"><meta name="description" content="张量运行时属性torch.Tensor 是 PyTorch 的基本数据单元。除记录各轴长度的 shape 外，每个张量绑定三项运行时属性：    属性 常见取值 职责与约束    dtype torch.float32、torch.bfloat16、torch.long、torch.bool 权重与激活使用浮点类型，离散信息元（Token）下标与类别标签必须为 torch.long（int64），">
+<meta property="og:type" content="article">
+<meta property="og:title" content="PyTorch">
+<meta property="og:url" content="https://eliano64.github.io/2026/12/03/PyTorch/index.html">
+<meta property="og:site_name" content="Elian&#39;s blog page">
+<meta property="og:description" content="张量运行时属性torch.Tensor 是 PyTorch 的基本数据单元。除记录各轴长度的 shape 外，每个张量绑定三项运行时属性：    属性 常见取值 职责与约束    dtype torch.float32、torch.bfloat16、torch.long、torch.bool 权重与激活使用浮点类型，离散信息元（Token）下标与类别标签必须为 torch.long（int64），">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://avatars.githubusercontent.com/u/149126004?v=4">
+<meta property="article:published_time" content="2026-12-03T07:05:00.000Z">
+<meta property="article:modified_time" content="2026-12-21T09:37:21.238Z">
+<meta property="article:author" content="Eliano">
+<meta property="article:tag" content="DeepLearning">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://avatars.githubusercontent.com/u/149126004?v=4"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "PyTorch",
+  "url": "https://eliano64.github.io/2026/12/03/PyTorch/",
+  "image": "https://avatars.githubusercontent.com/u/149126004?v=4",
+  "datePublished": "2026-12-03T07:05:00.000Z",
+  "dateModified": "2026-12-21T09:37:21.238Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Eliano",
+      "url": "https://eliano64.github.io/"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.ico"><link rel="canonical" href="https://eliano64.github.io/2026/12/03/PyTorch/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><meta name="google-site-verification" content="eXUzAhZq-zLrX7wVr1rs6ok3OCK-u8L6UqZ-ZTpDito"/><meta name="msvalidate.01" content="eXUzAhZq-zLrX7wVr1rs6ok3OCK-u8L6UqZ-ZTpDito"/><link rel="stylesheet" href="/css/index.css?v=5.3.5"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', 'undefined')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', 'e963a3')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)')
+          const mediaQueryLight = window.matchMedia('(prefers-color-scheme: light)')
+
+          if (theme === undefined) {
+            if (mediaQueryLight.matches) activateLightMode()
+            else if (mediaQueryDark.matches) activateDarkMode()
+            else {
+              const hour = new Date().getHours()
+              const isNight = hour <= 6 || hour >= 18
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            mediaQueryDark.addEventListener('change', () => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else {
+            theme === 'light' ? activateLightMode() : activateDarkMode()
+          }
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.12.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'PyTorch',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/obsidian-callout.css"><link rel="stylesheet" href="/css/obsidian-footnotes.css"><link rel="stylesheet" href="/css/obsidian-htmlcard.css"><meta name="generator" content="Hexo 7.3.0"><link rel="alternate" href="/atom.xml" title="Elian's blog page" type="application/atom+xml">
+</head><body><script>window.paceOptions = {
+  restartOnPushState: false
+}
+
+btf.addGlobalFn('pjaxSend', () => {
+  Pace.restart()
+}, 'pace_restart')
+
+</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/themes/blue/pace-theme-minimal.min.css"/><script src="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/pace.min.js"></script><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="https://avatars.githubusercontent.com/u/149126004?v=4" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">322</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">11</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> home</span></a></div><div class="menus_item"><a class="site-page" href="/archives"><i class="fa-fw fas fa-archive"></i><span> archives</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> categories</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> tags</span></a></div><div class="menus_item"><a class="site-page" href="/graph/"><i class="fa-fw fas fa-project-diagram"></i><span> graph</span></a></div><div class="menus_item"><a class="site-page" href="/about"><i class="fa-fw fas fa-user"></i><span> about</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(/img/bg.jpg);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">Elian's blog page</span></a><a class="nav-page-title" href="/"><span class="site-name">PyTorch</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> home</span></a></div><div class="menus_item"><a class="site-page" href="/archives"><i class="fa-fw fas fa-archive"></i><span> archives</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> categories</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> tags</span></a></div><div class="menus_item"><a class="site-page" href="/graph/"><i class="fa-fw fas fa-project-diagram"></i><span> graph</span></a></div><div class="menus_item"><a class="site-page" href="/about"><i class="fa-fw fas fa-user"></i><span> about</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">PyTorch</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-03T07:05:00.000Z" title="发表于 2026-12-03 15:05:00">2026-12-03</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-21T09:37:21.238Z" title="更新于 2026-12-21 17:37:21">2026-12-21</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/Artificial-Intelligence/">Artificial Intelligence</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">总字数:</span><span class="word-count">5k</span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><h1 id="张量"><a href="#张量" class="headerlink" title="张量"></a>张量</h1><h2 id="运行时属性"><a href="#运行时属性" class="headerlink" title="运行时属性"></a>运行时属性</h2><p><code>torch.Tensor</code> 是 PyTorch 的基本数据单元。除记录各轴长度的 <code>shape</code> 外，每个张量绑定三项运行时属性：</p>
+<table>
+<thead>
+<tr>
+<th>属性</th>
+<th>常见取值</th>
+<th>职责与约束</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>dtype</code></td>
+<td><code>torch.float32</code>、<code>torch.bfloat16</code>、<code>torch.long</code>、<code>torch.bool</code></td>
+<td>权重与激活使用浮点类型，离散信息元（Token）下标与类别标签必须为 <code>torch.long</code>（<code>int64</code>），掩码使用 <code>torch.bool</code></td>
+</tr>
+<tr>
+<td><code>device</code></td>
+<td><code>cpu</code>、<code>cuda:0</code></td>
+<td>区分主机内存与加速卡显存，不同设备上的张量不能直接运算</td>
+</tr>
+<tr>
+<td><code>requires_grad</code></td>
+<td><code>True</code>、<code>False</code></td>
+<td>标记是否纳入自动微分追踪，模型参数默认为 <code>True</code>，输入数据默认为 <code>False</code></td>
+</tr>
+</tbody></table>
+<p>跨设备搬运或转换精度时，<code>x.to(device)</code> 是<strong>非原地操作</strong>，必须用返回值覆盖原变量。在模块内部构造辅助张量时，应通过 <code>device=x.device</code> 或 <code>*_like</code> 工厂函数继承上游张量的设备与类型，避免硬编码设备名：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">pos = torch.arange(L, device=x.device)          <span class="comment"># 形状 (L,)，默认 int64</span></span><br><span class="line">pad = torch.zeros_like(x)                       <span class="comment"># 形状、dtype 与 device 完全对齐 x</span></span><br></pre></td></tr></table></figure>
+
+<h2 id="视图机制"><a href="#视图机制" class="headerlink" title="视图机制"></a>视图机制</h2><p>PyTorch 采用<strong>头体分离</strong>结构表示多维张量。张量对象本身只保存起始偏移、形状与步长，实际数值统一存放在一维连续物理内存 <code>Storage</code> 中。逻辑坐标到一维物理下标的映射为：</p>
+<script type="math/tex; mode=display">\operatorname{offset}(i_0, \dots, i_{K-1}) = o_0 + \sum_{k=0}^{K-1} i_k s_k</script>
+<p>其中 <script type="math/tex">o_0</script> 为起始偏移，<script type="math/tex">(i_0, \dots, i_{K-1})</script> 为逻辑坐标，<script type="math/tex">(s_0, \dots, s_{K-1})</script> 为各轴步长，<script type="math/tex">K</script> 为张量维数。</p>
+<div class="html-card-embed">
+<div class="html-card-controls">
+<button class="html-card-reload" title="Reload" onclick="var i=this.closest('.html-card-embed').querySelector('iframe');i.src=i.src">↻</button>
+<button class="html-card-resize-up" title="Taller" onclick="var i=this.closest('.html-card-embed').querySelector('iframe');i.style.height=(parseInt(i.style.height||540)+80)+'px'">+</button>
+<button class="html-card-resize-down" title="Shorter" onclick="var i=this.closest('.html-card-embed').querySelector('iframe');i.style.height=Math.max(200,(parseInt(i.style.height||540)-80))+'px'">−</button>
+</div>
+<iframe src="/assets/array-stride-view-slides.html" style="width:100%;height:540px;border:0" loading="lazy"></iframe>
+</div>
+
+<p>规则切片只需修改 <script type="math/tex">o_0</script> 与 <script type="math/tex">s_k</script>，<code>unsqueeze</code>、<code>squeeze</code>、<code>transpose</code> 与 <code>permute</code> 只需调整形状与步长数组。<code>expand</code> 广播则将长度为 <script type="math/tex">1</script> 的轴步长设为 <script type="math/tex">s_k = 0</script> 以复用同一物理单元，对齐规则见 <a href="&#x2F;2026&#x2F;11&#x2F;30&#x2F;Array-Programming&#x2F;#广播" class="wikilink">广播</a>。这类只改写描述符而不复制底层内存的操作统称为<strong>视图（View）</strong>。</p>
+<p>按行优先排列时，张量满足**连续（Contiguous）**条件：最末维步长为 <script type="math/tex">s_{K-1} = 1</script>，且相邻轴满足 <script type="math/tex">s_k = s_{k+1} d_{k+1}</script>，其中 <script type="math/tex">d_{k+1}</script> 为第 <script type="math/tex">k+1</script> 轴的长度。</p>
+<p>视图零拷贝的代价是轴交换会破坏连续性。以形状为 <code>(2, 3, 4)</code> 的连续张量为例，其行优先步长为 <code>(12, 4, 1)</code>。执行 <code>transpose(1, 2)</code> 后，形状变为 <code>(2, 4, 3)</code>，步长同步交换为 <code>(12, 1, 4)</code>，不再满足 <script type="math/tex">s_1 = s_2 d_2</script>。</p>
+<p>此时若调用 <code>.view(2, 12)</code> 合并后两维，由于这两轴在物理内存中已交错排布，无法用单一线性步长表示，强制零拷贝的 <code>.view()</code> 会直接报错。</p>
+<p>需要合并非连续轴时，可先调用 <code>.contiguous()</code> 按当前逻辑顺序重排出一份连续内存再 <code>.view()</code>，或直接调用 <code>.reshape()</code>。后者在连续时返回视图，非连续时自动触发拷贝：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># x 形状为 (B, L, D)，按头数 H 拆分后调序，再合并回 (B, L, D)</span></span><br><span class="line">h = x.view(B, L, H, d).transpose(<span class="number">1</span>, <span class="number">2</span>)          <span class="comment"># 视图操作，形状 (B, H, L, d)，非连续</span></span><br><span class="line"><span class="comment"># h.view(B, H * L, d)                           # 运行期报错：轴 H 与 L 在物理内存中不再相邻</span></span><br><span class="line">out = h.transpose(<span class="number">1</span>, <span class="number">2</span>).contiguous().view(B, L, D)  <span class="comment"># 等价于 .reshape(B, L, D)</span></span><br></pre></td></tr></table></figure>
+
+<h1 id="模块系统"><a href="#模块系统" class="headerlink" title="模块系统"></a>模块系统</h1><h2 id="状态树"><a href="#状态树" class="headerlink" title="状态树"></a>状态树</h2><p>PyTorch 将可训练网络层封装为 <code>nn.Module</code> 的子类，用于递归管理嵌套的参数与持久状态。在 <code>__init__</code> 首行调用 <code>super().__init__()</code> 会初始化 <code>_parameters</code>、<code>_buffers</code> 与 <code>_modules</code> 三个有序字典。</p>
+<p>基类重写了 <code>__setattr__</code>，在属性赋值时按对象类型分流：赋值为 <code>nn.Parameter</code> 时写入 <code>_parameters</code>，赋值为子 <code>nn.Module</code> 时写入 <code>_modules</code>，通过 <code>register_buffer</code> 登记的张量写入 <code>_buffers</code>，递归构成一棵<a href="&#x2F;2025&#x2F;10&#x2F;25&#x2F;Composite&#x2F;" class="wikilink">组合模式</a>树。</p>
+<p>如果把张量直接挂成普通属性，或把子模块放进普通 Python <code>list</code>，赋值不会触发分流拦截，这些成员会在参数遍历、设备迁移与存档时静默遗漏。</p>
+<table>
+<thead>
+<tr>
+<th>成员写法</th>
+<th>纳入 <code>parameters()</code></th>
+<th>随 <code>model.to(device)</code> 迁移</th>
+<th>写入 <code>state_dict()</code></th>
+<th>适用场景</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>nn.Parameter(tensor)</code></td>
+<td>是</td>
+<td>是</td>
+<td>是</td>
+<td>需梯度更新的可学习权重与偏置</td>
+</tr>
+<tr>
+<td><code>self.register_buffer(name, tensor)</code></td>
+<td>否</td>
+<td>是</td>
+<td>是</td>
+<td>无需更新的持久状态（如固定掩码、滑动统计量）</td>
+</tr>
+<tr>
+<td><code>self.attr = tensor</code>（普通属性）</td>
+<td>否</td>
+<td>否</td>
+<td>否</td>
+<td>漏注册陷阱，迁卡时滞留原设备，存档时丢失</td>
+</tr>
+<tr>
+<td><code>nn.ModuleList</code> &#x2F; <code>nn.Sequential</code></td>
+<td>是</td>
+<td>是</td>
+<td>是</td>
+<td>批量管理子层，改用 Python <code>list</code> 会全部漏注册</td>
+</tr>
+</tbody></table>
+<p><img src="/assets/pytorch-module-tree.svg" alt="720"></p>
+<p>导出权重时，<code>state_dict()</code> 沿模块树递归收集全部 <code>_parameters</code> 与 <code>_buffers</code>，并用点号拼接层级键名（如 <code>blocks.0.proj.weight</code>）。批量组织子层时，<code>nn.Sequential</code> 按注册顺序自动串联前向计算，<code>nn.ModuleList</code> 仅完成注册并提供下标访问，前向路由由作者在 <code>forward</code> 中手写。</p>
+<p>与 <code>Tensor.to(device)</code> 返回新对象不同，<code>model.to(device)</code> 会<strong>原地</strong>递归迁移整棵模块树上的全部 <code>Parameter</code> 与 <code>Buffer</code>。</p>
+<h2 id="层类与函数式接口"><a href="#层类与函数式接口" class="headerlink" title="层类与函数式接口"></a>层类与函数式接口</h2><p>执行前向计算时，始终通过 <code>out = model(x)</code> 而非直接调用 <code>model.forward(x)</code>。基类 <code>nn.Module.__call__</code> 采用<a href="&#x2F;2025&#x2F;11&#x2F;22&#x2F;Template&#x2F;" class="wikilink">模板方法</a>设计，会在调用 <code>forward</code> 前后依次执行注册的前向钩子与框架追踪逻辑。跳过 <code>__call__</code> 会使这些钩子静默失效。</p>
+<p>具体算子的计算本体位于无状态的 <code>torch.nn.functional</code>（惯例导入为 <code>F</code>）中，<code>torch.nn</code> 下的层类负责把权重、<code>Buffer</code> 或训练态标志包装起来再转调 <code>F.*</code>。</p>
+<p>需要持有权重或随训练态切换行为的层（如 <code>nn.Linear</code>、<code>nn.Dropout</code>、<code>nn.LayerNorm</code>）应在 <code>__init__</code> 中实例化，使其随 <code>model.train()</code> 与 <code>model.eval()</code> 自动切换。无参数纯运算（如 <code>F.gelu</code>、<code>F.softmax</code>）可直接调用函数式接口。</p>
+<div class="callout callout-warning">
+<div class="callout-title"><i class="fa-solid fa-triangle-exclamation callout-icon"></i><span class="callout-title-text">函数式 F.dropout 必须显式传入 self.training</span></div>
+<div class="callout-content"><p><code>F.dropout(x, p=0.1)</code> 的默认参数为 <code>training=True</code>。在 <code>forward</code> 中直接调用而不传 <code>training=self.training</code> 时，即使外部执行了 <code>model.eval()</code>，前向计算仍会继续随机丢弃激活值。</p>
+</div>
+</div>
+<h2 id="张量化计算"><a href="#张量化计算" class="headerlink" title="张量化计算"></a>张量化计算</h2><p>在 <code>forward</code> 中编写自定义运算时，应以<a href="&#x2F;2026&#x2F;11&#x2F;30&#x2F;Array-Programming&#x2F;" class="wikilink">数组编程</a>替代 Python <code>for</code> 循环。PyTorch 约定<strong>前导维全部作为并行批维</strong>，算子默认只消费最末一维或最末两维：<code>nn.Linear</code> 仅对最后一维做仿射映射，<code>@</code>（<code>torch.matmul</code>）对最后两维做<a href="&#x2F;2026&#x2F;11&#x2F;30&#x2F;Array-Programming&#x2F;#张量缩并" class="wikilink">张量缩并</a>，前导批维按广播规则自动并行对齐。</p>
+<p>下面以简化因果自注意力为例，设 <script type="math/tex">B</script> 为批大小，<script type="math/tex">L</script> 为序列长度，<script type="math/tex">D</script> 为特征维数，<script type="math/tex">H</script> 为头数且 <script type="math/tex">d = D / H</script>。多头拆分先按内存顺序 <code>.view(B, L, H, d)</code> 再 <code>transpose(1, 2)</code> 将头维并入前导批维（原理见 <a href="&#x2F;2026&#x2F;11&#x2F;30&#x2F;Array-Programming&#x2F;#维度变换" class="wikilink">维度变换</a>）。注意力得分 <code>scores</code> 的形状为 <code>(B, H, L, L)</code>，最后两维分别对应查询位置与键位置。</p>
+<p>屏蔽未来位置与填充位置时，需把两个低维掩码扩充到能与 <code>(B, H, L, L)</code> 对齐的形状：</p>
+<ul>
+<li><strong>下三角因果掩码</strong>：<code>causal_mask[:L, :L]</code> 形状为 <code>(L, L)</code>，用 <code>[None, None, :, :]</code> 扩为 <code>(1, 1, L, L)</code>，沿批维与头维广播。</li>
+<li><strong>样本有效掩码</strong>：<code>pad_mask</code> 形状为 <code>(B, L)</code>，用 <code>[:, None, None, :]</code> 扩为 <code>(B, 1, 1, L)</code>，最后一维对齐键位置，屏蔽所有指向填充键的分数。</li>
+</ul>
+<p>两者按位与得到 <code>(B, 1, L, L)</code>，在 <script type="math/tex">\operatorname{softmax}</script> 前通过 <code>masked_fill</code> 将无效位置置为 <code>-torch.inf</code>：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> math</span><br><span class="line"><span class="keyword">import</span> torch</span><br><span class="line"><span class="keyword">import</span> torch.nn <span class="keyword">as</span> nn</span><br><span class="line"><span class="keyword">import</span> torch.nn.functional <span class="keyword">as</span> F</span><br><span class="line"></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">CausalSelfAttention</span>(nn.Module):</span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">__init__</span>(<span class="params">self, dim: <span class="built_in">int</span>, num_heads: <span class="built_in">int</span>, max_len: <span class="built_in">int</span></span>):</span><br><span class="line">        <span class="built_in">super</span>().__init__()</span><br><span class="line">        <span class="variable language_">self</span>.num_heads = num_heads</span><br><span class="line">        <span class="variable language_">self</span>.head_dim = dim // num_heads</span><br><span class="line">        <span class="variable language_">self</span>.q_proj = nn.Linear(dim, dim)</span><br><span class="line">        <span class="variable language_">self</span>.k_proj = nn.Linear(dim, dim)</span><br><span class="line">        <span class="variable language_">self</span>.v_proj = nn.Linear(dim, dim)</span><br><span class="line">        <span class="variable language_">self</span>.out_proj = nn.Linear(dim, dim)</span><br><span class="line">        idx = torch.arange(max_len)</span><br><span class="line">        causal = idx[:, <span class="literal">None</span>] &gt;= idx[<span class="literal">None</span>, :]           <span class="comment"># (max_len, max_len)，下三角为 True</span></span><br><span class="line">        <span class="variable language_">self</span>.register_buffer(<span class="string">&quot;causal_mask&quot;</span>, causal)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">def</span> <span class="title function_">forward</span>(<span class="params">self, x: torch.Tensor, pad_mask: torch.Tensor</span>) -&gt; torch.Tensor:</span><br><span class="line">        B, L, D = x.shape                               <span class="comment"># x: (B, L, D), pad_mask: (B, L)</span></span><br><span class="line">        q = <span class="variable language_">self</span>.q_proj(x).view(B, L, <span class="variable language_">self</span>.num_heads, <span class="variable language_">self</span>.head_dim).transpose(<span class="number">1</span>, <span class="number">2</span>)  <span class="comment"># (B, H, L, d)</span></span><br><span class="line">        k = <span class="variable language_">self</span>.k_proj(x).view(B, L, <span class="variable language_">self</span>.num_heads, <span class="variable language_">self</span>.head_dim).transpose(<span class="number">1</span>, <span class="number">2</span>)</span><br><span class="line">        v = <span class="variable language_">self</span>.v_proj(x).view(B, L, <span class="variable language_">self</span>.num_heads, <span class="variable language_">self</span>.head_dim).transpose(<span class="number">1</span>, <span class="number">2</span>)</span><br><span class="line"></span><br><span class="line">        scores = (q @ k.transpose(-<span class="number">2</span>, -<span class="number">1</span>)) / math.sqrt(<span class="variable language_">self</span>.head_dim)  <span class="comment"># (B, H, L, L)</span></span><br><span class="line">        causal = <span class="variable language_">self</span>.causal_mask[:L, :L][<span class="literal">None</span>, <span class="literal">None</span>, :, :]            <span class="comment"># (1, 1, L, L)</span></span><br><span class="line">        valid_key = pad_mask[:, <span class="literal">None</span>, <span class="literal">None</span>, :]                         <span class="comment"># (B, 1, 1, L)</span></span><br><span class="line">        scores = scores.masked_fill(~(causal &amp; valid_key), -torch.inf)</span><br><span class="line">        attn = F.softmax(scores, dim=-<span class="number">1</span>)                               <span class="comment"># (B, H, L, L)</span></span><br><span class="line">        out = (attn @ v).transpose(<span class="number">1</span>, <span class="number">2</span>).contiguous().view(B, L, D)</span><br><span class="line">        <span class="keyword">return</span> <span class="variable language_">self</span>.out_proj(out)                                      <span class="comment"># (B, L, D)</span></span><br></pre></td></tr></table></figure>
+
+<p>张量形状错位时，广播机制往往不会报错，而是静默算出错误结果。例如回归任务中模型输出 <code>(B, 1)</code> 与标签 <code>(B,)</code> 直接相减，会广播成 <code>(B, B)</code> 的两两差值矩阵。计算损失前应显式 <code>pred = pred.squeeze(-1)</code> 并用 <code>assert pred.shape == target.shape</code> 校验。</p>
+<p>编写通用算子时，尽量用负数下标（如 <code>dim=-1</code>、<code>transpose(-2, -1)</code>）兼容不同前导批维。单元测试输入则选用各轴互异的尺寸（如 <code>B=2, L=5, D=12, H=3</code>），防止等长维度掩盖轴转置错误。</p>
+<h2 id="算子的-dim-参数语义"><a href="#算子的-dim-参数语义" class="headerlink" title="算子的 dim 参数语义"></a>算子的 <code>dim</code> 参数语义</h2><p><code>dim</code> 参数并非总是表示消去该轴。按对张量形状的影响，算子可分为三类：</p>
+<table>
+<thead>
+<tr>
+<th>算子类别</th>
+<th>代表算子</th>
+<th><code>dim</code> 的作用</th>
+<th>形状变化示例（输入 <code>(B, L, D)</code>，<code>dim=-1</code>）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>归约型（Reduction）</td>
+<td><code>sum</code>、<code>mean</code>、<code>max</code>、<code>argmax</code></td>
+<td>沿 <code>dim</code> 聚合并消去该轴（<code>keepdim=True</code> 时保留为 <code>1</code>）</td>
+<td><code>(B, L)</code></td>
+</tr>
+<tr>
+<td>保形映射型</td>
+<td><code>F.softmax</code>、<code>cumsum</code>、<code>sort</code></td>
+<td>固定其余坐标，沿 <code>dim</code> 轴内部联合计算但不消维</td>
+<td><code>(B, L, D)</code></td>
+</tr>
+<tr>
+<td>结构重组型</td>
+<td><code>cat</code>、<code>stack</code>、<code>unbind</code></td>
+<td>沿 <code>dim</code> 拼接已有轴、在 <code>dim</code> 处插入新轴或拆解该轴</td>
+<td><code>unbind(dim=-1)</code> 得 <code>D</code> 个 <code>(B, L)</code></td>
+</tr>
+</tbody></table>
+<p>归约算子的下标约定见 <a href="&#x2F;2026&#x2F;11&#x2F;30&#x2F;Array-Programming&#x2F;#归约" class="wikilink">归约</a>。其中 <code>torch.argmax(x, dim=-1)</code> 返回最大值下标，输出类型为 <code>torch.long</code>。该操作不可导，只用于评估准确率或贪心解码，不能接入训练损失。</p>
+<h1 id="数据加载"><a href="#数据加载" class="headerlink" title="数据加载"></a>数据加载</h1><h2 id="Dataset-与-DataLoader"><a href="#Dataset-与-DataLoader" class="headerlink" title="Dataset 与 DataLoader"></a>Dataset 与 DataLoader</h2><p>PyTorch 将数据读取拆为职责分离的两层。<code>Dataset</code> 负责按索引惰性返回单条样本：<code>__init__</code> 中只保存文件路径或索引偏移，磁盘读取、解码与随机增强推迟到 <code>__getitem__(idx)</code> 按需执行，避免一次性将全量数据载入内存。</p>
+<p><code>DataLoader</code> 包装 <code>Dataset</code>，统一接管抽样、组批与并发预取。训练与评估阶段对批次组装的要求不同：</p>
+<table>
+<thead>
+<tr>
+<th>配置项</th>
+<th>训练集推荐</th>
+<th>验证与测试集推荐</th>
+<th>原因</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>shuffle</code></td>
+<td><code>True</code></td>
+<td><code>False</code></td>
+<td>训练每轮打乱样本消除顺序偏置，评估保持固定顺序便于复现</td>
+</tr>
+<tr>
+<td><code>drop_last</code></td>
+<td><code>True</code>（存在 <code>BatchNorm</code> 时）</td>
+<td><code>False</code></td>
+<td>训练丢弃末尾残批，避免仅剩 <script type="math/tex">1</script> 个样本时 <a href="&#x2F;2026&#x2F;10&#x2F;27&#x2F;Normalization&#x2F;#BatchNorm" class="wikilink">BatchNorm</a> 计算方差报错，评估不可漏测样本</td>
+</tr>
+</tbody></table>
+<p>多进程预取参数 <code>num_workers &gt; 0</code> 会派生子进程提前准备下一批张量，掩盖 CPU 解码与 I&#x2F;O 耗时。</p>
+<p>若要将批张量异步传至 GPU，还需开启 <code>pin_memory=True</code>。GPU 的 DMA 引擎要求源内存具有固定的物理地址，但普通虚拟内存页可能被操作系统换出。驱动因此必须先在主机端同步拷贝到临时锁页缓冲再启动传输，阻塞主线程。将批张量固定在锁页内存后，配合 <code>.to(device, non_blocking=True)</code> 即可跳过这次拷贝，实现数据传输与计算重叠。</p>
+<h2 id="变长样本的动态补齐"><a href="#变长样本的动态补齐" class="headerlink" title="变长样本的动态补齐"></a>变长样本的动态补齐</h2><p><code>DataLoader</code> 默认用 <code>torch.stack</code> 将单条样本沿第 <code>0</code> 维堆叠成批，要求同批样本形状完全一致。面对长度各异的文本或时间序列，直接堆叠会报错。若按全数据集最长长度统一补齐，短样本批次又会浪费大量无效填充计算。</p>
+<p>标准做法是传入自定义 <code>collate_fn</code>，仅按<strong>当前批次的最大长度</strong> <script type="math/tex">L_{\max}</script> 动态补齐，同时生成布尔掩码标明有效位置：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">collate_fn</span>(<span class="params">batch: <span class="built_in">list</span>[<span class="built_in">tuple</span>[torch.Tensor, <span class="built_in">int</span>]]</span>) -&gt; <span class="built_in">tuple</span>[torch.Tensor, torch.Tensor, torch.Tensor]:</span><br><span class="line">    seqs, labels = <span class="built_in">zip</span>(*batch)</span><br><span class="line">    max_len = <span class="built_in">max</span>(<span class="built_in">len</span>(s) <span class="keyword">for</span> s <span class="keyword">in</span> seqs)</span><br><span class="line">    B = <span class="built_in">len</span>(seqs)</span><br><span class="line">    input_ids = torch.zeros((B, max_len), dtype=torch.long)     <span class="comment"># 补齐位保持 0</span></span><br><span class="line">    pad_mask = torch.zeros((B, max_len), dtype=torch.<span class="built_in">bool</span>)      <span class="comment"># 有效位标 True</span></span><br><span class="line">    <span class="keyword">for</span> i, s <span class="keyword">in</span> <span class="built_in">enumerate</span>(seqs):</span><br><span class="line">        input_ids[i, :<span class="built_in">len</span>(s)] = s</span><br><span class="line">        pad_mask[i, :<span class="built_in">len</span>(s)] = <span class="literal">True</span></span><br><span class="line">    <span class="keyword">return</span> input_ids, pad_mask, torch.tensor(labels, dtype=torch.long)</span><br></pre></td></tr></table></figure>
+
+<p><img src="/assets/pytorch-collate-padding.svg" alt="720"></p>
+<h1 id="训练"><a href="#训练" class="headerlink" title="训练"></a>训练</h1><h2 id="动态计算图"><a href="#动态计算图" class="headerlink" title="动态计算图"></a>动态计算图</h2><p>静态图框架需先编译固定的计算图再送入数据，难以在运行期按张量取值走 Python 条件分支。PyTorch 采用动态图机制（Define-by-Run，原理见 <a href="&#x2F;2026&#x2F;10&#x2F;26&#x2F;Backpropagation-Chain-Rule&#x2F;#自动微分" class="wikilink">自动微分</a>），允许在 <code>forward</code> 中直接使用原生 Python 控制流，代价是每步都有建图与调度开销。</p>
+<p>只要运算中任意输入张量带有 <code>requires_grad=True</code>，前向算子就在执行时实时建图并挂载反向函数 <code>grad_fn</code>。对标量损失调用 <code>loss.backward()</code> 后，引擎沿本次计算图逆序求导，将梯度<strong>累加</strong>到各叶子参数的 <code>.grad</code> 属性中，随后释放整张图。</p>
+<p><code>backward()</code> 默认累加而非覆盖梯度，是因为当同一参数被计算图的多个分支共享时，链式法则要求各分支传回的梯度相加。这一语义也顺带支撑了后文的梯度累积，代价是每次新迭代开始前必须显式清零旧梯度。</p>
+<p>反向求导依赖前向阶段留存的中间张量。以 <script type="math/tex">y = x^2</script> 为例，求导公式 <script type="math/tex">\frac{\mathrm{d}y}{\mathrm{d}x} = 2x</script> 需要读取前向时的原值 <script type="math/tex">x</script>。若在计算 <script type="math/tex">y</script> 之后、反向传播之前对 <script type="math/tex">x</script> 执行原地修改（如 <code>x.add_(1)</code> 或 <code>relu_()</code>），前向缓存已被覆写，反向传播便无法算出正确导数。PyTorch 为每个张量维护版本计数器，一旦检测到反向所需张量被原地改动，即抛出运行期报错。</p>
+<p>在无需追踪梯度或提取标量日志时，通过三个接口显式切断计算图：</p>
+<ul>
+<li><code>x.detach()</code>：返回共享底层内存、但脱离当前计算图的新张量，用于截断目标网络或历史状态的梯度回传。</li>
+<li><code>with torch.no_grad():</code>：在代码块内关闭计算图记录与中间激活缓存，用于验证推理或参数统计。</li>
+<li><code>loss.item()</code>：将单元素标量张量转为普通 Python 浮点数并脱离计算图。若直接写 <code>total_loss += loss</code> 累加张量，每一步的整张计算图都会被 Python 变量持续持有而无法释放，数个批次后即触发显存溢出。</li>
+</ul>
+<h2 id="参数更新"><a href="#参数更新" class="headerlink" title="参数更新"></a>参数更新</h2><p><code>Optimizer</code>（如 <code>torch.optim.AdamW</code>）在构造时接收 <code>model.parameters()</code> 引用列表，并在内部维护一阶、二阶矩等状态（优化算法见 <a href="&#x2F;2026&#x2F;10&#x2F;08&#x2F;Gradient-Descent&#x2F;" class="wikilink">Gradient-Descent</a>）。单步训练依次执行清空旧梯度、前向计算、计算损失、反向求导、梯度裁剪与参数更新。</p>
+<p>计算分类损失时，若先手动执行 <code>softmax</code> 再取对数，大数值易引发指数上溢，极小概率又会导致对数下溢。<code>nn.CrossEntropyLoss</code> 将两者融合并利用减去最大值的 LogSumExp 技巧保证数值稳定。因此它直接接收模型输出的未归一化 logits 与 <code>torch.long</code> 类别编号，切勿在输入前手动套用 <code>F.softmax</code>：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">criterion = nn.CrossEntropyLoss()</span><br><span class="line">optimizer = torch.optim.AdamW(model.parameters(), lr=<span class="number">3e-4</span>, weight_decay=<span class="number">0.01</span>)</span><br><span class="line"></span><br><span class="line">model.train()</span><br><span class="line"><span class="keyword">for</span> input_ids, pad_mask, labels <span class="keyword">in</span> train_loader:</span><br><span class="line">    input_ids, pad_mask, labels = input_ids.to(device), pad_mask.to(device), labels.to(device)</span><br><span class="line"></span><br><span class="line">    optimizer.zero_grad(set_to_none=<span class="literal">True</span>)               <span class="comment"># 置 None 比填 0 少一次显存写操作</span></span><br><span class="line">    logits = model(input_ids, pad_mask)                 <span class="comment"># (B, C)</span></span><br><span class="line">    loss = criterion(logits, labels)</span><br><span class="line">    loss.backward()                                     <span class="comment"># 梯度累加到各 param.grad</span></span><br><span class="line">    torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=<span class="number">1.0</span>)</span><br><span class="line">    optimizer.step()                                    <span class="comment"># 原地更新参数</span></span><br></pre></td></tr></table></figure>
+
+<p>当单卡显存放不下目标大批次时，可利用 <code>backward()</code> 的累加特性做<strong>梯度累积</strong>：每组开始前调用一次 <code>optimizer.zero_grad()</code>，组内逐批调用 <code>loss.backward()</code>，组末再调用 <code>optimizer.step()</code>。</p>
+<p>若一组包含 <script type="math/tex">K</script> 个等大批次，每批平均损失除以 <script type="math/tex">K</script> 再反传即可与单次大批次平均梯度等价。若组内批次大小不等，必须按各批样本数占整组总样本数的比例加权。即便损失权重正确，<a href="&#x2F;2026&#x2F;10&#x2F;27&#x2F;Normalization&#x2F;#BatchNorm" class="wikilink">BatchNorm</a> 仍按各小批分别统计均值与方差，结果未必等同于一次送入整个大批次。</p>
+<p>以 <script type="math/tex">50\,000</script> 个样本、批大小 <script type="math/tex">64</script> 为例，<code>DataLoader</code> 可取满 <script type="math/tex">781</script> 批，余 <script type="math/tex">16</script> 个样本。保留尾批共有 <script type="math/tex">782</script> 批，若每 <script type="math/tex">4</script> 批更新一次，前 <script type="math/tex">780</script> 批共更新 <script type="math/tex">195</script> 次，轮末剩下的两批分别含 <script type="math/tex">64</script> 个和 <script type="math/tex">16</script> 个样本。</p>
+<p>若直接把这两批的平均损失各除以 <script type="math/tex">2</script>，尾批中每个样本的梯度权重会变成上一批的 <script type="math/tex">4</script> 倍。正确做法是分别乘以 <script type="math/tex">64 / 80</script> 和 <script type="math/tex">16 / 80</script> 再反向传播，合做第 <script type="math/tex">196</script> 次更新。</p>
+<div class="html-card-embed">
+<div class="html-card-controls">
+<button class="html-card-reload" title="Reload" onclick="var i=this.closest('.html-card-embed').querySelector('iframe');i.src=i.src">↻</button>
+<button class="html-card-resize-up" title="Taller" onclick="var i=this.closest('.html-card-embed').querySelector('iframe');i.style.height=(parseInt(i.style.height||360)+80)+'px'">+</button>
+<button class="html-card-resize-down" title="Shorter" onclick="var i=this.closest('.html-card-embed').querySelector('iframe');i.style.height=Math.max(200,(parseInt(i.style.height||360)-80))+'px'">−</button>
+</div>
+<iframe src="/assets/dl-batch-epoch-card.html" style="width:100%;height:360px;border:0" loading="lazy"></iframe>
+</div>
+
+
+
+<div class="callout callout-warning">
+<div class="callout-title"><i class="fa-solid fa-triangle-exclamation callout-icon"></i><span class="callout-title-text">自动混合精度（AMP）下先还原梯度再裁剪</span></div>
+<div class="callout-content"><p>在支持 <code>bfloat16</code> 的 GPU 上，可用 <code>with torch.amp.autocast(&quot;cuda&quot;, dtype=torch.bfloat16):</code> 包裹前向传播与损失计算。部分激活以半精度保存，但 <a href="&#x2F;2026&#x2F;10&#x2F;30&#x2F;Model-Memory-Estimation&#x2F;#模型状态显存" class="wikilink">模型状态显存</a> 未必减少。</p>
+<p>使用动态范围较窄的 <code>float16</code> 时，通常配合 <code>GradScaler</code> 放大损失，以 <code>scaler.scale(loss).backward()</code> 代替普通反传。累积完成后，必须先调用 <code>scaler.unscale_(optimizer)</code> 再裁剪梯度，否则阈值作用在放大后的梯度上。最后调用 <code>scaler.step(optimizer)</code> 与 <code>scaler.update()</code>。</p>
+</div>
+</div>
+<h2 id="学习率调度"><a href="#学习率调度" class="headerlink" title="学习率调度"></a>学习率调度</h2><p><code>LRScheduler</code> 在构造时接收 <code>optimizer</code> 引用，不参与梯度计算，而在每次调用 <code>scheduler.step()</code> 时按预设曲线改写 <code>optimizer.param_groups[i][&quot;lr&quot;]</code>。</p>
+<p>组合线性预热与余弦衰减时，可用 <code>SequentialLR</code> 串联：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> torch.optim.lr_scheduler <span class="keyword">import</span> CosineAnnealingLR, LinearLR, SequentialLR</span><br><span class="line"></span><br><span class="line">warmup = LinearLR(optimizer, start_factor=<span class="number">1e-3</span>, end_factor=<span class="number">1.0</span>, total_iters=warmup_steps)</span><br><span class="line">decay = CosineAnnealingLR(optimizer, T_max=total_steps - warmup_steps, eta_min=<span class="number">1e-6</span>)</span><br><span class="line">scheduler = SequentialLR(optimizer, schedulers=[warmup, decay], milestones=[warmup_steps])</span><br></pre></td></tr></table></figure>
+
+
+
+<div class="callout callout-warning">
+<div class="callout-title"><i class="fa-solid fa-triangle-exclamation callout-icon"></i><span class="callout-title-text">调度步数按参数更新次数计算</span></div>
+<div class="callout-content"><p>若每次参数更新后调用一次 <code>scheduler.step()</code>，不能把 <code>epochs</code> 当成 <code>total_steps</code>，否则学习率会过早衰减。每轮末尾不足 <script type="math/tex">K</script> 批也更新一次时，计划总步数为 <code>epochs * math.ceil(len(train_loader) / K)</code>。上例每轮调度 <script type="math/tex">196</script> 次，而非 <script type="math/tex">782</script> 次。</p>
+</div>
+</div>
+<h1 id="评估"><a href="#评估" class="headerlink" title="评估"></a>评估</h1><p>验证与测试阶段需要同时切换两个相互独立的开关。<code>model.eval()</code> 沿模块树递归把所有节点的 <code>self.training</code> 置为 <code>False</code>，使 <code>Dropout</code> 停止随机丢弃、<code>BatchNorm</code> 改用训练期累积的全局统计量，但<strong>不会关闭自动求导</strong>。<code>torch.inference_mode()</code>（或 <code>torch.no_grad()</code>）则关闭计算图构建与中间激活缓存，但<strong>不会切换模块训练态</strong>。</p>
+<p>评估函数同时开启这两个开关，按各批样本数加权累计损失以兼容末尾残批，并在结束前切回 <code>model.train()</code>：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@torch.inference_mode()</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">evaluate</span>(<span class="params">model: nn.Module, loader: DataLoader, criterion: nn.Module, device: torch.device</span>) -&gt; <span class="built_in">tuple</span>[<span class="built_in">float</span>, <span class="built_in">float</span>]:</span><br><span class="line">    model.<span class="built_in">eval</span>()</span><br><span class="line">    total_loss, correct, total = <span class="number">0.0</span>, <span class="number">0</span>, <span class="number">0</span></span><br><span class="line">    <span class="keyword">for</span> input_ids, pad_mask, labels <span class="keyword">in</span> loader:</span><br><span class="line">        input_ids, pad_mask, labels = input_ids.to(device), pad_mask.to(device), labels.to(device)</span><br><span class="line">        logits = model(input_ids, pad_mask)</span><br><span class="line">        batch_size = labels.size(<span class="number">0</span>)</span><br><span class="line">        total_loss += criterion(logits, labels).item() * batch_size</span><br><span class="line">        correct += (logits.argmax(dim=-<span class="number">1</span>) == labels).<span class="built_in">sum</span>().item()</span><br><span class="line">        total += batch_size</span><br><span class="line">    model.train()                                       <span class="comment"># 恢复训练态，防止后续训练静默失效</span></span><br><span class="line">    <span class="keyword">return</span> total_loss / total, correct / total</span><br></pre></td></tr></table></figure>
+
+<p>测试集只在全部训练与超参数选择结束后加载最佳权重调用一次，避免测试指标泄漏进调参决策。</p>
+<div class="callout callout-note">
+<div class="callout-title"><i class="fa-solid fa-pencil callout-icon"></i><span class="callout-title-text">inference_mode() 与 no_grad() 的区别</span></div>
+<div class="callout-content"><p>纯评估或部署推理优先使用 <code>torch.inference_mode()</code>。它在关闭自动求导之外还跳过视图追踪与版本计数，CPU 调度开销更低。但内部生成的张量离开作用域后不能直接参与求导或原地修改。若无梯度阶段只是为了提取特征、后续仍需接入可训练层求导，应改用 <code>torch.no_grad()</code> 或先 <code>.clone()</code> 复制。</p>
+</div>
+</div>
+<h1 id="保存与加载"><a href="#保存与加载" class="headerlink" title="保存与加载"></a>保存与加载</h1><p>直接序列化整个模型对象 <code>torch.save(model, path)</code> 会通过 <code>pickle</code> 将权重与源码文件路径及类名强绑定，目录重构后即无法加载。标准做法是保存纯张量字典 <code>state_dict()</code>，它完整收录模块树中的 <code>_parameters</code> 与 <code>_buffers</code>。</p>
+<p>按使用目的分为两类存档：</p>
+<ul>
+<li><strong>仅部署推理</strong>：只保存 <code>model.state_dict()</code>。加载时先实例化同结构模型，通过 <code>map_location</code> 解耦保存与加载的物理设备，并开启 <code>weights_only=True</code> 防范反序列化安全风险。</li>
+<li><strong>断点续训（Checkpoint）</strong>：同步保存 <code>optimizer.state_dict()</code>、<code>scheduler.state_dict()</code> 与当前 <code>epoch</code>。若只加载模型权重，恢复训练时 AdamW 的一阶与二阶动量归零，会引发步幅失配与损失震荡。</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 保存断点续训检查点</span></span><br><span class="line">torch.save(&#123;</span><br><span class="line">    <span class="string">&quot;epoch&quot;</span>: epoch,</span><br><span class="line">    <span class="string">&quot;model&quot;</span>: model.state_dict(),</span><br><span class="line">    <span class="string">&quot;optimizer&quot;</span>: optimizer.state_dict(),</span><br><span class="line">    <span class="string">&quot;scheduler&quot;</span>: scheduler.state_dict(),</span><br><span class="line">&#125;, <span class="string">&quot;checkpoint.pt&quot;</span>)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 仅加载推理权重（解耦硬件设备）</span></span><br><span class="line">state = torch.load(<span class="string">&quot;weights.pt&quot;</span>, map_location=device, weights_only=<span class="literal">True</span>)</span><br><span class="line">model.load_state_dict(state)</span><br></pre></td></tr></table></figure>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://eliano64.github.io">Eliano</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://eliano64.github.io/2026/12/03/PyTorch/">https://eliano64.github.io/2026/12/03/PyTorch/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://eliano64.github.io" target="_blank">Elian's blog page</a>！</span></div></div><div class="tag_share"><div class="post-share"><div class="social-share" data-image="https://avatars.githubusercontent.com/u/149126004?v=4" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related" href="/2026/11/30/Array-Programming/" title="Array Programming"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">Array Programming</div></div><div class="info-2"><div class="info-item-1">数组编程对大尺度数值数组执行逐元素变换，最直接的做法是编写显式 for 循环遍历每个坐标下标。但在解释型语言中，每轮迭代都要承担类型检查与循环控制的解释开销。在具备向量指令（SIMD）或 GPU 并行架构的硬件上，逐次标量访问也难以充分利用连续内存带宽与大规模数据并行能力。 数组编程（Array Programming） 将多维数组作为基本运算单元，用整组数组算子替代针对坐标下标的显式循环。编写数值与算法代码时，核心思维不再是逐步调度循环计数器，而是识别输入与输出的下标对应关系。将整段循环映射为等价的数组算子后，即可交由底层一次性完成连续访存与并行执行。 1234567// x 为长度为 n 的一维数组// 标量循环：每次迭代均伴随索引与控制流开销for i = 0 to n - 1:    y[i] = 2 * x[i] + 1// 数组表达式：等价的整组逐元素运算y = 2 * x + 1  按底层的计算与访存模式，核心数组操作可正交划分为四类：    算子类别 替代的循环模式 下标关系 典型运算    逐元素运算 按相同坐标独立计算或分支选择 C_{i,j} =...</div></div></div></a><a class="pagination-related" href="/2026/12/06/Large-Language-Models/" title="Large Language Models"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">Large Language Models</div></div><div class="info-2"><div class="info-item-1">Decoder-Only 架构主流生成式大语言模型（Large Language Model, LLM） 是在海量文本上训练的大规模自回归语言模型。它们普遍沿用 GPT（Generative Pre-trained Transformer） 开创的 Decoder-Only Transformer 路线，将各类自然语言任务统一归约为单条信息元（Token）序列的逐信息元条件续写。 三种架构路线原始 Transformer...</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/2026/10/26/Activation-Function-Comparison/" title="Activation Function Comparison"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-10-26</div><div class="info-item-2">Activation Function Comparison</div></div><div class="info-2"><div class="info-item-1">激活函数仿射层的线性输出称为预激活，激活函数把预激活映射为下一层的非线性输入。对单层神经元，设输入向量 \boldsymbol{x} 各分量为 x_i，权重向量 \boldsymbol{w} 对应分量为 w_i，偏置为 b，预激活 z 与输出激活 a 写为： z = \sum_i w_i x_i + b = \boldsymbol{w}^{\top}\boldsymbol{x} + b, \qquad a = \sigma(z) 若去掉 \sigma，任意多层仿射变换相乘展开后仍然等价于单次仿射映射，堆叠深度不增加任何非线性表达能力（推导见 为什么不能只堆线性变换）。 神经网络不直接把线性映射改成多项式（如 x \mapsto W x^2 + b），而是将矩阵乘与逐点非线性分开：一方面连续幂次映射会使激活尺度呈指数失控（如平方映射连叠 L 层得 x^{2^L}），另一方面矩阵乘法拥有成熟硬件内核、外积梯度形态极简单。反向传播沿路径连乘各层雅可比矩阵，其中既含权重缩放也含激活函数导数...</div></div></div></a><a class="pagination-related" href="/2026/11/30/Array-Programming/" title="Array Programming"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-11-30</div><div class="info-item-2">Array Programming</div></div><div class="info-2"><div class="info-item-1">数组编程对大尺度数值数组执行逐元素变换，最直接的做法是编写显式 for 循环遍历每个坐标下标。但在解释型语言中，每轮迭代都要承担类型检查与循环控制的解释开销。在具备向量指令（SIMD）或 GPU 并行架构的硬件上，逐次标量访问也难以充分利用连续内存带宽与大规模数据并行能力。 数组编程（Array Programming） 将多维数组作为基本运算单元，用整组数组算子替代针对坐标下标的显式循环。编写数值与算法代码时，核心思维不再是逐步调度循环计数器，而是识别输入与输出的下标对应关系。将整段循环映射为等价的数组算子后，即可交由底层一次性完成连续访存与并行执行。 1234567// x 为长度为 n 的一维数组// 标量循环：每次迭代均伴随索引与控制流开销for i = 0 to n - 1:    y[i] = 2 * x[i] + 1// 数组表达式：等价的整组逐元素运算y = 2 * x + 1  按底层的计算与访存模式，核心数组操作可正交划分为四类：    算子类别 替代的循环模式 下标关系 典型运算    逐元素运算 按相同坐标独立计算或分支选择 C_{i,j} =...</div></div></div></a><a class="pagination-related" href="/2026/10/26/Backpropagation-Chain-Rule/" title="Backpropagation Chain Rule"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-10-26</div><div class="info-item-2">Backpropagation Chain Rule</div></div><div class="info-2"><div class="info-item-1">计算复杂度反向传播（Backpropagation） 沿计算图从标量损失出发逆序遍历，利用链式法则一次前向加一次反向即可算出网络中全部参数的梯度。设模型总参数数为 P（例如 20 万），若用数值差分逐参数扰动求导，前向差分需 P+1 次前向、中心差分需 2P 次前向；反向传播复用共享中间结果，计算量不随参数量呈平方级膨胀。 符号约定设 L 为标量损失，l 为网络层序号，\mathbf{Z}^{(l)}、\mathbf{A}^{(l)} 分别为第 l 层的预激活矩阵与激活矩阵，\mathbf{W}^{(l)}、\boldsymbol{b}^{(l)} 分别为该层的权重矩阵与偏置列向量，\sigma 为逐元素激活函数。下文记梯度张量 \mathrm{d}\mathbf{A}^{(l)} := \partial L/\partial \mathbf{A}^{(l)}、\mathrm{d}\mathbf{Z}^{(l)} := \partial L/\partial \mathbf{Z}^{(l)}、\mathrm{d}\mathbf{W}^{(l)} := \partial...</div></div></div></a><a class="pagination-related" href="/2026/10/26/From-Perceptron-To-MLP/" title="From Perceptron To MLP"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-10-26</div><div class="info-item-2">From Perceptron To MLP</div></div><div class="info-2"><div class="info-item-1">感知机模型结构感知机（Perceptron） 是最基础的线性二分类单元：对输入特征做加权求和加偏置得到预激活 z，再经阶跃阈值函数输出 0 或 1。设输入维数为 n，输入特征向量为 \boldsymbol{x}=(x_1,\dots,x_n)^{\top}，权重向量为 \boldsymbol{w}=(w_1,\dots,w_n)^{\top}，偏置为 b，输出为 a： z = \sum_{i=1}^{n} w_i x_i + b = \boldsymbol{w}^{\top}\boldsymbol{x} + b, \qquad a = \operatorname{step}(z) = \begin{cases} 1, & z \ge 0 \\ 0, & z < 0 \end{cases} 方程 \boldsymbol{w}^{\top}\boldsymbol{x} + b = 0 在输入空间定义了一个超平面（二维平面下即一条直线），将空间切为 z \ge 0 与 z < 0...</div></div></div></a><a class="pagination-related" href="/2026/10/30/Model-Memory-Estimation/" title="Model Memory Estimation"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-10-30</div><div class="info-item-2">Model Memory Estimation</div></div><div class="info-2"><div class="info-item-1">显存占用的计算模型运行时的张量显存占用取决于三条规律：单个张量的大小等于元素个数乘以单元素字节数，张量是否占用显存取决于它是否已分配且尚未释放，显存峰值取决于同一时刻有哪些张量同时驻留。 暂不计存储共享、缓存分配器与非张量开销，时刻 t 的张量总显存为： M(t) = \sum_{i \in S(t)} n_i b_i 其中 S(t) 为时刻 t 仍驻留显存的张量集合，n_i 为第 i 个张量的元素个数，b_i 为单元素字节数。整个运行过程的张量显存峰值为： M_{\text{peak}} = \max_t M(t) 一切显存优化最终都作用于上述三个量：减少 n_i、降低 b_i、缩短存活区间以缩小 S(t)、错开大张量的驻留时段，或将张量卸载至其他设备。 参数量计算模型的总参数量 \Phi 等于网络中所有独立可学习张量的元素总数。同一个参数张量无论在前向传播中被复用多少次，都只计入一次。 对带偏置的线性层 \mathbf{Y} = \mathbf{XW} + \boldsymbol{b}，设输入维数为 D_{\text{in}}、输出维数为...</div></div></div></a><a class="pagination-related" href="/2026/10/27/Normalization/" title="Normalization"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-10-27</div><div class="info-item-2">Normalization</div></div><div class="info-2"><div class="info-item-1">权重初始化的局限权重初始化可以通过设定权重方差维持各层前向激活与反向梯度的尺度稳定。但初始化只作用于训练起点，一旦开始梯度下降，各层权重不断更新，初始化时维持的方差平衡随即被打破。若每层将激活方差持续放大或缩小，经过多层连乘后，前向数值会指数级膨胀或坍缩，使激活函数落入饱和区，并在 反向传播 时诱发梯度爆炸或梯度消失。 一个直观的方法是在每次更新后对权重做 L2 归一化 \boldsymbol{w} \leftarrow \boldsymbol{w} / \|\boldsymbol{w}\|_2，维持 \sum_{i=1}^{D} w_i^2 = 1。但对单层线性变换 z = \sum_{i=1}^{D} w_i x_i + b，等式 \operatorname{Var}(z) = \sum_{i=1}^{D} w_i^2 依赖两个前提：  每个输入特征的方差均为...</div></div></div></a></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="https://avatars.githubusercontent.com/u/149126004?v=4" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Eliano</div><div class="author-info-description"></div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">322</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">11</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/Eliano64"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%BC%A0%E9%87%8F"><span class="toc-text">张量</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%BF%90%E8%A1%8C%E6%97%B6%E5%B1%9E%E6%80%A7"><span class="toc-text">运行时属性</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A7%86%E5%9B%BE%E6%9C%BA%E5%88%B6"><span class="toc-text">视图机制</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%A8%A1%E5%9D%97%E7%B3%BB%E7%BB%9F"><span class="toc-text">模块系统</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8A%B6%E6%80%81%E6%A0%91"><span class="toc-text">状态树</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B1%82%E7%B1%BB%E4%B8%8E%E5%87%BD%E6%95%B0%E5%BC%8F%E6%8E%A5%E5%8F%A3"><span class="toc-text">层类与函数式接口</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%BC%A0%E9%87%8F%E5%8C%96%E8%AE%A1%E7%AE%97"><span class="toc-text">张量化计算</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AE%97%E5%AD%90%E7%9A%84-dim-%E5%8F%82%E6%95%B0%E8%AF%AD%E4%B9%89"><span class="toc-text">算子的 dim 参数语义</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E6%95%B0%E6%8D%AE%E5%8A%A0%E8%BD%BD"><span class="toc-text">数据加载</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#Dataset-%E4%B8%8E-DataLoader"><span class="toc-text">Dataset 与 DataLoader</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%98%E9%95%BF%E6%A0%B7%E6%9C%AC%E7%9A%84%E5%8A%A8%E6%80%81%E8%A1%A5%E9%BD%90"><span class="toc-text">变长样本的动态补齐</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AE%AD%E7%BB%83"><span class="toc-text">训练</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8A%A8%E6%80%81%E8%AE%A1%E7%AE%97%E5%9B%BE"><span class="toc-text">动态计算图</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%82%E6%95%B0%E6%9B%B4%E6%96%B0"><span class="toc-text">参数更新</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AD%A6%E4%B9%A0%E7%8E%87%E8%B0%83%E5%BA%A6"><span class="toc-text">学习率调度</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E8%AF%84%E4%BC%B0"><span class="toc-text">评估</span></a></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E4%BF%9D%E5%AD%98%E4%B8%8E%E5%8A%A0%E8%BD%BD"><span class="toc-text">保存与加载</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/20/Number-In-LLM/" title="Number In LLM">Number In LLM</a><time datetime="2026-12-20T14:05:00.000Z" title="发表于 2026-12-20 22:05:00">2026-12-20</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/17/LoRA/" title="LoRA">LoRA</a><time datetime="2026-12-17T05:20:00.000Z" title="发表于 2026-12-17 13:20:00">2026-12-17</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/06/Large-Language-Models/" title="Large Language Models">Large Language Models</a><time datetime="2026-12-06T09:15:00.000Z" title="发表于 2026-12-06 17:15:00">2026-12-06</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/03/PyTorch/" title="PyTorch">PyTorch</a><time datetime="2026-12-03T07:05:00.000Z" title="发表于 2026-12-03 15:05:00">2026-12-03</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/30/Array-Programming/" title="Array Programming">Array Programming</a><time datetime="2026-11-30T02:50:00.000Z" title="发表于 2026-11-30 10:50:00">2026-11-30</time></div></div></div></div><div class="card-widget card-recently-updated"><div class="item-headline"><i class="fas fa-pen"></i><span>最近修改</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/06/Large-Language-Models/" title="Large Language Models">Large Language Models</a><time datetime="2026-12-21T10:20:26.667Z" title="更新于 2026-12-21 18:20:26">2026-12-21</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/03/PyTorch/" title="PyTorch">PyTorch</a><time datetime="2026-12-21T09:37:21.238Z" title="更新于 2026-12-21 17:37:21">2026-12-21</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/30/Array-Programming/" title="Array Programming">Array Programming</a><time datetime="2026-12-21T08:32:09.628Z" title="更新于 2026-12-21 16:32:09">2026-12-21</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/09/Position-Encoding/" title="Position Encoding">Position Encoding</a><time datetime="2026-12-21T08:06:22.547Z" title="更新于 2026-12-21 16:06:22">2026-12-21</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/10/Multi-Head-Attention/" title="Multi Head Attention">Multi Head Attention</a><time datetime="2026-12-21T08:06:22.542Z" title="更新于 2026-12-21 16:06:22">2026-12-21</time></div></div></div></div></div></div></main><footer id="footer"><div id="footer-wrap"><div class="copyright">&copy;2025 - 2026 By Eliano</div><div class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.3.5</a></div><div class="footer_custom_text">All Rights Reserved.</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.3.5"></script><script src="/js/main.js?v=5.3.5"></script><div class="js-pjax"><script>(() => {
+  const loadMathjax = () => {
+    if (!window.MathJax) {
+      window.MathJax = {
+        tex: {
+          inlineMath: [['$', '$'], ['\\(', '\\)']],
+          tags: 'none',
+        },
+        chtml: {
+          scale: 1.1
+        },
+        options: {
+          enableMenu: true,
+          renderActions: {
+            findScript: [10, doc => {
+              for (const node of document.querySelectorAll('script[type^="math/tex"]')) {
+                const display = !!node.type.match(/; *mode=display/)
+                const math = new doc.options.MathItem(node.textContent, doc.inputJax[0], display)
+                const text = document.createTextNode('')
+                node.parentNode.replaceChild(text, node)
+                math.start = {node: text, delim: '', n: 0}
+                math.end = {node: text, delim: '', n: 0}
+                doc.math.push(math)
+              }
+            }, '']
+          }
+        }
+      }
+
+      const script = document.createElement('script')
+      script.src = 'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.min.js'
+      script.id = 'MathJax-script'
+      script.async = true
+      document.head.appendChild(script)
+    } else {
+      MathJax.startup.document.state(0)
+      MathJax.texReset()
+      MathJax.typesetPromise()
+    }
+  }
+
+  btf.addGlobalFn('encrypt', loadMathjax, 'mathjax')
+  window.pjax ? loadMathjax() : window.addEventListener('load', loadMathjax)
+})()</script><script>(() => {
+  const runMermaid = ele => {
+    window.loadMermaid = true
+    const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'default'
+
+    ele.forEach((item, index) => {
+      const mermaidSrc = item.firstElementChild
+      const mermaidThemeConfig = `%%{init:{ 'theme':'${theme}'}}%%\n`
+      const mermaidID = `mermaid-${index}`
+      const mermaidDefinition = mermaidThemeConfig + mermaidSrc.textContent
+
+      const renderFn = mermaid.render(mermaidID, mermaidDefinition)
+      const renderMermaid = svg => {
+        mermaidSrc.insertAdjacentHTML('afterend', svg)
+      }
+
+      // mermaid v9 and v10 compatibility
+      typeof renderFn === 'string' ? renderMermaid(renderFn) : renderFn.then(({ svg }) => renderMermaid(svg))
+    })
+  }
+
+  const codeToMermaid = () => {
+    const codeMermaidEle = document.querySelectorAll('pre > code.mermaid')
+    if (codeMermaidEle.length === 0) return
+
+    codeMermaidEle.forEach(ele => {
+      const preEle = document.createElement('pre')
+      preEle.className = 'mermaid-src'
+      preEle.hidden = true
+      preEle.textContent = ele.textContent
+      const newEle = document.createElement('div')
+      newEle.className = 'mermaid-wrap'
+      newEle.appendChild(preEle)
+      ele.parentNode.replaceWith(newEle)
+    })
+  }
+
+  const loadMermaid = () => {
+    if (false) codeToMermaid()
+    const $mermaid = document.querySelectorAll('#article-container .mermaid-wrap')
+    if ($mermaid.length === 0) return
+
+    const runMermaidFn = () => runMermaid($mermaid)
+    btf.addGlobalFn('themeChange', runMermaidFn, 'mermaid')
+    window.loadMermaid ? runMermaidFn() : btf.getScript('https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js').then(runMermaidFn)
+  }
+
+  btf.addGlobalFn('encrypt', loadMermaid, 'mermaid')
+  window.pjax ? loadMermaid() : document.addEventListener('DOMContentLoaded', loadMermaid)
+})()</script></div><script defer="defer" id="fluttering_ribbon" mobile="true" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/dist/canvas-fluttering-ribbon.min.js"></script><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/dist/activate-power-mode.min.js"></script><script>POWERMODE.colorful = true;
+POWERMODE.shake = true;
+POWERMODE.mobile = false;
+document.body.addEventListener('input', POWERMODE);
+</script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><span id="loading-status"></span><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="search-wrap"><div id="local-search-input"><div class="local-search-box"><input class="local-search-box--input" placeholder="搜索文章..." type="text"/></div></div><hr/><div id="local-search-results"></div><div id="local-search-stats-wrap"></div></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.3.5"></script></div></div><script>window.__LOCAL_HTML_CARD_LINKS__={"2024-xv6-labs-2":"/2025/07/21/2024-xv6-labs-2/","2024-xv6-Labs-2":"/2025/07/21/2024-xv6-labs-2/","0-1-Knapsack-DP":"/2025/09/26/0-1-Knapsack-DP/","2024-xv6-Labs-1":"/2025/07/14/2024-xv6-Labs-1/","ARP":"/2026/07/08/ARP/","Adapter":"/2025/10/18/Adapter/","AOE-Network-And-Critical-Path":"/2026/06/28/AOE-Network-And-Critical-Path/","Activation-Function-Comparison":"/2026/10/26/Activation-Function-Comparison/","Adjacency-List":"/2026/06/28/Adjacency-List/","Agorithm-Basic-Concepts":"/2026/06/27/Agorithm-Basic-Concepts/","Application-Models":"/2026/07/10/Application-Models/","Analytic-Geometry-Of-Space":"/2026/08/24/Analytic-Geometry-Of-Space/","Adjacency-Matrix":"/2026/06/28/Adjacency-Matrix/","Antiderivative-And-Riemann-Integral":"/2026/08/18/Antiderivative-And-Riemann-Integral/","Arithmetic-Unit-Basics":"/2026/06/30/Arithmetic-Unit-Basics/","Array-Storage":"/2026/06/27/Array-Storage/","Attention-In-Transformer":"/2026/11/09/Attention-In-Transformer/","Array-Programming":"/2026/11/30/Array-Programming/","B-Tree-And-B-Plus-Tree":"/2026/06/29/B-Tree-And-B-Plus-Tree/","Backpropagation-Chain-Rule":"/2026/10/26/Backpropagation-Chain-Rule/","Attention":"/2026/10/27/Attention/","Backtracking":"/2026/06/24/Backtracking/","Best-Time-To-Buy-And-Sell-Stock":"/2025/10/12/Best-Time-To-Buy-And-Sell-Stock/","Big-Picture-For-Computer-Network":"/2026/08/20/Big-Picture-For-Computer-Network/","Balanced-Binary":"/2026/06/29/Balanced-Binary/","Big-Integer-Arithmetic":"/2026/09/15/Big-Integer-Arithmetic/","Big-Picture-For-IO":"/2026/08/15/Big-Picture-For-IO/","Binary-Tree-Storage":"/2026/06/27/Binary-Tree-Storage/","Binary-Search-Tree":"/2026/06/29/Binary-Search-Tree/","Binary-Constraint-Matching":"/2025/11/12/Binary-Constraint-Matching/","Binary-Tree-Traversal":"/2026/06/27/Binary-Tree-Traversal/","Binary-Tree":"/2026/06/27/Binary-Tree/","Boyer-Moore-Majority-Vote":"/2026/09/15/Boyer-Moore-Majority-Vote/","Bridge":"/2025/10/18/Bridge/","Buffer-Pool-Project-Study":"/2025/08/04/Buffer-Pool-Project-Study/","Builder":"/2025/10/12/Builder/","Bus-Overview":"/2026/07/03/Bus-Overview/","Bus-Performance":"/2026/07/03/Bus-Performance/","C-And-Cpp-Compilation":"/2026/06/24/C-And-Cpp-Compilation/","CISC-And-RISC":"/2026/07/02/CISC-And-RISC/","Bus-Timing":"/2026/07/03/Bus-Timing/","CDMA-Code-Division-Multiplexing":"/2026/07/07/CDMA-Code-Division-Multiplexing/","CNN":"/2026/10/27/CNN/","CPU-Datapath":"/2026/07/02/CPU-Datapath/","CPU-Multiprocessor-And-Hardware-Multithreading":"/2026/07/03/CPU-Multiprocessor-And-Hardware-Multithreading/","CPU-Pipeline":"/2026/07/03/CPU-Pipeline/","CPU-Scheduling-Metrics":"/2026/07/04/CPU-Scheduling-Metrics/","CPU-Structure":"/2026/07/10/CPU-Structure/","CPU-Scheduling":"/2026/07/04/CPU-Scheduling/","Cesaro-Mean-Theorem":"/2026/08/25/Cesaro-Mean-Theorem/","Cache-Memory":"/2026/07/01/Cache-Memory/","Circular-Linked-List":"/2026/06/27/Circular-Linked-List/","Chain-Of-Responsibility":"/2025/11/08/Chain-Of-Responsibility/","Cigarette-Smokers-Problem":"/2026/07/06/Cigarette-Smokers-Problem/","CPU-Modes":"/2026/07/10/CPU-Modes/","Channel-Capacity-Nyquist-Shannon":"/2026/07/07/Channel-Capacity-Nyquist-Shannon/","Closest-Equal-Element-Queries":"/2025/11/01/Closest-Equal-Element-Queries/","Circular-Queue":"/2026/06/27/Circular-Queue/","Combinatorial-Thinking-In-Data-Structures":"/2026/06/30/Combinatorial-Thinking-In-Data-Structures/","Command":"/2025/11/08/Command/","Complete-Graph":"/2026/06/28/Complete-Graph/","Common-Trigonometric-Identities":"/2026/08/18/Common-Trigonometric-Identities/","Composite":"/2025/10/25/Composite/","Computer-Network-Overview":"/2026/07/06/Computer-Network-Overview/","Computer-System-Overview":"/2026/06/30/Computer-System-Overview/","Contiguous-Memory-Allocation":"/2026/07/01/Contiguous-Memory-Allocation/","DHCP":"/2026/07/08/DHCP/","DAG-And-AOV-Network":"/2026/06/28/DAG-And-AOV-Network/","Counting-Sort":"/2026/06/29/Counting-Sort/","Data-And-Data-Elements":"/2026/06/27/Data-And-Data-Elements/","Data-Link-Layer-Functions":"/2026/07/07/Data-Link-Layer-Functions/","Data-Preprocessing":"/2026/10/08/Data-Preprocessing/","Data-Structure-Three-Elements":"/2026/06/27/Data-Structure-Three-Elements/","Data-Type-And-ADT":"/2026/06/27/Data-Type-And-ADT/","Deadlock-Basics-And-Necessary-Conditions":"/2026/07/06/Deadlock-Basics-And-Necessary-Conditions/","Deadlock-Handling-Strategies":"/2026/07/06/Deadlock-Handling-Strategies/","Decision-Tree":"/2026/10/09/Decision-Tree/","Decorator":"/2025/10/25/Decorator/","Decoder-Workflow":"/2026/11/10/Decoder-Workflow/","Deque":"/2026/06/27/Deque/","Difference-Array":"/2025/09/26/Difference-Array/","Device-Independence":"/2026/07/03/Device-Independence/","Differential-Equations":"/2026/08/18/Differential-Equations/","Dining-Philosophers-Problem":"/2026/07/06/Dining-Philosophers-Problem/","Directory":"/2026/07/03/Directory/","Disk-Management":"/2026/07/03/Disk-Management/","Domain-Name-System":"/2026/07/10/Domain-Name-System/","Doubly-Linked-List":"/2026/06/27/Doubly-Linked-List/","Docker":"/2025/09/26/Docker/","Distribution-And-Numerical-Characteristics":"/2026/09/05/Distribution-And-Numerical-Characteristics/","Encoder-Decoder-And-Seq2Seq":"/2026/10/27/Encoder-Decoder-And-Seq2Seq/","Email-System":"/2026/07/10/Email-System/","Encoder-Workflow":"/2026/11/10/Encoder-Workflow/","Dynamic-Programming":"/2026/06/24/Dynamic-Programming/","Encoding-And-Modulation":"/2026/07/07/Encoding-And-Modulation/","Ensemble-Learning":"/2026/10/09/Ensemble-Learning/","Error-Control-Coding":"/2026/07/07/Error-Control-Coding/","Exchange-Sorts":"/2026/06/29/Exchange-Sorts/","Expression-Evaluation-With-Stack":"/2026/06/27/Expression-Evaluation-With-Stack/","Exception-And-Interrupt":"/2026/07/03/Exception-And-Interrupt/","Ethernet":"/2026/07/07/Ethernet/","Facade":"/2025/10/25/Facade/","File-System":"/2026/07/03/File-System/","File-Transfer-Protocol":"/2026/07/10/File-Transfer-Protocol/","External-Storage":"/2026/07/03/External-Storage/","Flyweight":"/2025/10/31/Flyweight/","Floating-Point-Numbers":"/2026/06/30/Floating-Point-Numbers/","Flow-Control":"/2026/07/07/Flow-Control/","File":"/2026/07/03/File/","From-Perceptron-To-MLP":"/2026/10/26/From-Perceptron-To-MLP/","Function-Calls-And-Stack-Frames":"/2026/07/02/Function-Calls-And-Stack-Frames/","Geometric-Properties-Of-Functions":"/2026/07/20/Geometric-Properties-Of-Functions/","Function-Limits-And-Continuity":"/2026/07/18/Function-Limits-And-Continuity/","Git-Commands":"/2026/06/24/Git-Commands/","Graph-Connectivity-And-Components":"/2026/06/28/Graph-Connectivity-And-Components/","Gradient-Descent":"/2026/10/08/Gradient-Descent/","Graph-Definition":"/2026/06/28/Graph-Definition/","Graph-Basic-Operations":"/2026/06/28/Graph-Basic-Operations/","Graph-Degree":"/2026/06/28/Graph-Degree/","Graph-Path-And-Distance":"/2026/06/28/Graph-Path-And-Distance/","Graph-Subgraph":"/2026/06/28/Graph-Subgraph/","Graph-Relation-Concepts-Table":"/2026/06/28/Graph-Relation-Concepts-Table/","Graphs-Of-Functions":"/2026/07/26/Graphs-Of-Functions/","Graph-Traversal":"/2026/06/28/Graph-Traversal/","Hardwired-Control-Unit":"/2026/07/02/Hardwired-Control-Unit/","HTTP":"/2026/09/15/HTTP/","Hash-Table":"/2026/06/29/Hash-Table/","How-To-Calculate-Determinants":"/2026/08/30/How-To-Calculate-Determinants/","Higher-Order-Derivatives":"/2026/07/18/Higher-Order-Derivatives/","How-To-Calculate-Integrals":"/2026/08/09/How-To-Calculate-Integrals/","How-To-Calculate-SCC":"/2026/06/28/How-To-Calculate-SCC/","Huffman-Tree":"/2026/06/27/Huffman-Tree/","Hungarian-Algorithm":"/2026/06/24/Hungarian-Algorithm/","ICMP":"/2026/07/08/ICMP/","IO-API":"/2026/08/13/IO-API/","IO-Control-Methods":"/2026/07/03/IO-Control-Methods/","IO-Device-And-Controllers":"/2026/07/03/IO-Device-And-Controllers/","IO-Software-Hierarchy":"/2026/07/03/IO-Software-Hierarchy/","IP-Forwarding":"/2026/07/08/IP-Forwarding/","IP-Multicast":"/2026/07/08/IP-Multicast/","IPC":"/2026/07/04/IPC/","IPv4-Addressing":"/2026/07/08/IPv4-Addressing/","IPv4-Datagram":"/2026/07/08/IPv4-Datagram/","IPv6":"/2026/07/08/IPv6/","Implementation-Of-Memory-With-RAM":"/2026/06/30/Implementation-Of-Memory-With-RAM/","Improper-Integral":"/2026/07/26/Improper-Integral/","Infinite-Series":"/2026/08/25/Infinite-Series/","Insertion-Sorts":"/2026/06/29/Insertion-Sorts/","Instruction-Addressing-Modes":"/2026/07/02/Instruction-Addressing-Modes/","Instruction-System-Basics":"/2026/07/02/Instruction-System-Basics/","Instruction-Cycle":"/2026/07/10/Instruction-Cycle/","Iterator":"/2025/11/08/Iterator/","Inverse-Matrix":"/2026/09/07/Inverse-Matrix/","JWT":"/2025/11/14/JWT/","K-Way-Merge":"/2026/06/29/K-Way-Merge/","Josephus-Problem":"/2026/09/15/Josephus-Problem/","KMP":"/2026/06/27/KMP/","LCA":"/2026/06/24/LCA/","LAN":"/2026/08/05/LAN/","Integer-Multiplication-And-Division":"/2026/06/30/Integer-Multiplication-And-Division/","LSTM-And-GRU":"/2026/10/27/LSTM-And-GRU/","Learning-Rate-Schedule":"/2026/10/12/Learning-Rate-Schedule/","Large-Language-Models":"/2026/12/06/Large-Language-Models/","Linear-List-Definition-And-Operations":"/2026/06/27/Linear-List-Definition-And-Operations/","Linear-Space":"/2026/09/06/Linear-Space/","Linear-Regression":"/2026/10/08/Linear-Regression/","Linearity-Structural-Search":"/2026/06/28/Linearity-Structural-Search/","Linked-Queue":"/2026/06/27/Linked-Queue/","LoRA":"/2026/12/17/LoRA/","Linked-Stack":"/2026/06/27/Linked-Stack/","Logical-Structure-Types":"/2026/06/27/Logical-Structure-Types/","Machine-Learning-Overview":"/2026/10/05/Machine-Learning-Overview/","Logistic-Regression":"/2026/10/09/Logistic-Regression/","Matrix-Square-Roots":"/2026/09/02/Matrix-Square-Roots/","Mean-Value-Theorem":"/2026/07/26/Mean-Value-Theorem/","Memento":"/2025/11/14/Memento/","Maximum-Common-Elements":"/2026/09/15/Maximum-Common-Elements/","Media-Access-Control":"/2026/07/07/Media-Access-Control/","Mediator":"/2025/11/14/Mediator/","Memory-System-Overview":"/2026/06/30/Memory-System-Overview/","Memory-Management-Overview":"/2026/07/01/Memory-Management-Overview/","Merge-Sort":"/2026/06/29/Merge-Sort/","Microprogrammed-Control-Unit":"/2026/07/02/Microprogrammed-Control-Unit/","Mobile-IP":"/2026/07/08/Mobile-IP/","Minimum-Spanning-Tree":"/2026/06/28/Minimum-Spanning-Tree/","Model-Evaluation":"/2026/10/09/Model-Evaluation/","Monitor":"/2026/07/06/Monitor/","Model-Memory-Estimation":"/2026/10/30/Model-Memory-Estimation/","Monotonic-Stack":"/2025/07/21/Monotonic-Stack/","Multi-Head-Attention":"/2026/11/10/Multi-Head-Attention/","Multiplexing-Technologies":"/2026/07/07/Multiplexing-Technologies/","Multiprocessor-Scheduling":"/2026/07/04/Multiprocessor-Scheduling/","Multivariable-Differentiation":"/2026/08/18/Multivariable-Differentiation/","Multivariable-Function-Property-Relations":"/2026/08/09/Multivariable-Function-Property-Relations/","Naive-Pattern-Matching":"/2026/06/27/Naive-Pattern-Matching/","Natural-Language-Processing":"/2026/10/27/Natural-Language-Processing/","Network-Congestion-Control":"/2026/07/08/Network-Congestion-Control/","Network-Layer-Services":"/2026/07/08/Network-Layer-Services/","Network-Layered-Architecture":"/2026/07/06/Network-Layered-Architecture/","Network-Protocols-Services":"/2026/07/06/Network-Protocols-Services/","Network-Switching":"/2026/07/10/Network-Switching/","Nginx":"/2025/11/29/Nginx/","Normalization":"/2026/10/27/Normalization/","Number-In-C":"/2026/07/24/Number-In-C/","Number-In-LLM":"/2026/12/20/Number-In-LLM/","Number-System":"/2026/06/30/Number-System/","Number-In-Machine":"/2026/07/24/Number-In-Machine/","OS-Characteristics":"/2026/07/17/OS-Characteristics/","OS-Boot":"/2026/07/10/OS-Boot/","OS-Kernel":"/2026/07/10/OS-Kernel/","OS-Overview":"/2026/07/10/OS-Overview/","OS-VMM":"/2026/07/10/OS-VMM/","Observer":"/2025/11/14/Observer/","Output-Sequences":"/2026/06/27/Output-Sequences/","Orthogonal-List-And-Adjacency-Multilist":"/2026/06/28/Orthogonal-List-And-Adjacency-Multilist/","PPP":"/2026/07/07/PPP/","Network-Performance-Metrics":"/2026/07/10/Network-Performance-Metrics/","Page-Replacement-Algorithms":"/2026/07/02/Page-Replacement-Algorithms/","Paging-And-Segmentation":"/2026/07/01/Paging-And-Segmentation/","Parentheses-Matching":"/2026/06/27/Parentheses-Matching/","Physical-Layer-Basic-Concepts":"/2026/07/07/Physical-Layer-Basic-Concepts/","Physical-Layer-Transmission-Media":"/2026/07/07/Physical-Layer-Transmission-Media/","Physical-Layer-Transmission-Modes":"/2026/07/07/Physical-Layer-Transmission-Modes/","Position-Encoding":"/2026/11/09/Position-Encoding/","Power-Series":"/2026/08/25/Power-Series/","Prefix-Sum":"/2026/06/24/Prefix-Sum/","Private-Networks":"/2026/07/08/Private-Networks/","Probability":"/2026/09/05/Probability/","Process-Address-Space":"/2026/07/24/Process-Address-Space/","Process-Scheduling":"/2026/07/04/Process-Scheduling/","Process-Synchronization-And-Mutual-Exclusion":"/2026/07/06/Process-Synchronization-And-Mutual-Exclusion/","Process":"/2026/07/04/Process/","Producer-Consumer-Problem":"/2026/07/06/Producer-Consumer-Problem/","Proxy":"/2025/10/31/Proxy/","Prototype":"/2025/10/17/Prototype/","PyTorch":"/2026/12/03/PyTorch/","Queue-Applications":"/2026/06/27/Queue-Applications/","Queue-Definition-And-Operations":"/2026/06/27/Queue-Definition-And-Operations/","Rank":"/2026/09/03/Rank/","Readers-Writers-Problem":"/2026/07/06/Readers-Writers-Problem/","Realtime-Web-Communication":"/2026/09/15/Realtime-Web-Communication/","Radix-Sort":"/2026/06/29/Radix-Sort/","Recurrent-Neural-Networks":"/2026/10/27/Recurrent-Neural-Networks/","Recursion-To-Loop-With-Stack":"/2026/04/15/Recursion-To-Loop-With-Stack/","Recursion":"/2026/06/27/Recursion/","Regret-Heap":"/2025/09/26/Regret-Heap/","Regularization":"/2026/10/12/Regularization/","Reliable-Transmission":"/2026/07/07/Reliable-Transmission/","Residual-Networks":"/2026/10/27/Residual-Networks/","Replacement-Selection-Sort":"/2026/06/29/Replacement-Selection-Sort/","Optimal-Merge-Tree":"/2026/06/29/Replacement-Selection-Sort/","Reverse-Linked-List":"/2025/09/26/Reverse-Linked-List/","Routing-Algorithms-And-Protocols":"/2026/07/08/Routing-Algorithms-And-Protocols/","Router-Architecture":"/2026/07/08/Router-Architecture/","SSD-And-Flash-Storage":"/2026/07/03/SSD-And-Flash-Storage/","Search-Definition":"/2026/06/28/Search-Definition/","Scheduling-Algorithms":"/2026/07/04/Scheduling-Algorithms/","Semaphores":"/2026/07/06/Semaphores/","Selection-Sorts":"/2026/06/29/Selection-Sorts/","Sequence-Limits":"/2026/07/18/Sequence-Limits/","Sequential-List-Search":"/2026/06/27/Sequential-List-Search/","Sequential-List-Insert-Delete":"/2026/06/27/Sequential-List-Insert-Delete/","Sequential-List-VS-Linked-List":"/2026/06/27/Sequential-List-VS-Linked-List/","Sequential-Stack":"/2026/06/27/Sequential-Stack/","Shared-Stack":"/2026/06/27/Shared-Stack/","Shortest-Path-Algorithms":"/2026/06/28/Shortest-Path-Algorithms/","Sieve-Of-Eratosthenes":"/2025/08/24/Sieve-Of-Eratosthenes/","Signal":"/2026/07/04/Signal/","Single-Variable-Differentiation":"/2026/07/18/Single-Variable-Differentiation/","Simple-Graph-And-Multigraph":"/2026/06/28/Simple-Graph-And-Multigraph/","Singleton":"/2025/08/24/Singleton/","Singly-Linked-List-Definition":"/2026/06/27/Singly-Linked-List-Definition/","Singly-Linked-List-Insert-Delete":"/2026/06/27/Singly-Linked-List-Insert-Delete/","Singly-Linked-List-Search-And-Build":"/2026/06/27/Singly-Linked-List-Search-And-Build/","Software-Defined-Networking":"/2026/07/08/Software-Defined-Networking/","Sliding-Window":"/2026/07/07/Sliding-Window/","Slider-Window":"/2025/10/12/Slider-Window/","Sorting":"/2026/06/29/Sorting/","External-Sorting":"/2026/06/29/Sorting/","Sequential-List-Storage":"/2026/06/27/Sequential-List-Storage/","Sparse-And-Dense-Graph":"/2026/06/28/Sparse-And-Dense-Graph/","Spanning-Tree":"/2026/06/28/Spanning-Tree/","Space-Complexity":"/2026/06/27/Space-Complexity/","Stack-Definition-And-Operations":"/2026/06/27/Stack-Definition-And-Operations/","Static-Linked-List":"/2026/06/27/Static-Linked-List/","State":"/2025/11/22/State/","Statistics":"/2026/09/05/Statistics/","Storage-Structure-Types":"/2026/06/27/Storage-Structure-Types/","Strategy":"/2025/11/22/Strategy/","String-Storage":"/2026/06/27/String-Storage/","String-Definition-And-Operations":"/2026/06/27/String-Definition-And-Operations/","Subsequence-Check":"/2025/09/26/Subsequence-Check/","System-Call":"/2026/07/10/System-Call/","TCP-Congestion-Control":"/2026/07/09/TCP-Congestion-Control/","TCP-Flow-Control":"/2026/07/09/TCP-Flow-Control/","TCP-Segment":"/2026/07/09/TCP-Segment/","TCP-Connection-Management":"/2026/07/09/TCP-Connection-Management/","TCP-Reliable-Transmission":"/2026/07/09/TCP-Reliable-Transmission/","Tarjan-Algorithm":"/2026/06/24/Tarjan-Algorithm/","Template":"/2025/11/22/Template/","Thread":"/2026/07/04/Thread/","Threaded-Binary-Tree":"/2026/06/27/Threaded-Binary-Tree/","Time-Complexity":"/2026/06/27/Time-Complexity/","Topological-Sorting":"/2026/06/28/Topological-Sorting/","Transformer-Architecture":"/2026/11/10/Transformer-Architecture/","Transport-Layer":"/2026/07/09/Transport-Layer/","Tree-As-Graph-Special-Form":"/2026/06/28/Tree-As-Graph-Special-Form/","Tree-Basic-Concepts":"/2026/06/27/Tree-Basic-Concepts/","Tree-Forest-And-Binary-Tree-Conversion":"/2026/06/27/Tree-Forest-And-Binary-Tree-Conversion/","Trie":"/2025/08/24/Trie/","Undirected-And-Directed-Graph":"/2026/06/28/Undirected-And-Directed-Graph/","UDP-Datagram":"/2026/07/09/UDP-Datagram/","Union-Find":"/2026/06/27/Union-Find/","Unsupervised-Learning":"/2026/10/10/Unsupervised-Learning/","VLAN":"/2026/07/07/VLAN/","Virtual-Memory-And-Demand-Paging":"/2026/07/01/Virtual-Memory-And-Demand-Paging/","Visitor":"/2025/11/29/Visitor/","WLAN":"/2026/07/07/WLAN/","Weighted-Graph":"/2026/06/28/Weighted-Graph/","Weight-Initialization":"/2026/10/26/Weight-Initialization/","World-Wide-Web":"/2026/09/15/World-Wide-Web/","Word-Embeddings":"/2026/10/27/Word-Embeddings/","factory-method-abstract-factory":"/2025/10/03/factory-method-abstract-factory/","Factory-Method-Abstract-Factory":"/2025/10/03/factory-method-abstract-factory/","x86-Assembly-Basics":"/2026/07/02/x86-Assembly-Basics/","mmap":"/2026/07/02/mmap/"};(function(){window.addEventListener('message',function(e){var d=e.data;if(!d||d.type!=='local-html-card-open'||typeof d.file!=='string')return;var links=window.__LOCAL_HTML_CARD_LINKS__||{};var url=links[d.file];if(!url)return;if(d.heading)url+='#'+encodeURIComponent(d.heading);window.location.href=url;});})();</script></body></html>
