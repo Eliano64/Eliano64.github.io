@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="390" viewBox="0 0 880 390" role="img" aria-labelledby="title desc">
+  <title id="title">C 函数单向传值过程</title>
+  <desc id="desc">按调用前、调用中修改形参、函数返回栈帧回收三个阶段展示单向传值不影响主调函数实参的原因。</desc>
+  <style>
+    .bg { fill: #f8fafc; }
+    .stage { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; rx: 8; }
+    .frame-main { fill: #eff6ff; stroke: #3b82f6; stroke-width: 1.6; rx: 6; }
+    .frame-sub { fill: #fef2f2; stroke: #ef4444; stroke-width: 1.6; rx: 6; }
+    .frame-dead { fill: #f1f5f9; stroke: #94a3b8; stroke-width: 1.4; stroke-dasharray: 5 4; rx: 6; }
+    .slot { fill: #ffffff; stroke: #64748b; stroke-width: 1.2; rx: 4; }
+    .title { fill: #0f172a; font: 700 20px "Segoe UI", "Microsoft YaHei", sans-serif; }
+    .st-head { fill: #1e293b; font: 700 15px "Segoe UI", "Microsoft YaHei", sans-serif; }
+    .lbl { fill: #334155; font: 700 13px "Segoe UI", "Microsoft YaHei", sans-serif; }
+    .code { fill: #0f172a; font: 13.5px "Consolas", "Microsoft YaHei", monospace; }
+    .code-red { fill: #dc2626; font: 700 13.5px "Consolas", "Microsoft YaHei", monospace; }
+    .muted { fill: #64748b; font: 12.5px "Segoe UI", "Microsoft YaHei", sans-serif; }
+    .arrow { stroke: #d97706; stroke-width: 2; fill: none; marker-end: url(#arr); }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0f172a; }
+      .stage { fill: #1e293b; stroke: #334155; }
+      .frame-main { fill: #172554; stroke: #60a5fa; }
+      .frame-sub { fill: #450a0a; stroke: #f87171; }
+      .frame-dead { fill: #0f172a; stroke: #475569; }
+      .slot { fill: #1e293b; stroke: #94a3b8; }
+      .title { fill: #f8fafc; }
+      .st-head { fill: #e2e8f0; }
+      .lbl { fill: #cbd5e1; }
+      .code { fill: #f1f5f9; }
+      .code-red { fill: #fca5a5; }
+      .muted { fill: #94a3b8; }
+      .arrow { stroke: #fbbf24; }
+    }
+  </style>
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L7,3.5 L0,7 z" fill="#d97706"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="880" height="390"/>
+  <text class="title" x="30" y="36">单向传值：形参独立副本的分配及回收</text>
+
+  <!-- Stage 1 -->
+  <rect class="stage" x="28" y="56" width="262" height="308"/>
+  <text class="st-head" x="44" y="82">1. 调用发起：fun(k)</text>
+  <rect class="frame-main" x="44" y="98" width="230" height="92"/>
+  <text class="lbl" x="56" y="120">main 栈帧 (高地址)</text>
+  <rect class="slot" x="56" y="132" width="206" height="44"/>
+  <text class="code" x="68" y="159">实参 int k = 15  [0x7FF8]</text>
+
+  <rect class="frame-sub" x="44" y="216" width="230" height="102"/>
+  <text class="lbl" x="56" y="238">fun 新建栈帧 (低地址)</text>
+  <rect class="slot" x="56" y="250" width="206" height="44"/>
+  <text class="code" x="68" y="277">形参 int x = 15  [0x7FE0]</text>
+  <path class="arrow" d="M 159,178 L 159,246"/>
+  <text class="muted" x="46" y="344">单向复制值 15，两变量地址独立</text>
+
+  <!-- Stage 2 -->
+  <rect class="stage" x="309" y="56" width="262" height="308"/>
+  <text class="st-head" x="325" y="82">2. 函数体内：执行 x = 5</text>
+  <rect class="frame-main" x="325" y="98" width="230" height="92"/>
+  <text class="lbl" x="337" y="120">main 栈帧 (挂起保留)</text>
+  <rect class="slot" x="337" y="132" width="206" height="44"/>
+  <text class="code" x="349" y="159">实参 int k = 15  [0x7FF8]</text>
+
+  <rect class="frame-sub" x="325" y="216" width="230" height="102"/>
+  <text class="lbl" x="337" y="238">fun 当前活动栈帧</text>
+  <rect class="slot" x="337" y="250" width="206" height="44"/>
+  <text class="code-red" x="349" y="277">形参 int x = 5   [0x7FE0]</text>
+  <text class="muted" x="327" y="344">仅改写 0x7FE0 副本，k 保持原值</text>
+
+  <!-- Stage 3 -->
+  <rect class="stage" x="590" y="56" width="262" height="308"/>
+  <text class="st-head" x="606" y="82">3. 函数返回：fun 栈帧弹出</text>
+  <rect class="frame-main" x="606" y="98" width="230" height="92"/>
+  <text class="lbl" x="618" y="120">main 栈帧 (恢复执行)</text>
+  <rect class="slot" x="618" y="132" width="206" height="44"/>
+  <text class="code" x="630" y="159">实参 int k = 15  [0x7FF8]</text>
+
+  <rect class="frame-dead" x="606" y="216" width="230" height="102"/>
+  <text class="muted" x="618" y="242">原 fun 栈区已回收 (esp 上移)</text>
+  <text class="muted" x="618" y="268">后续调用 f2(int y) 时可能</text>
+  <text class="muted" x="618" y="290">直接复用 [0x7FE0] 这块空间</text>
+  <text class="muted" x="608" y="344">形参空间释放，实参仍为 15</text>
+</svg>

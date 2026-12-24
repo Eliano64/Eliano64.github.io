@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520" role="img" aria-labelledby="title desc">
+  <title id="title">C 变量的存储区域及跨文件链接属性</title>
+  <desc id="desc">展示两个编译单元 file1.c、file2.c 中的不同类别变量如何映射到进程虚拟地址空间的栈区、静态区，以及跨文件符号可见范围。</desc>
+  <style>
+    .bg { fill: #f8fafc; }
+    .panel { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; rx: 8; }
+    .mem-box { fill: #ffffff; stroke: #64748b; stroke-width: 1.8; rx: 8; }
+    .seg-stack { fill: #eff6ff; stroke: #3b82f6; stroke-width: 1.5; rx: 6; }
+    .seg-static { fill: #fefce8; stroke: #eab308; stroke-width: 1.5; rx: 6; }
+    .seg-code { fill: #f1f5f9; stroke: #94a3b8; stroke-width: 1.5; rx: 6; }
+    .title { fill: #0f172a; font: 700 20px "Segoe UI", "Microsoft YaHei", sans-serif; }
+    .sub { fill: #334155; font: 700 15px "Segoe UI", "Microsoft YaHei", sans-serif; }
+    .code { fill: #1e293b; font: 13.5px "Consolas", "Microsoft YaHei", monospace; }
+    .note { fill: #475569; font: 12.5px "Segoe UI", "Microsoft YaHei", sans-serif; }
+    .tag-ext { fill: #15803d; font: 700 12px "Segoe UI", "Microsoft YaHei", sans-serif; }
+    .tag-int { fill: #b45309; font: 700 12px "Segoe UI", "Microsoft YaHei", sans-serif; }
+    .tag-blk { fill: #1d4ed8; font: 700 12px "Segoe UI", "Microsoft YaHei", sans-serif; }
+    .tag-err { fill: #dc2626; font: 700 12px "Segoe UI", "Microsoft YaHei", sans-serif; }
+    .arrow-blue { stroke: #2563eb; stroke-width: 1.8; fill: none; marker-end: url(#m-blue); }
+    .arrow-gold { stroke: #ca8a04; stroke-width: 1.8; fill: none; marker-end: url(#m-gold); }
+    .arrow-green { stroke: #16a34a; stroke-width: 1.8; fill: none; stroke-dasharray: 5 4; marker-end: url(#m-green); }
+    .arrow-red { stroke: #dc2626; stroke-width: 1.6; fill: none; stroke-dasharray: 4 3; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0f172a; }
+      .panel { fill: #1e293b; stroke: #334155; }
+      .mem-box { fill: #1e293b; stroke: #64748b; }
+      .seg-stack { fill: #172554; stroke: #60a5fa; }
+      .seg-static { fill: #422006; stroke: #facc15; }
+      .seg-code { fill: #0f172a; stroke: #475569; }
+      .title { fill: #f8fafc; }
+      .sub { fill: #e2e8f0; }
+      .code { fill: #f1f5f9; }
+      .note { fill: #94a3b8; }
+      .tag-ext { fill: #4ade80; }
+      .tag-int { fill: #fbbf24; }
+      .tag-blk { fill: #60a5fa; }
+      .tag-err { fill: #f87171; }
+      .arrow-blue { stroke: #60a5fa; }
+      .arrow-gold { stroke: #facc15; }
+      .arrow-green { stroke: #4ade80; }
+      .arrow-red { stroke: #f87171; }
+    }
+  </style>
+  <defs>
+    <marker id="m-blue" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L7,3.5 L0,7 z" fill="#2563eb"/>
+    </marker>
+    <marker id="m-gold" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L7,3.5 L0,7 z" fill="#ca8a04"/>
+    </marker>
+    <marker id="m-green" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L7,3.5 L0,7 z" fill="#16a34a"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="900" height="520"/>
+  <text class="title" x="32" y="38">C 变量的存储区域分布</text>
+
+  <!-- file1.c -->
+  <rect class="panel" x="32" y="58" width="265" height="430"/>
+  <text class="sub" x="48" y="84">编译单元 file1.c</text>
+
+  <text class="code" x="48" y="120">int g_shared = 10;</text>
+  <text class="tag-ext" x="48" y="138">外部链接 | 文件作用域</text>
+
+  <text class="code" x="48" y="176">static int s_file = 20;</text>
+  <text class="tag-int" x="48" y="194">内部链接 | 仅限 file1.c</text>
+
+  <text class="code" x="48" y="236">void tick(int step) {</text>
+  <text class="code" x="62" y="262">static int cnt = 0;</text>
+  <text class="tag-int" x="62" y="280">无链接 | 块作用域 + 静态期</text>
+
+  <text class="code" x="62" y="316">int tmp = cnt + step;</text>
+  <text class="tag-blk" x="62" y="334">无链接 | 块作用域 + 自动期</text>
+  <text class="code" x="48" y="362">}</text>
+
+  <text class="note" x="48" y="408">• cnt 退出函数后仍保留原值</text>
+  <text class="note" x="48" y="430">• step、tmp 随栈帧销毁</text>
+  <text class="note" x="48" y="452">• 函数外按名访问 cnt 编译报错</text>
+
+  <!-- Process Virtual Memory -->
+  <rect class="mem-box" x="336" y="58" width="236" height="430"/>
+  <text class="sub" x="354" y="84">进程用户地址空间</text>
+
+  <rect class="seg-stack" x="354" y="102" width="200" height="118"/>
+  <text class="sub" x="366" y="126">用户栈 (Stack)</text>
+  <text class="code" x="366" y="152">tick 栈帧: step, tmp</text>
+  <text class="note" x="366" y="176">进入时分配，退出即释放</text>
+  <text class="note" x="366" y="196">未初始化时为残留脏数据</text>
+
+  <rect class="seg-static" x="354" y="242" width="200" height="162"/>
+  <text class="sub" x="366" y="266">静态区 (.data / .bss)</text>
+  <text class="code" x="366" y="294">g_shared  (全局共享)</text>
+  <text class="code" x="366" y="318">file1::s_file</text>
+  <text class="code" x="366" y="342">tick::cnt (仅首次初始化)</text>
+  <text class="code" x="366" y="366">file2::s_file (独立单元)</text>
+  <text class="note" x="366" y="390">全程存活，未初始化自动清零</text>
+
+  <rect class="seg-code" x="354" y="422" width="200" height="50"/>
+  <text class="sub" x="366" y="446">代码段、只读区 (.text/.rodata)</text>
+  <text class="note" x="366" y="464">机器指令、字符串字面量</text>
+
+  <!-- file2.c -->
+  <rect class="panel" x="610" y="58" width="258" height="430"/>
+  <text class="sub" x="626" y="84">编译单元 file2.c</text>
+
+  <text class="code" x="626" y="120">extern int g_shared;</text>
+  <text class="tag-ext" x="626" y="138">仅声明不分配，指向同一地址</text>
+
+  <text class="code" x="626" y="182">static int s_file = 99;</text>
+  <text class="tag-int" x="626" y="200">合法同名，两个文件互不干扰</text>
+
+  <text class="code" x="626" y="252">extern int s_file_from_1;</text>
+  <text class="tag-err" x="626" y="272">× 无法链接其他文件的 static 符号</text>
+
+  <text class="note" x="626" y="330">多文件共享规则：</text>
+  <text class="note" x="626" y="354">1. 外部全局变量全工程仅一处定义</text>
+  <text class="note" x="626" y="376">2. 其余文件通过头文件引入 extern</text>
+  <text class="note" x="626" y="398">3. 无需跨文件共享的状态一律加</text>
+  <text class="note" x="640" y="418">static 限制在本编译单元内</text>
+
+  <!-- Arrows -->
+  <path class="arrow-gold" d="M 225,116 C 285,116 305,290 360,290"/>
+  <path class="arrow-gold" d="M 245,172 C 295,172 308,314 360,314"/>
+  <path class="arrow-gold" d="M 235,258 C 295,258 312,338 360,338"/>
+  <path class="arrow-blue" d="M 250,312 C 300,312 310,148 360,148"/>
+
+  <path class="arrow-green" d="M 620,116 C 575,116 575,290 520,290"/>
+  <path class="arrow-gold" d="M 620,178 C 585,178 585,362 540,362"/>
+  <line class="arrow-red" x1="620" y1="248" x2="562" y2="314"/>
+</svg>

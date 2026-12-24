@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="890" height="400" viewBox="0 0 890 400" role="img" aria-labelledby="title desc">
+  <title id="title">指针作为函数参数交换两数的正误对比</title>
+  <desc id="desc">并排对比正确解引用交换目标内存、错误只交换形参指针指向、以及错误解引用未初始化野指针三种内存行为。</desc>
+  <style>
+    .bg { fill: #f8fafc; }
+    .col { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; rx: 8; }
+    .box-main { fill: #eff6ff; stroke: #3b82f6; stroke-width: 1.4; rx: 5; }
+    .box-sub { fill: #fefce8; stroke: #eab308; stroke-width: 1.4; rx: 5; }
+    .box-bad { fill: #fef2f2; stroke: #ef4444; stroke-width: 1.6; stroke-dasharray: 4 3; rx: 5; }
+    .title { fill: #0f172a; font: 700 20px "Segoe UI", "Microsoft YaHei", sans-serif; }
+    .ok-h { fill: #15803d; font: 700 14.5px "Segoe UI", "Microsoft YaHei", sans-serif; }
+    .err-h { fill: #dc2626; font: 700 14.5px "Segoe UI", "Microsoft YaHei", sans-serif; }
+    .code { fill: #0f172a; font: 12.8px "Consolas", "Microsoft YaHei", monospace; }
+    .note { fill: #475569; font: 12.2px "Segoe UI", "Microsoft YaHei", sans-serif; }
+    .arr-ok { stroke: #16a34a; stroke-width: 1.8; fill: none; marker-end: url(#g-arr); }
+    .arr-warn { stroke: #ca8a04; stroke-width: 1.8; fill: none; stroke-dasharray: 5 3; marker-end: url(#y-arr); }
+    .arr-bad { stroke: #dc2626; stroke-width: 2; fill: none; marker-end: url(#r-arr); }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0f172a; }
+      .col { fill: #1e293b; stroke: #334155; }
+      .box-main { fill: #172554; stroke: #60a5fa; }
+      .box-sub { fill: #422006; stroke: #facc15; }
+      .box-bad { fill: #450a0a; stroke: #f87171; }
+      .title { fill: #f8fafc; }
+      .ok-h { fill: #4ade80; }
+      .err-h { fill: #f87171; }
+      .code { fill: #f1f5f9; }
+      .note { fill: #94a3b8; }
+      .arr-ok { stroke: #4ade80; }
+      .arr-warn { stroke: #facc15; }
+      .arr-bad { stroke: #f87171; }
+    }
+  </style>
+  <defs>
+    <marker id="g-arr" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L7,3.5 L0,7 z" fill="#16a34a"/>
+    </marker>
+    <marker id="y-arr" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L7,3.5 L0,7 z" fill="#ca8a04"/>
+    </marker>
+    <marker id="r-arr" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L7,3.5 L0,7 z" fill="#dc2626"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="890" height="400"/>
+  <text class="title" x="28" y="36">指针形参交换两数的三种内存行为（swap(&amp;i, &amp;j)）</text>
+
+  <!-- Col 1: Correct -->
+  <rect class="col" x="24" y="54" width="272" height="324"/>
+  <text class="ok-h" x="38" y="80">✓ 正确：解引用改写目标内存</text>
+  <text class="code" x="38" y="104">int t = *x; *x = *y; *y = t;</text>
+
+  <rect class="box-main" x="38" y="122" width="244" height="74"/>
+  <text class="note" x="48" y="142">main 栈帧</text>
+  <text class="code" x="48" y="164">i [0x2000]: 10 → 15</text>
+  <text class="code" x="48" y="184">j [0x2100]: 15 → 10</text>
+
+  <rect class="box-sub" x="38" y="218" width="244" height="86"/>
+  <text class="note" x="48" y="238">swap 栈帧</text>
+  <text class="code" x="48" y="260">x = 0x2000   y = 0x2100</text>
+  <text class="code" x="48" y="282">int t = 10   (合法局部标量)</text>
+
+  <path class="arr-ok" d="M 90,246 L 90,196"/>
+  <path class="arr-ok" d="M 200,246 L 200,196"/>
+  <text class="note" x="38" y="332">x、y 指向不变，通过 *x、*y</text>
+  <text class="note" x="38" y="352">跨栈帧改写 0x2000、0x2100</text>
+
+  <!-- Col 2: Pitfall 1 -->
+  <rect class="col" x="309" y="54" width="272" height="324"/>
+  <text class="err-h" x="323" y="80">× 误区一：仅交换形参指针本身</text>
+  <text class="code" x="323" y="104">int *t = x; x = y; y = t;</text>
+
+  <rect class="box-main" x="323" y="122" width="244" height="74"/>
+  <text class="note" x="333" y="142">main 栈帧 (未被访问)</text>
+  <text class="code" x="333" y="164">i [0x2000]: 10 (未变)</text>
+  <text class="code" x="333" y="184">j [0x2100]: 15 (未变)</text>
+
+  <rect class="box-sub" x="323" y="218" width="244" height="86"/>
+  <text class="note" x="333" y="238">swap 栈帧 (仅修改局部副本)</text>
+  <text class="code" x="333" y="260">x: 0x2000 → 0x2100</text>
+  <text class="code" x="333" y="282">y: 0x2100 → 0x2000</text>
+
+  <path class="arr-warn" d="M 410,246 L 410,198"/>
+  <text class="note" x="323" y="332">只互换了形参副本里存的地址，</text>
+  <text class="note" x="323" y="352">返回后栈帧销毁，实参原封不动</text>
+
+  <!-- Col 3: Pitfall 2 -->
+  <rect class="col" x="594" y="54" width="272" height="324"/>
+  <text class="err-h" x="608" y="80">× 误区二：解引用未初始化野指针</text>
+  <text class="code" x="608" y="104">int *t; *t = *x; ...</text>
+
+  <rect class="box-bad" x="608" y="122" width="244" height="74"/>
+  <text class="err-h" x="618" y="146">随机未知地址 [0x5000???]</text>
+  <text class="note" x="618" y="170">未分配给当前程序或属其他数据</text>
+  <text class="note" x="618" y="188">强行写入 10 → 内存破坏或段错误!</text>
+
+  <rect class="box-sub" x="608" y="218" width="244" height="86"/>
+  <text class="note" x="618" y="238">swap 栈帧</text>
+  <text class="code" x="618" y="260">int *t = ??? (栈残留垃圾地址)</text>
+  <text class="code" x="618" y="282">*t = *x 企图向垃圾地址写 4B</text>
+
+  <path class="arr-bad" d="M 730,246 L 730,198"/>
+  <text class="note" x="608" y="332">指针本身只占地址槽位，不自动</text>
+  <text class="note" x="608" y="352">附带目标存储空间，严禁未指向即 *t</text>
+</svg>

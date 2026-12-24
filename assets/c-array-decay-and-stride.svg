@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="420" viewBox="0 0 880 420" role="img" aria-labelledby="title desc">
+  <title id="title">数组名作函数参数的地址传递</title>
+  <desc id="desc">上半部分展示一维数组传参只复制首元素地址。下半部分展示二维数组形参固定列宽以计算单行字节跨度。</desc>
+  <style>
+    .bg { fill: #f8fafc; }
+    .card { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; rx: 8; }
+    .cell-a { fill: #eff6ff; stroke: #3b82f6; stroke-width: 1.4; }
+    .cell-b { fill: #fefce8; stroke: #eab308; stroke-width: 1.4; }
+    .cell-hit { fill: #dcfce7; stroke: #16a34a; stroke-width: 2; }
+    .ptr-box { fill: #fef2f2; stroke: #ef4444; stroke-width: 1.6; rx: 5; }
+    .title { fill: #0f172a; font: 700 20px "Segoe UI", "Microsoft YaHei", sans-serif; }
+    .sec { fill: #1e293b; font: 700 15px "Segoe UI", "Microsoft YaHei", sans-serif; }
+    .code { fill: #0f172a; font: 13px "Consolas", "Microsoft YaHei", monospace; }
+    .code-b { fill: #1d4ed8; font: 700 13px "Consolas", "Microsoft YaHei", monospace; }
+    .note { fill: #475569; font: 12.5px "Segoe UI", "Microsoft YaHei", sans-serif; }
+    .warn { fill: #dc2626; font: 700 12.5px "Segoe UI", "Microsoft YaHei", sans-serif; }
+    .arrow { stroke: #ef4444; stroke-width: 2; fill: none; marker-end: url(#m-red); }
+    .brace { stroke: #0284c7; stroke-width: 1.8; fill: none; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0f172a; }
+      .card { fill: #1e293b; stroke: #334155; }
+      .cell-a { fill: #172554; stroke: #60a5fa; }
+      .cell-b { fill: #422006; stroke: #facc15; }
+      .cell-hit { fill: #14532d; stroke: #4ade80; }
+      .ptr-box { fill: #450a0a; stroke: #f87171; }
+      .title { fill: #f8fafc; }
+      .sec { fill: #e2e8f0; }
+      .code { fill: #f1f5f9; }
+      .code-b { fill: #93c5fd; }
+      .note { fill: #94a3b8; }
+      .warn { fill: #fca5a5; }
+      .arrow { stroke: #f87171; }
+      .brace { stroke: #38bdf8; }
+    }
+  </style>
+  <defs>
+    <marker id="m-red" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L7,3.5 L0,7 z" fill="#ef4444"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" width="880" height="420"/>
+  <text class="title" x="28" y="36">数组传参退化及多维数组列宽约束</text>
+
+  <!-- Top: 1D Decay -->
+  <rect class="card" x="28" y="54" width="824" height="154"/>
+  <text class="sec" x="44" y="80">1. 一维数组传参：只传首地址，形参不分配数组空间</text>
+
+  <text class="code" x="44" y="108">main 栈帧: int a[6] = {7, -2, 18, ...};  sizeof(a) == 24 B</text>
+  <rect class="cell-a" x="44" y="120" width="70" height="42"/>
+  <text class="code" x="56" y="146">a[0]=7</text>
+  <rect class="cell-a" x="114" y="120" width="70" height="42"/>
+  <text class="code" x="122" y="146">a[1]=-2</text>
+  <rect class="cell-hit" x="184" y="120" width="76" height="42"/>
+  <text class="code" x="190" y="146">a[2]:37</text>
+  <rect class="cell-a" x="260" y="120" width="70" height="42"/>
+  <text class="code" x="268" y="146">a[3]=25</text>
+  <rect class="cell-a" x="330" y="120" width="70" height="42"/>
+  <text class="code" x="342" y="146">a[4]=0</text>
+  <rect class="cell-a" x="400" y="120" width="70" height="42"/>
+  <text class="code" x="412" y="146">a[5]=0</text>
+  <text class="note" x="44" y="186">起始地址 0x2000 (x[2] = 37 直接改写 0x2008 处的实参内存)</text>
+
+  <rect class="ptr-box" x="556" y="106" width="272" height="58"/>
+  <text class="code" x="570" y="128">fun 栈帧形参: int x[] (即 int *x)</text>
+  <text class="warn" x="570" y="150">x = 0x2000 | sizeof(x) == 4 或 8 B</text>
+  <path class="arrow" d="M 556,135 C 510,135 510,96 79,116"/>
+  <text class="note" x="556" y="186">长度信息丢失，需额外传入元素个数 int n</text>
+
+  <!-- Bottom: 2D Stride -->
+  <rect class="card" x="28" y="224" width="824" height="172"/>
+  <text class="sec" x="44" y="250">2. 二维数组形参 void g(int mat[][4], int rows)：为何可省行数，不可省列数 4？</text>
+
+  <!-- Row 0 -->
+  <rect class="cell-a" x="44" y="274" width="58" height="38"/>
+  <text class="code" x="53" y="298">[0][0]</text>
+  <rect class="cell-a" x="102" y="274" width="58" height="38"/>
+  <text class="code" x="111" y="298">[0][1]</text>
+  <rect class="cell-a" x="160" y="274" width="58" height="38"/>
+  <text class="code" x="169" y="298">[0][2]</text>
+  <rect class="cell-a" x="218" y="274" width="58" height="38"/>
+  <text class="code" x="227" y="298">[0][3]</text>
+
+  <!-- Row 1 -->
+  <rect class="cell-b" x="276" y="274" width="58" height="38"/>
+  <text class="code" x="285" y="298">[1][0]</text>
+  <rect class="cell-b" x="334" y="274" width="58" height="38"/>
+  <text class="code" x="343" y="298">[1][1]</text>
+  <rect class="cell-hit" x="392" y="274" width="58" height="38"/>
+  <text class="code" x="401" y="298">[1][2]</text>
+  <rect class="cell-b" x="450" y="274" width="58" height="38"/>
+  <text class="code" x="459" y="298">[1][3]</text>
+
+  <!-- Row 2 -->
+  <rect class="cell-a" x="508" y="274" width="58" height="38"/>
+  <text class="code" x="517" y="298">[2][0]</text>
+  <rect class="cell-a" x="566" y="274" width="58" height="38"/>
+  <text class="code" x="575" y="298">[2][1]</text>
+
+  <!-- Braces for stride -->
+  <path class="brace" d="M 44,320 L 44,332 L 276,332 L 276,320"/>
+  <text class="code-b" x="62" y="352">1 行跨度 = 列数 4 × sizeof(int) = 16 B</text>
+  <path class="brace" d="M 276,320 L 276,332 L 392,332 L 392,320"/>
+  <text class="code-b" x="286" y="352">+ 列偏移 2 × 4 B</text>
+
+  <text class="code" x="44" y="380">LOC(mat[i][j]) = base + (i × 4 + j) × 4（寻址公式不含总行数，缺少列数 4 则算不出跨行步长）</text>
+</svg>

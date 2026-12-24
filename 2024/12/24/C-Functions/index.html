@@ -1,0 +1,321 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>C Functions | Elian's blog page</title><meta name="author" content="Eliano"><meta name="copyright" content="Eliano"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="e963a3"><meta name="description" content="函数定义程序组成函数是 C 程序的基本组成单位。一个程序可以拆分到多个 .c 源文件，每个源文件包含若干函数，但整个程序有且仅有一个 main 主函数。库函数和自定义函数在调用方式上没有任何区别。 所有函数在源码结构上一律平行定义：C 标准不允许在一个函数体 &#123; ... &#125; 内部嵌套定义另一个函数，函数之间定义的先后位置也不影响执行逻辑。程序运行始终从 main 开始，各函数之">
+<meta property="og:type" content="article">
+<meta property="og:title" content="C Functions">
+<meta property="og:url" content="https://eliano64.github.io/2024/12/24/C-Functions/index.html">
+<meta property="og:site_name" content="Elian&#39;s blog page">
+<meta property="og:description" content="函数定义程序组成函数是 C 程序的基本组成单位。一个程序可以拆分到多个 .c 源文件，每个源文件包含若干函数，但整个程序有且仅有一个 main 主函数。库函数和自定义函数在调用方式上没有任何区别。 所有函数在源码结构上一律平行定义：C 标准不允许在一个函数体 &#123; ... &#125; 内部嵌套定义另一个函数，函数之间定义的先后位置也不影响执行逻辑。程序运行始终从 main 开始，各函数之">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://avatars.githubusercontent.com/u/149126004?v=4">
+<meta property="article:published_time" content="2024-12-24T03:25:00.000Z">
+<meta property="article:modified_time" content="2026-12-24T04:59:58.025Z">
+<meta property="article:author" content="Eliano">
+<meta property="article:tag" content="Functions">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://avatars.githubusercontent.com/u/149126004?v=4"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "C Functions",
+  "url": "https://eliano64.github.io/2024/12/24/C-Functions/",
+  "image": "https://avatars.githubusercontent.com/u/149126004?v=4",
+  "datePublished": "2024-12-24T03:25:00.000Z",
+  "dateModified": "2026-12-24T04:59:58.025Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Eliano",
+      "url": "https://eliano64.github.io/"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.ico"><link rel="canonical" href="https://eliano64.github.io/2024/12/24/C-Functions/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><meta name="google-site-verification" content="eXUzAhZq-zLrX7wVr1rs6ok3OCK-u8L6UqZ-ZTpDito"/><meta name="msvalidate.01" content="eXUzAhZq-zLrX7wVr1rs6ok3OCK-u8L6UqZ-ZTpDito"/><link rel="stylesheet" href="/css/index.css?v=5.3.5"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.7.2/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', 'undefined')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', 'e963a3')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)')
+          const mediaQueryLight = window.matchMedia('(prefers-color-scheme: light)')
+
+          if (theme === undefined) {
+            if (mediaQueryLight.matches) activateLightMode()
+            else if (mediaQueryDark.matches) activateDarkMode()
+            else {
+              const hour = new Date().getHours()
+              const isNight = hour <= 6 || hour >= 18
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            mediaQueryDark.addEventListener('change', () => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else {
+            theme === 'light' ? activateLightMode() : activateDarkMode()
+          }
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.12.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'C Functions',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/obsidian-callout.css"><link rel="stylesheet" href="/css/obsidian-footnotes.css"><link rel="stylesheet" href="/css/obsidian-htmlcard.css"><meta name="generator" content="Hexo 7.3.0"><link rel="alternate" href="/atom.xml" title="Elian's blog page" type="application/atom+xml">
+</head><body><script>window.paceOptions = {
+  restartOnPushState: false
+}
+
+btf.addGlobalFn('pjaxSend', () => {
+  Pace.restart()
+}, 'pace_restart')
+
+</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/themes/blue/pace-theme-minimal.min.css"/><script src="https://cdn.jsdelivr.net/npm/pace-js@1.2.4/pace.min.js"></script><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="https://avatars.githubusercontent.com/u/149126004?v=4" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">329</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">12</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> home</span></a></div><div class="menus_item"><a class="site-page" href="/archives"><i class="fa-fw fas fa-archive"></i><span> archives</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> categories</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> tags</span></a></div><div class="menus_item"><a class="site-page" href="/graph/"><i class="fa-fw fas fa-project-diagram"></i><span> graph</span></a></div><div class="menus_item"><a class="site-page" href="/about"><i class="fa-fw fas fa-user"></i><span> about</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(/img/bg.jpg);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">Elian's blog page</span></a><a class="nav-page-title" href="/"><span class="site-name">C Functions</span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> home</span></a></div><div class="menus_item"><a class="site-page" href="/archives"><i class="fa-fw fas fa-archive"></i><span> archives</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> categories</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> tags</span></a></div><div class="menus_item"><a class="site-page" href="/graph/"><i class="fa-fw fas fa-project-diagram"></i><span> graph</span></a></div><div class="menus_item"><a class="site-page" href="/about"><i class="fa-fw fas fa-user"></i><span> about</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">C Functions</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2024-12-24T03:25:00.000Z" title="发表于 2024-12-24 11:25:00">2024-12-24</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-24T04:59:58.025Z" title="更新于 2026-12-24 12:59:58">2026-12-24</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/C/">C</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">总字数:</span><span class="word-count">2.4k</span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><h1 id="函数定义"><a href="#函数定义" class="headerlink" title="函数定义"></a>函数定义</h1><h2 id="程序组成"><a href="#程序组成" class="headerlink" title="程序组成"></a>程序组成</h2><p>函数是 C 程序的基本组成单位。一个程序可以拆分到多个 <code>.c</code> 源文件，每个源文件包含若干函数，但整个程序有且仅有一个 <code>main</code> 主函数。库函数和自定义函数在调用方式上没有任何区别。</p>
+<p>所有函数在源码结构上一律<strong>平行定义</strong>：C 标准不允许在一个函数体 <code>&#123; ... &#125;</code> 内部嵌套定义另一个函数，函数之间定义的先后位置也不影响执行逻辑。程序运行始终从 <code>main</code> 开始，各函数之间可以任意多层嵌套调用或递归调用，在用户栈上按后进先出顺序压入和弹出 <a href="&#x2F;2026&#x2F;07&#x2F;02&#x2F;Function-Calls-And-Stack-Frames&#x2F;" class="wikilink">栈帧</a> 以保存调用现场并返回原调用点。</p>
+<h2 id="main-函数"><a href="#main-函数" class="headerlink" title="main 函数"></a><code>main</code> 函数</h2><p>普通函数的返回值交给调用它的函数，而 <code>main</code> 函数的返回值交给启动该程序的操作系统（或父进程），按惯例返回 <code>0</code> 表示正常结束，非 <code>0</code> 表示异常退出码。</p>
+<p>标准 C 规定操作系统环境下 <code>main</code> 的返回类型必须显式写为 <code>int</code>，无参数时写 <code>int main(void)</code>，不采用非标准的 <code>void main()</code>。C99 起允许 <code>main</code> 省略末尾的 <code>return 0;</code>，执行到右花括号时编译器会自动补齐返回 <code>0</code>，但其他任何返回非 <code>void</code> 的函数都没有这项特例。</p>
+<h1 id="参数传递"><a href="#参数传递" class="headerlink" title="参数传递"></a>参数传递</h1><h2 id="单向传值"><a href="#单向传值" class="headerlink" title="单向传值"></a>单向传值</h2><p>被调函数头中声明的参数称为<strong>形式参数（形参）</strong>，主调函数调用括号内传入的数据称为<strong>实际参数（实参）</strong>。实参可以是常量、变量或表达式，而形参只能是变量，本质上是被调函数栈帧内的自动局部变量。</p>
+<p>C 语言的函数参数传递只有<strong>单向传值</strong>这一种方式：</p>
+<ol>
+<li>函数被调用时，系统在被调函数的新栈帧中为形参分配独立内存，并将实参的值复制一份赋给形参（若实参与形参类型不一致，按 <code>形参 = 实参</code> 的赋值规则强制转换，如把 <code>long k = 70000</code> 传给 <code>short x</code> 会截断低 <code>16</code> 位得 <code>4464</code>）。</li>
+<li>函数运行期间，实参和形参分别占用不同的内存单元，即便两者同名，栈地址也彼此独立。</li>
+<li>函数执行结束后，形参所占用的栈空间立即释放，紧接着调用同级其他函数时，新形参往往会直接复用刚刚释放的这块栈空间。</li>
+</ol>
+<p><img src="/assets/c-function-pass-by-value.svg" alt="860"></p>
+<p>因此，在被调函数内修改形参变量的值，只会改动被调栈帧内的副本，绝不会改变主调函数中实参的值。</p>
+<h2 id="实参求值顺序"><a href="#实参求值顺序" class="headerlink" title="实参求值顺序"></a>实参求值顺序</h2><p>有参函数调用时，实参列表中的逗号只是参数分隔符，不是顺序求值的逗号运算符。C 标准没有规定多个实参表达式从左向右还是从右向左求值。</p>
+<p>如果同一个变量同时出现在多个实参中且伴随自增或赋值操作（如 <code>int i = 3; fun(i++, i);</code>），从左向右算会传入 <code>(3, 4)</code>，从右向左算可能传入 <code>(3, 3)</code>，属于未定义行为，编写代码时严禁出现。</p>
+<h1 id="函数返回值"><a href="#函数返回值" class="headerlink" title="函数返回值"></a>函数返回值</h1><h2 id="返回类型转换"><a href="#返回类型转换" class="headerlink" title="返回类型转换"></a>返回类型转换</h2><p>函数通过 <code>return 表达式;</code>（表达式外的括号可省）结束当前函数执行并将结果带回调用处，<code>return</code> 之后的语句不会被执行。一个函数内可以在不同分支中放置多个 <code>return</code> 语句，但每次调用最多只会执行其中一个，且一次只能带回一个返回值。</p>
+<p>当 <code>return</code> 后表达式的类型与函数头定义的返回类型不一致时，系统以函数头定义的返回类型为准先行转换，然后再传回主调函数：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">short</span> <span class="title function_">cut_val</span><span class="params">(<span class="type">void</span>)</span> &#123;</span><br><span class="line">    <span class="type">long</span> a = <span class="number">70000</span>;</span><br><span class="line">    <span class="keyword">return</span> a; <span class="comment">// 返回出口处已从宽整型截断为 16 位 short，值变为 4464</span></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="type">int</span> <span class="title function_">main</span><span class="params">(<span class="type">void</span>)</span> &#123;</span><br><span class="line">    <span class="type">long</span> d = cut_val(); <span class="comment">// 即使外部用 long 接收，拿到的也已经是截断后的 4464</span></span><br><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>不需要返回值的函数应将返回类型指定为 <code>void</code>，函数体内写空 <code>return;</code> 或省略 <code>return</code>。返回类型为 <code>void</code> 的函数调用只能单独成句（或置于逗号表达式的非末尾项），不能参与算术运算，也不能赋给变量或充当其他函数的实参。</p>
+<h2 id="分支返回路径"><a href="#分支返回路径" class="headerlink" title="分支返回路径"></a>分支返回路径</h2><p>对于返回类型非 <code>void</code> 的函数，必须保证语法结构上的所有分支和循环出口都有对应的 <code>return</code> 语句。编译器只检查语法控制流结构，不做算术范围推理：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="title function_">check_range</span><span class="params">(<span class="type">int</span> x)</span> &#123;</span><br><span class="line">    <span class="keyword">if</span> (x &gt; <span class="number">1</span>)</span><br><span class="line">        <span class="keyword">return</span> <span class="number">1</span>;</span><br><span class="line">    <span class="keyword">else</span> <span class="keyword">if</span> (x &lt;= <span class="number">1</span>)</span><br><span class="line">        <span class="keyword">return</span> <span class="number">2</span>;</span><br><span class="line">    <span class="comment">// 数学上已覆盖全部整数，但语法上缺少最终的 else 分支，编译器会报并非所有路径都返回值的警告</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>同理，若把 <code>return</code> 写在 <code>for (i = 0; i &lt;= 100; i++)</code> 循环体内的 <code>if</code> 分支里，即使逻辑上循环必定在中途命中 <code>return</code>，编译器仍会把“不满足 <code>i &lt;= 100</code> 自然退出循环”当作一条漏写 <code>return</code> 的出口报错或警告。若非 <code>void</code> 函数真的未执行 <code>return</code> 就结束且调用方使用了其返回值，将引发未定义行为。</p>
+<h1 id="函数声明"><a href="#函数声明" class="headerlink" title="函数声明"></a>函数声明</h1><h2 id="函数原型"><a href="#函数原型" class="headerlink" title="函数原型"></a>函数原型</h2><p>编译器自上而下逐行编译源文件。如果被调用函数定义在调用点之前，编译器已知其签名，可直接调用。如果被调用函数定义在调用点之后，或位于其他源文件中，就必须在调用之前先给出<strong>函数声明（函数原型）</strong>，即把函数头复制过来并在末尾加分号（形参名可省略，只留类型，如 <code>int my_max(int, int);</code>）。</p>
+<p>早期旧 C 标准曾允许省略函数返回类型或未声明就直接调用函数，此时编译器会默认该函数返回 <code>int</code> 类型。若忘记写 <code>#include &lt;math.h&gt;</code> 就直接计算 <code>2 * sin(2.0)</code>，在纯 C 方式下编译器误以为 <code>sin</code> 返回 <code>int</code>，从错误的寄存器取出垃圾整数，混在复杂算式中极难排查（C99 起已废除默认返回 <code>int</code> 和隐式函数声明）。</p>
+<p>函数原型若放在所有函数外部，则对声明点之后的所有函数均有效。若写在某个函数体 <code>&#123; ... &#125;</code> 内部，则只在该函数内部有效，文件内其余函数仍无法直接调用。</p>
+<h2 id="无参函数原型"><a href="#无参函数原型" class="headerlink" title="无参函数原型"></a>无参函数原型</h2><p>在 C++ 中，<code>int fun();</code> 和 <code>int fun(void);</code> 完全等价，都表示无参函数。但在标准 C（C23 之前）中，函数声明写空括号 <code>int fun();</code> 表示参数列表未指定，编译器会放弃参数个数检查。只有显式写 <strong><code>int fun(void);</code></strong> 才明确声明该函数不接受任何参数。</p>
+<p>同时需区分函数声明与函数调用的语法差异：仅在声明和定义函数头时写返回类型与形参类型（或 <code>void</code>）。发起函数调用时，函数名前不能写返回类型，实参前不能写数据类型，无参函数调用括号内也绝不能写 <code>void</code>（只能写 <code>k = fun();</code>，写 <code>k = fun(void);</code> 或 <code>k = int fun();</code> 均会报语法错误）。</p>
+<h1 id="递归调用"><a href="#递归调用" class="headerlink" title="递归调用"></a>递归调用</h1><h2 id="递归求解过程"><a href="#递归求解过程" class="headerlink" title="递归求解过程"></a>递归求解过程</h2><p>先区分嵌套调用与递归调用：<code>m = max2(max2(a, b), c);</code> 是在 <code>main</code> 中把前一次 <code>max2</code> 返回的值当作后一次 <code>max2</code> 的参数，两次调用一前一后，属于普通嵌套调用。只有在函数体内部直接或间接地调用该函数自身，才构成 <a href="&#x2F;2026&#x2F;06&#x2F;27&#x2F;Recursion&#x2F;" class="wikilink">递归</a> 调用。</p>
+<p>编写递归函数时，不必在脑中同时追踪第 <script type="math/tex">1</script> 层到第 <script type="math/tex">n</script> 层的全部变换过程。只需先确定递归何时终止（不再继续调用自身的基准条件），再假设第 <script type="math/tex">n-1</script> 次调用已求得确定值，写出第 <script type="math/tex">n</script> 次调用与第 <script type="math/tex">n-1</script> 次调用之间的单步递推关系即可。</p>
+<p>阅读含后续语句的递归函数时，核心是利用栈的后进先出回溯顺序：递归调用语句之后的操作会被压在栈帧里暂缓执行，等到最深层满足终止条件触底返回后，才从最深层向最外层逆序依次恢复执行。例如进制转换函数：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">void</span> <span class="title function_">print_base</span><span class="params">(<span class="type">int</span> n, <span class="type">int</span> k)</span> &#123;</span><br><span class="line">    <span class="keyword">if</span> (n &gt;= k) &#123;</span><br><span class="line">        print_base(n / k, k); <span class="comment">// 先不断除基压栈</span></span><br><span class="line">    &#125;</span><br><span class="line">    <span class="built_in">putchar</span>(<span class="string">&#x27;0&#x27;</span> + n % k);     <span class="comment">// 回溯出栈时依次打印余数，天然实现余数逆序输出</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<h2 id="栈空间开销"><a href="#栈空间开销" class="headerlink" title="栈空间开销"></a>栈空间开销</h2><p>每次递归调用未返回前，都会在用户栈上新压入一层栈帧，保存返回地址、形参和本层自动局部变量。操作系统的用户栈空间大小固定有限（通常为数兆字节）。</p>
+<p>如果忘记设定终止条件或递归层数过深，不断增长的栈帧会耗尽整个用户栈导致栈溢出崩溃。并且函数体内定义的局部变量占用的字节数越多（例如每层定义 <code>10</code> 个 <code>double</code> 比定义 <code>10</code> 个 <code>int</code> 每帧多消耗 <code>40</code> 字节栈空间），单层栈帧越厚，崩溃前所能支撑的最大递归次数就越少。</p>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://eliano64.github.io">Eliano</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://eliano64.github.io/2024/12/24/C-Functions/">https://eliano64.github.io/2024/12/24/C-Functions/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://eliano64.github.io" target="_blank">Elian's blog page</a>！</span></div></div><div class="tag_share"><div class="post-share"><div class="social-share" data-image="https://avatars.githubusercontent.com/u/149126004?v=4" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related" href="/2024/12/24/C-Control-Flow/" title="C Control Flow"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">C Control Flow</div></div><div class="info-2"><div class="info-item-1">语句种类C 函数体由语句序列构成，编译器完全忽略源码的换行和缩进，仅依据分号 ; 和花括号 &#123; ... &#125; 划分语句边界。普通的声明语句和执行语句末尾必须带分号 ;。用一对 &#123; ... &#125; 将多条声明与执行语句包裹起来即构成复合语句，在语法上整体视为一条语句，花括号的配对遵循栈式进出规则（自上而下遇 &#123; 进栈，遇 &#125; 弹出栈顶 &#123; 匹配）。 只有一个单独分号 ; 的语句称为空语句，不执行任何操作。当循环所需的全部计算已在 for 括号内完成时，需在后面跟一个空语句（建议独占一行）。但若在普通 if (...) 或 for (...) 括号末尾误加分号，空语句会立刻充当唯一受控子句，使后方原本缩进的语句脱离控制： 12for (i = 1, sum = 0; i &lt;= 100; i++); // 误加分号：循环空转 100 次结束，退出时 i 为 101    sum += i;                        // 实际与 for 平级，仅在循环结束后执行一次 sum +=...</div></div></div></a><a class="pagination-related" href="/2024/12/24/C-Arrays/" title="C Arrays"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">C Arrays</div></div><div class="info-2"><div class="info-item-1">一维数组当程序需要保存大批量同类型数据并按序号反复访问时，逐一定义独立变量（x1、x2、x3）无法配合循环统一读写。数组将若干相同类型的元素按 顺序存储 组织在连续内存中，通过统一的数组名加下标直接计算元素地址。 定义一维数组的定义形式为 数据类型 数组名[正整型常量表达式];，例如 long a[10];。该定义表示数组 a 包含 10 个 long 型元素，在内存中占用一整块连续的字节空间，总字节数 sizeof(a) 等于 10 * sizeof(long)。 全局数组和 static 局部数组在编译期分配于静态存储区，方括号内必须是编译期整型常量表达式，例如整型字面量、#define 符号常量或 enum 枚举常量。标准 C 中的 const int n = 10; 属于只读变量而非常量表达式，不能在文件作用域写 int a[n];。 早期 C89 要求局部数组的大小也必须是编译期常量。C99 引入了变长数组（VLA），允许在函数内部用普通变量定义局部数组（如 int a[n];），在每次执行到该定义语句时按当时的 n...</div></div></div></a></nav></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="https://avatars.githubusercontent.com/u/149126004?v=4" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Eliano</div><div class="author-info-description"></div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">329</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">12</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/Eliano64"><i class="fab fa-github"></i><span>Follow Me</span></a></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%87%BD%E6%95%B0%E5%AE%9A%E4%B9%89"><span class="toc-text">函数定义</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%A8%8B%E5%BA%8F%E7%BB%84%E6%88%90"><span class="toc-text">程序组成</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#main-%E5%87%BD%E6%95%B0"><span class="toc-text">main 函数</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%8F%82%E6%95%B0%E4%BC%A0%E9%80%92"><span class="toc-text">参数传递</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%95%E5%90%91%E4%BC%A0%E5%80%BC"><span class="toc-text">单向传值</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%9E%E5%8F%82%E6%B1%82%E5%80%BC%E9%A1%BA%E5%BA%8F"><span class="toc-text">实参求值顺序</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%87%BD%E6%95%B0%E8%BF%94%E5%9B%9E%E5%80%BC"><span class="toc-text">函数返回值</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%BF%94%E5%9B%9E%E7%B1%BB%E5%9E%8B%E8%BD%AC%E6%8D%A2"><span class="toc-text">返回类型转换</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%88%86%E6%94%AF%E8%BF%94%E5%9B%9E%E8%B7%AF%E5%BE%84"><span class="toc-text">分支返回路径</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E5%87%BD%E6%95%B0%E5%A3%B0%E6%98%8E"><span class="toc-text">函数声明</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%87%BD%E6%95%B0%E5%8E%9F%E5%9E%8B"><span class="toc-text">函数原型</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%97%A0%E5%8F%82%E5%87%BD%E6%95%B0%E5%8E%9F%E5%9E%8B"><span class="toc-text">无参函数原型</span></a></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#%E9%80%92%E5%BD%92%E8%B0%83%E7%94%A8"><span class="toc-text">递归调用</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%80%92%E5%BD%92%E6%B1%82%E8%A7%A3%E8%BF%87%E7%A8%8B"><span class="toc-text">递归求解过程</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%A0%88%E7%A9%BA%E9%97%B4%E5%BC%80%E9%94%80"><span class="toc-text">栈空间开销</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/20/Number-In-LLM/" title="Number In LLM">Number In LLM</a><time datetime="2026-12-20T14:05:00.000Z" title="发表于 2026-12-20 22:05:00">2026-12-20</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/17/LoRA/" title="LoRA">LoRA</a><time datetime="2026-12-17T05:20:00.000Z" title="发表于 2026-12-17 13:20:00">2026-12-17</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/06/Large-Language-Models/" title="Large Language Models">Large Language Models</a><time datetime="2026-12-06T09:15:00.000Z" title="发表于 2026-12-06 17:15:00">2026-12-06</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/12/03/PyTorch/" title="PyTorch">PyTorch</a><time datetime="2026-12-03T07:05:00.000Z" title="发表于 2026-12-03 15:05:00">2026-12-03</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2026/11/30/Array-Programming/" title="Array Programming">Array Programming</a><time datetime="2026-11-30T02:50:00.000Z" title="发表于 2026-11-30 10:50:00">2026-11-30</time></div></div></div></div><div class="card-widget card-recently-updated"><div class="item-headline"><i class="fas fa-pen"></i><span>最近修改</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2024/12/24/C-Pointers/" title="C Pointers">C Pointers</a><time datetime="2026-12-24T05:35:11.749Z" title="更新于 2026-12-24 13:35:11">2026-12-24</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2024/12/24/C-Arrays/" title="C Arrays">C Arrays</a><time datetime="2026-12-24T05:27:08.820Z" title="更新于 2026-12-24 13:27:08">2026-12-24</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2024/12/24/C-Expressions/" title="C Expressions">C Expressions</a><time datetime="2026-12-24T05:19:20.154Z" title="更新于 2026-12-24 13:19:20">2026-12-24</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2024/12/24/C-Structs/" title="C Structs">C Structs</a><time datetime="2026-12-24T05:16:22.534Z" title="更新于 2026-12-24 13:16:22">2026-12-24</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/2024/12/24/C-Control-Flow/" title="C Control Flow">C Control Flow</a><time datetime="2026-12-24T05:00:05.195Z" title="更新于 2026-12-24 13:00:05">2026-12-24</time></div></div></div></div></div></div></main><footer id="footer"><div id="footer-wrap"><div class="copyright">&copy;2025 - 2026 By Eliano</div><div class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.3.5</a></div><div class="footer_custom_text">All Rights Reserved.</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.3.5"></script><script src="/js/main.js?v=5.3.5"></script><div class="js-pjax"><script>(() => {
+  const loadMathjax = () => {
+    if (!window.MathJax) {
+      window.MathJax = {
+        tex: {
+          inlineMath: [['$', '$'], ['\\(', '\\)']],
+          tags: 'none',
+        },
+        chtml: {
+          scale: 1.1
+        },
+        options: {
+          enableMenu: true,
+          renderActions: {
+            findScript: [10, doc => {
+              for (const node of document.querySelectorAll('script[type^="math/tex"]')) {
+                const display = !!node.type.match(/; *mode=display/)
+                const math = new doc.options.MathItem(node.textContent, doc.inputJax[0], display)
+                const text = document.createTextNode('')
+                node.parentNode.replaceChild(text, node)
+                math.start = {node: text, delim: '', n: 0}
+                math.end = {node: text, delim: '', n: 0}
+                doc.math.push(math)
+              }
+            }, '']
+          }
+        }
+      }
+
+      const script = document.createElement('script')
+      script.src = 'https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.min.js'
+      script.id = 'MathJax-script'
+      script.async = true
+      document.head.appendChild(script)
+    } else {
+      MathJax.startup.document.state(0)
+      MathJax.texReset()
+      MathJax.typesetPromise()
+    }
+  }
+
+  btf.addGlobalFn('encrypt', loadMathjax, 'mathjax')
+  window.pjax ? loadMathjax() : window.addEventListener('load', loadMathjax)
+})()</script><script>(() => {
+  const runMermaid = ele => {
+    window.loadMermaid = true
+    const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'default'
+
+    ele.forEach((item, index) => {
+      const mermaidSrc = item.firstElementChild
+      const mermaidThemeConfig = `%%{init:{ 'theme':'${theme}'}}%%\n`
+      const mermaidID = `mermaid-${index}`
+      const mermaidDefinition = mermaidThemeConfig + mermaidSrc.textContent
+
+      const renderFn = mermaid.render(mermaidID, mermaidDefinition)
+      const renderMermaid = svg => {
+        mermaidSrc.insertAdjacentHTML('afterend', svg)
+      }
+
+      // mermaid v9 and v10 compatibility
+      typeof renderFn === 'string' ? renderMermaid(renderFn) : renderFn.then(({ svg }) => renderMermaid(svg))
+    })
+  }
+
+  const codeToMermaid = () => {
+    const codeMermaidEle = document.querySelectorAll('pre > code.mermaid')
+    if (codeMermaidEle.length === 0) return
+
+    codeMermaidEle.forEach(ele => {
+      const preEle = document.createElement('pre')
+      preEle.className = 'mermaid-src'
+      preEle.hidden = true
+      preEle.textContent = ele.textContent
+      const newEle = document.createElement('div')
+      newEle.className = 'mermaid-wrap'
+      newEle.appendChild(preEle)
+      ele.parentNode.replaceWith(newEle)
+    })
+  }
+
+  const loadMermaid = () => {
+    if (false) codeToMermaid()
+    const $mermaid = document.querySelectorAll('#article-container .mermaid-wrap')
+    if ($mermaid.length === 0) return
+
+    const runMermaidFn = () => runMermaid($mermaid)
+    btf.addGlobalFn('themeChange', runMermaidFn, 'mermaid')
+    window.loadMermaid ? runMermaidFn() : btf.getScript('https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js').then(runMermaidFn)
+  }
+
+  btf.addGlobalFn('encrypt', loadMermaid, 'mermaid')
+  window.pjax ? loadMermaid() : document.addEventListener('DOMContentLoaded', loadMermaid)
+})()</script></div><script defer="defer" id="fluttering_ribbon" mobile="true" src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/dist/canvas-fluttering-ribbon.min.js"></script><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.4/dist/activate-power-mode.min.js"></script><script>POWERMODE.colorful = true;
+POWERMODE.shake = true;
+POWERMODE.mobile = false;
+document.body.addEventListener('input', POWERMODE);
+</script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><span id="loading-status"></span><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="search-wrap"><div id="local-search-input"><div class="local-search-box"><input class="local-search-box--input" placeholder="搜索文章..." type="text"/></div></div><hr/><div id="local-search-results"></div><div id="local-search-stats-wrap"></div></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.3.5"></script></div></div></body></html>
